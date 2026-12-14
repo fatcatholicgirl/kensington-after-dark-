@@ -1,0 +1,106 @@
+## Arcade throwable. The host simulates damage. Clients animate a matching
+## throw and reconcile the effect at the host's final position.
+extends CharacterBody3D
+
+const FUSE := 1.65
+const RADIUS := 5.5
+var L
+var source
+var serial: int
+var remaining := FUSE
+var replica := false
+var resting := false
+var marker: MeshInstance3D
+var glow: StandardMaterial3D
+
+func launch(level, who, id: int, start: Vector3, motion: Vector3, remote: bool) -> void:
+	L = level
+	source = who
+	serial = id
+	replica = remote
+	collision_layer = 0
+	collision_mask = 1
+	global_position = start
+	velocity = motion
+	var shape := CollisionShape3D.new()
+	var ball := SphereShape3D.new()
+	ball.radius = 0.09
+	shape.shape = ball
+	add_child(shape)
+	marker = MeshInstance3D.new()
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.095
+	mesh.height = 0.19
+	mesh.radial_segments = 12
+	mesh.rings = 6
+	marker.mesh = mesh
+	glow = StandardMaterial3D.new()
+	glow.albedo_color = Color("584c2b")
+	glow.emission_enabled = true
+	glow.emission = Color("ff7926")
+	marker.material_override = glow
+	marker.layers = 3
+	add_child(marker)
+	reset_physics_interpolation()
+
+func _physics_process(dt: float) -> void:
+	remaining -= dt
+	glow.emission_energy_multiplier = 0.4 + 3.0 * pow(sin(remaining * (19 if remaining < 0.55 else 10)), 2)
+	if remaining <= 0.0:
+		if not replica:
+			detonate()
+		elif remaining < -2.0:
+			queue_free()
+		return
+	if resting: return
+	velocity.y -= 18.0 * dt
+	var hit := move_and_collide(velocity * dt)
+	if hit:
+		velocity = velocity.bounce(hit.get_normal()) * 0.44
+		if velocity.length() > 2.0: L.audio.play3d("casing", global_position, -4)
+		resting = hit.get_normal().y > 0.65 and velocity.length() < 1.5
+
+func _damage(at: Vector3) -> float:
+	var d := global_position.distance_to(at)
+	if d >= RADIUS: return 0.0
+	var ray := PhysicsRayQueryParameters3D.create(global_position, at, 1)
+	if not get_world_3d().direct_space_state.intersect_ray(ray).is_empty(): return 0.0
+	return 175.0 * (1.0 - smoothstep(1.5, RADIUS, d))
+
+func detonate() -> void:
+	if replica or is_queued_for_deletion(): return
+	var hits := []
+	var thrower = source if is_instance_valid(source) else null
+	# Only enemies and the thrower are affected. Damage may trigger wave
+	# spawns, so iterate a snapshot and keep raid and stronghold callbacks.
+	for n in L.npcs.duplicate():
+		if not is_instance_valid(n) or n.dead or n.team != "enemy": continue
+		var at: Vector3 = n.chest()
+		var damage := _damage(at)
+		if damage <= 0.0: continue
+		var killed: bool = n.take_damage(damage, global_position.direction_to(at), false, thrower)
+		hits.append([at, damage, killed])
+	if thrower and not thrower.dead:
+		var harm := _damage(thrower.global_position + Vector3.UP)
+		if harm > 0.0: thrower.take_damage(harm, global_position)
+	if thrower == L.player: credit(L, hits)
+	L.notify_shot(global_position, 38.0, thrower)
+	if L.net and L.net.is_host(): L.net.frag_burst(serial, global_position, hits if thrower and thrower != L.player else [])
+	effect(L, global_position)
+	queue_free()
+
+static func credit(level, hits: Array) -> void:
+	for h in hits:
+		level.hud.hitmark(h[0], h[1], false, h[2])
+		level.player.stats.dmg += h[1]
+		if h[2]: level.player.stats.kills += 1
+
+static func effect(level, pos: Vector3) -> void:
+	level.audio.play3d("breach_boom", pos, 0.0, 0.04)
+	level.fx.flash_light(pos, 10.0)
+	for i in 10:
+		var normal := Vector3(1, 0.45, 0).rotated(Vector3.UP, TAU * i / 10.0)
+		level.fx.puff(pos + normal * 0.25, "spark", normal)
+		level.fx.puff(pos + normal * 0.4, "dust", normal)
+	var dist: float = level.player.global_position.distance_to(pos)
+	if dist < 12.0: level.player.shake = maxf(level.player.shake, 1.0 - dist / 12.0)

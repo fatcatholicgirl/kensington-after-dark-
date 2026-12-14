@@ -12,6 +12,7 @@ var R_LOAD := 165.0
 var R_DROP := 215.0
 var LAMP_POOL := 8
 const STRONG = preload("res://scripts/game/strongholds.gd")
+var patrols
 const POP = preload("res://scripts/game/population.gd")
 const RAIDS = preload("res://scripts/game/raids.gd")
 const MISSIONS = preload("res://scripts/game/missions.gd")
@@ -107,6 +108,8 @@ func build(level) -> void:
 		_stream(true)
 		L.hud.objective = "CO-OP: liberate blocks together. Partner is the cyan dot. Down? Partner holds G."
 		return
+	patrols = preload("res://scripts/game/patrols.gd").new()
+	patrols.setup(self, L)
 	var choi = L.spawn_npc("v3_choi", "mp5", "squad", "squad", L.player.position - Vector3(t[0], 0, t[1]) * 2.0 + side * 1.4, atan2(t[0], t[1]))
 	choi.follow_slot = Vector3(-1.6, 0, 1.8)
 	var miller = L.spawn_npc("v3_miller", "fn_fal", "squad", "squad", L.player.position - Vector3(t[0], 0, t[1]) * 2.4 - side * 1.4, atan2(t[0], t[1]))
@@ -779,9 +782,13 @@ func _build_chunk(key: String) -> void:
 	var root = Node3D.new()
 	root.name = "C_" + key.replace(",", "_").replace("-", "m")
 	var cutc := _cut_hits_chunk(key)
+	var cleared_props := []
 	if cutc: cut_keys[key] = true
 	for model in c.inst:
 		var arr: Array = c.inst[model]
+		if cutc and model in PROPS:
+			for e in arr:
+				if _cut_in(Vector3(e[0], 0, e[1]), cut.ap, 0.0): cleared_props.append(e)
 		if cutc: arr = arr.filter(func(e): return not _cut_inst_hidden(model, e))
 		if arr.is_empty(): continue
 		var ve := _vis_end(model)
@@ -821,7 +828,7 @@ func _build_chunk(key: String) -> void:
 	# collision: everything that is drawn and solid, nothing else
 	var sb = StaticBody3D.new(); root.add_child(sb)
 	for bx in c.boxes:
-		if cutc and _cut_box(sb, bx): continue
+		if cutc and _cut_box(sb, bx, cleared_props): continue
 		var cs = CollisionShape3D.new(); var bs = BoxShape3D.new()
 		bs.size = Vector3(max(bx[3], 0.05), max(bx[4], 0.05), max(bx[5], 0.05)); cs.shape = bs
 		cs.transform = Transform3D(Basis(Vector3.UP, bx[2]), Vector3(bx[0], bx[6] + bx[4] * 0.5, bx[1]))
@@ -960,6 +967,7 @@ func tick(dt: float) -> void:
 		if raids: raids.tick(dt, focus)      # t98u: the client sees the red doors + can call the stack-up
 		if missions: missions.tick(dt, focus)
 		if pop: pop.tick(dt, focus)
+		if patrols: patrols.tick()
 		var hl: String = strong.hud_line()
 		if hl == "" and raids: hl = raids.hint(focus)
 		if hl == "" and missions: hl = missions.hint(focus)
@@ -1603,10 +1611,17 @@ static func _bary(p: Vector2, a: Vector2, b: Vector2, c: Vector2) -> Vector3:
 	return Vector3(1.0 - v - w, v, w)
 
 ## a collision box that overlaps the footprint: replaced by convex prisms of what is left outside it (true = handled)
-func _cut_box(sb: StaticBody3D, bx: Array) -> bool:
+func _cut_box(sb: StaticBody3D, bx: Array, cleared_props: Array) -> bool:
 	var bas := Basis(Vector3.UP, bx[2])
 	var c := Vector3(bx[0], 0, bx[1])
 	var hx: float = maxf(bx[3], 0.05) * 0.5; var hz: float = maxf(bx[5], 0.05) * 0.5
+	# Loose props hidden from the doorway can have off-centre collision
+	# boxes. Match their origin and rotation so the entry stays walkable.
+	if bx[4] < 2.0 and _cut_in(c, cut.ap, 0.0):
+		for e in cleared_props:
+			if not is_equal_approx(e[2], bx[2]): continue
+			var local := bas.inverse() * (Vector3(e[0], 0, e[1]) - c)
+			if absf(local.x) <= hx and absf(local.z) <= hz: return true
 	var Q := PackedVector2Array()
 	for s in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 		Q.append(_lc(c + bas * Vector3(s.x * hx, 0, s.y * hz)))

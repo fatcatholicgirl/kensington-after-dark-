@@ -13,7 +13,7 @@ const CIV = preload("res://scripts/game/civ.gd")
 const DB = preload("res://scripts/game/weapons_db.gd")
 const RAID = preload("res://scripts/game/raid.gd")
 const PORT := 24565
-const VER := "kad-coop-4"      # t108u: block missions in the sync + raid cfg
+const VER := "kad-coop-5"      # host-authoritative frag throws and blast effects
 const NAMES := ["Jawn Wick", "Youngbol", "Wooder Ice", "Hoagie Mike", "Jimmies Joe", "Kenzo Bol", "Frankford Fran",
 	"Septa Steve", "Wit' Whiz Wes", "Tastykake Tay", "Down the Shore Sal", "Broad St. Bully", "Gritty Gary", "Water Ice Wanda",
 	"Allegheny Al", "Somerset Sam", "Cheesesteak Chuck", "Fishtown Frankie"]
@@ -378,6 +378,7 @@ func _pack_player(pl) -> PackedFloat32Array:
 	if a.reloading(): flags |= 32
 	if pl.ads > 0.5: flags |= 64
 	if pl.is_on_floor(): flags |= 128
+	if pl.frags > 0: flags |= 256
 	var p: Vector3 = pl.global_position
 	return PackedFloat32Array([p.x, p.y, p.z, pl.yaw, pl.body_yaw, pl.pitch, pl.velocity.x, pl.velocity.y, pl.velocity.z,
 		a.crouch_target, a.raise_target, a.sprint_target, a.slide_target, a.aim_pitch, float(pl.gi), pl.hp, float(flags), float(a.blind), a.lean, float(scene_code())])
@@ -545,6 +546,48 @@ func h_snap(data: PackedFloat32Array) -> void:
 		i += REC
 
 # ------------------------------------------------------------------ shots / hits / damage
+# The client supplies aim only. Inventory, origin, damage and credit belong to the host.
+func request_frag(direction: Vector3) -> void:
+	if ready_c and _has_link(): c_frag.rpc_id(1, direction)
+
+@rpc("any_peer", "call_remote", "reliable", 0)
+func c_frag(direction: Vector3) -> void:
+	if role != "host" or main.level == null: return
+	var sid := multiplayer.get_remote_sender_id()
+	var pp = puppets.get(sid)
+	if not is_instance_valid(pp): return
+	if pp.has_data and not pp.dead and pp.frags > 0 and clock >= pp.frag_ready and direction.is_finite() and direction.is_normalized():
+		pp.frags -= 1
+		pp.frag_ready = clock + 0.5
+		pp.actor.throw_t = 0.24
+		main.level.throw_frag(pp, direction)
+	h_frag_stock.rpc_id(sid, pp.frags)
+
+@rpc("authority", "call_remote", "reliable", 0)
+func h_frag_stock(count: int) -> void:
+	if ready_c: main.level.player.frags = count
+
+func frag_thrown(id: int, start: Vector3, motion: Vector3, host_throw: bool) -> void:
+	if _has_link(): h_frag.rpc(id, start, motion, host_throw)
+
+@rpc("authority", "call_remote", "reliable", 0)
+func h_frag(id: int, start: Vector3, motion: Vector3, host_throw: bool) -> void:
+	if not ready_c: return
+	if host_throw and puppets.has(1): puppets[1].actor.throw_t = 0.24
+	main.level.spawn_frag(null, id, start, motion, true)
+
+func frag_burst(id: int, pos: Vector3, hits: Array) -> void:
+	if _has_link(): h_frag_burst.rpc(id, pos, hits)
+
+@rpc("authority", "call_remote", "reliable", 0)
+func h_frag_burst(id: int, pos: Vector3, hits: Array) -> void:
+	if not ready_c: return
+	var L = main.level
+	var frag = L.get_node_or_null("Frag_%d" % id)
+	if frag: frag.queue_free()
+	L.FRAG.effect(L, pos)
+	L.FRAG.credit(L, hits)
+
 ## local player fired (player.gd _shoot): the partner sees the tracer, flash and hears it
 func local_shot(mz: Vector3, end: Vector3, sfx: String) -> void:
 	if _has_link(): x_shot.rpc(mz, end, sfx)
@@ -759,6 +802,7 @@ static func revive(pl, to: Vector3, resupply := true) -> void:
 	pl.global_position = to
 	pl.reset_physics_interpolation()
 	if not resupply: return
+	pl.frags = 1
 	for g in pl.guns:            # a respawn is a full resupply (a revive is not)
 		g.reserve = maxi(g.reserve, int(g.d.reserve))
 		g.ammo = int(g.d.mag)
@@ -985,6 +1029,7 @@ func c_pk(id: int) -> void:
 	for pk in L.pickups:
 		if pk[3] != id: continue
 		if pp != null and is_instance_valid(pp) and not pp.dead and pp.has_data and (pk[1] as Vector3).distance_to(pp.global_position) < 3.5:
+			if pk[2] == "ammo_crate": pp.frags = 1
 			L.remove_pickup(id)
 			st.pk_ok += 1
 			h_pkok.rpc_id(sid, id, pk[2])

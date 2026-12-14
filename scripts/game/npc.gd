@@ -23,6 +23,9 @@ var armor := 0.0            # 1B Hong Shing sheet armor: body hits reduced by ar
 var dead := false
 var state := S.PATROL
 var patrol: Array = []
+var street_pair := false
+var search_started := -1.0
+var next_report := 0.0
 var pi_ := 0
 var wait := 0.0
 var target = null           # Node3D (player or npc)
@@ -200,11 +203,11 @@ func _sus_rate(t) -> float:
 	if to.length() > 0.01 and facing().dot(to.normalized()) < 0.7: r *= 0.55     # edge of his vision
 	if "crouched" in t and t.crouched: r *= 0.5
 	var v: float = Vector2(t.velocity.x, t.velocity.z).length() if "velocity" in t else 0.0
-	if v > 5.0: r *= 1.6
+	if v > 5.0: r *= 1.9
 	elif v < 0.4: r *= 0.7
 	if "team" in t and t.team == "squad": r *= 0.8
 	if state == S.SEARCH: r *= 2.5             # already looking for you
-	if level.raid != null and level.raid.phase >= 2: r *= 4.0     # the breach went off: everyone inside is on edge
+	if _rm() and level.raid != null and level.raid.phase >= 2: r *= 4.0     # the breach went off: everyone inside is on edge
 	return r
 
 func hear(pos: Vector3, src) -> void:
@@ -212,6 +215,7 @@ func hear(pos: Vector3, src) -> void:
 		return
 	if state == S.PATROL or state == S.IDLE:
 		last_seen = pos
+		search_started = clock
 		state = S.SEARCH
 		goal = pos
 		if _rm() and arch != "rusher":
@@ -241,7 +245,9 @@ func _pick_target():
 		var best = null
 		var bd = 1e9
 		for c in level.players_list() + level.squad_list():     # t96u: co-op partner too -> nearest visible player
-			if c == null or c.dead: continue
+			if c == null or c.dead or ("is_puppet" in c and not c.has_data): continue
+			# A visible player takes priority over AI companions for patrols.
+			if street_pair and best != null and best not in level.squad and c in level.squad: break
 			var d: float = c.global_position.distance_to(global_position) * (1.0 if (c == level.player or "is_puppet" in c) else 1.35)
 			if d < bd and _can_see(c):
 				bd = d; best = c
@@ -274,6 +280,7 @@ func _physics_process_x(dt: float) -> void:
 			if respawn_t <= 0.0:
 				level.respawn_dummy(self)
 		return
+	if not is_instance_valid(target): target = null
 	if team == "hostage":
 		_hostage(dt)
 		return
@@ -505,6 +512,22 @@ func _release_cover() -> void:
 		cov.owner = null
 	cov = null
 
+# Nearby allies who lost sight of the same target follow a confirmed report.
+# Share a position only. Each ally must regain visibility before firing.
+func _share_contact(t) -> void:
+	if clock < next_report or (t != level.player and not "is_puppet" in t): return
+	next_report = clock + 1.0
+	for mate in level.npcs:
+		if mate == self or mate.dead or mate.team != "enemy" or mate.is_dummy: continue
+		if mate._target_visible_cached or mate._rm() != _rm() or not mate.aware(): continue
+		if mate.global_position.distance_squared_to(global_position) > 225.0: continue
+		if absf(mate.global_position.y - global_position.y) > 1.5: continue
+		if mate.target != null and mate.target != t: continue
+		mate.last_seen = t.global_position
+		if mate.state == S.SEARCH and (not _rm() or mate.arch == "rusher"):
+			mate.goal = mate.last_seen
+			mate.search_started = mate.clock
+
 func _enemy(dt: float) -> Array:
 	var wish = Vector3.ZERO
 	var spd = 1.6
@@ -528,7 +551,7 @@ func _enemy(dt: float) -> Array:
 			level.sus_max = maxf(level.sus_max, sus); level.sus_t = level.ai_clock
 			if sus < 1.0:
 				if sus > 0.45 and state != S.SEARCH:
-					state = S.SEARCH; last_seen = t.global_position
+					state = S.SEARCH; search_started = clock; last_seen = t.global_position
 					goal = post if _rm() and arch != "rusher" else t.global_position
 				t = null            # not sure yet
 		elif not t:
@@ -544,6 +567,7 @@ func _enemy(dt: float) -> Array:
 			target = t
 			last_seen = t.global_position
 			seen_t = clock
+			_share_contact(t)
 	match state:
 		S.PATROL:
 			actor.crouch_target = 0.0
@@ -554,11 +578,17 @@ func _enemy(dt: float) -> Array:
 					wish = _go(patrol[pi_])
 					if wish == Vector3.ZERO:
 						pi_ = (pi_ + 1) % patrol.size()
-						wait = randf_range(1.5, 3.5)
+						wait = 1.25 if street_pair else randf_range(1.5, 3.5)
 			spd = 1.4
 		S.SEARCH:
 			_release_cover()
 			actor.blind = 0; actor.lean = 0.0
+			if street_pair and clock - search_started > 14.0:
+				state = S.PATROL
+				wait = 0.0
+				sus = 0.0
+				pi_ = 0 if global_position.distance_to(patrol[0]) < global_position.distance_to(patrol[1]) else 1
+				return [Vector3.ZERO, 0.0]
 			if arch == "sniper": return [Vector3.ZERO, 0.0]
 			wish = _go(goal)
 			spd = 2.2
@@ -583,6 +613,7 @@ func _enemy(dt: float) -> Array:
 			if target == null or target.dead or clock - seen_t > lose:
 				target = null
 				state = S.SEARCH
+				search_started = clock
 				goal = last_seen if not _rm() or arch == "rusher" or flank else post
 				_release_cover()
 				actor.blind = 0; actor.lean = 0.0
@@ -751,6 +782,13 @@ func _choose_goal() -> void:
 	var to = tp - global_position; to.y = 0
 	var d = to.length()
 	var raid: bool = _rm()
+	# On the street, pursue the last confirmed position instead of strafing
+	# behind an obstruction until the target timer expires.
+	if not raid and not vis and clock - _last_vis > 0.8 and d > 3.0 and arch != "heavy":
+		_release_cover()
+		goal = last_seen
+		repath = 0.6
+		return
 	# A defender visible through the door can already be within stopping
 	# distance. Finish crossing the threshold before normal combat spacing.
 	if push_entry and raid:

@@ -12,6 +12,8 @@ const PLAYER = preload("res://scripts/game/player.gd")
 const NPC = preload("res://scripts/game/npc.gd")
 const FX = preload("res://scripts/game/fx.gd")
 const AUDIO = preload("res://scripts/game/audio.gd")
+const FRAG = preload("res://scripts/game/frag.gd")
+var next_frag := 0
 const RAID = preload("res://scripts/game/raid.gd")
 const WORLD = preload("res://scripts/game/world.gd")
 
@@ -448,11 +450,25 @@ func remove_pickup(id: int) -> void:
 			if is_instance_valid(pk[0]): (pk[0] as Node3D).queue_free()
 			pickups.erase(pk)
 
+func throw_frag(who, dir: Vector3) -> void:
+	next_frag += 1
+	var start: Vector3 = who.global_position + Vector3.UP * (1.05 if who.crouched else 1.48)
+	var motion := dir.normalized() * 13.5 + Vector3.UP * 4.5
+	spawn_frag(who, next_frag, start, motion, false)
+	if net and net.is_host(): net.frag_thrown(next_frag, start, motion, who == player)
+
+func spawn_frag(who, id: int, start: Vector3, motion: Vector3, replica: bool) -> void:
+	var frag := FRAG.new()
+	frag.name = "Frag_%d" % id
+	add_child(frag)
+	frag.launch(self, who, id, start, motion, replica)
+
 func give_ammo(full: bool) -> void:
+	if full: player.frags = 1
 	for g in player.guns:
 		g.reserve = min(g.reserve + (int(g.d.mag) * (2 if full else 1)), int(g.d.reserve) * 2)
 	audio.play("ui", -2)
-	hud.say("+ AMMO" if not full else "AMMO RESUPPLIED", 1.0)
+	hud.say("+ AMMO" if not full else "AMMO + FRAG RESUPPLIED", 1.0)
 
 func _update_pickups() -> void:
 	var keep: Array = []
@@ -465,11 +481,7 @@ func _update_pickups() -> void:
 			continue
 		if p.distance_to(player.global_position) < 2.4 and not player.dead:   # generous magnet radius
 			if net and net.is_host(): net.pickup_gone(pk[3])
-			var full: bool = pk[2] == "ammo_crate"
-			for g in player.guns:
-				g.reserve = min(g.reserve + (int(g.d.mag) * (2 if full else 1)), int(g.d.reserve) * 2)
-			audio.play("ui", -2)
-			hud.say("+ AMMO" if not full else "AMMO RESUPPLIED", 1.0)
+			give_ammo(pk[2] == "ammo_crate")
 			(pk[0] as Node3D).queue_free()
 			continue
 		keep.append(pk)

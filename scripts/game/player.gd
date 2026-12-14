@@ -30,6 +30,7 @@ var level = null
 var cam: Camera3D
 var actor
 var guns: Array = []
+var frags := 1
 var gi := 0
 var pending_gi := -1
 
@@ -160,6 +161,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 		press_fire()
 	elif ev.is_action_released("fire"):
 		want_fire = false
+	if ev.is_action_pressed("frag"): press_frag()
 	if ev.is_action_pressed("reload"): press_reload()
 	if ev.is_action_pressed("jump"): buf_jump = clock
 	if ev.is_action_pressed("crouch"): press_crouch()
@@ -215,15 +217,23 @@ func press_crouch() -> void:
 	else:
 		crouched = not crouched
 
+func press_frag() -> void:
+	if not _can_shoot() or actor.reloading() or level.finished: return
+	if frags <= 0:
+		level.hud.say("NO FRAGS  -  FIND AN AMMO CRATE", 1.5)
+		return
+	actor.throw_t = 0.0
+	level.audio.play("switch", -5)
+
 func press_switch(i: int) -> void:
-	if i == gi or actor.switch_t >= 0.0 or dead:
+	if i == gi or actor.throw_t >= 0.0 or actor.switch_t >= 0.0 or dead:
 		return
 	pending_gi = i
 	actor.start_switch()
 	level.audio.play("switch", -6)
 
 func press_melee() -> void:
-	if melee_cd > 0.0 or actor.switch_t >= 0.0 or dead:
+	if melee_cd > 0.0 or actor.throw_t >= 0.0 or actor.switch_t >= 0.0 or dead:
 		return
 	melee_cd = 0.55
 	actor.cancel_reload()
@@ -255,7 +265,7 @@ func _leave_cover() -> void:
 
 # ------------------------------------------------------------------ firing
 func _can_shoot() -> bool:
-	return not dead and actor.switch_t < 0.0 and actor.melee_t < 0.0 and vault_t < 0.0
+	return not dead and actor.throw_t < 0.0 and actor.switch_t < 0.0 and actor.melee_t < 0.0 and vault_t < 0.0
 
 func spread_deg() -> float:
 	var d: Dictionary = gun().d
@@ -402,6 +412,12 @@ func _try_reload() -> bool:
 func _on_anim(ev: String) -> void:
 	var g = gun()
 	match ev:
+		"release_frag":
+			if dead or level.finished or frags <= 0: return
+			if not level.infinite_ammo: frags -= 1
+			var dir := -cam.global_basis.z
+			if level.net and level.net.is_client(): level.net.request_frag(dir)
+			else: level.throw_frag(self, dir)
 		"mag_out":
 			level.audio.play("mag_out", -4)
 			if g.parts.has("mag"):

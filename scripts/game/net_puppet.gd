@@ -17,6 +17,8 @@ var pname := ""
 var actor
 var guns: Array = []
 var gi := 0
+var frags := 1
+var frag_ready := 0.0
 var dead := false
 var crouched := false
 var in_cover := false
@@ -111,6 +113,8 @@ func _process(dt: float) -> void:
 	pitch = lerpf(A[5], B[5], u)
 	velocity = Vector3(lerpf(A[6], B[6], u), lerpf(A[7], B[7], u), lerpf(A[8], B[8], u))
 	var flags := int(B[16])
+	# The host keeps its own count for validating remote throws.
+	if level.net.is_client(): frags = 1 if flags & 256 else 0
 	crouched = flags & 2 != 0
 	in_cover = flags & 4 != 0
 	vault_t = 0.0 if flags & 8 != 0 else -1.0
@@ -143,6 +147,7 @@ func _process(dt: float) -> void:
 		label.modulate = Color(0.9, 0.25, 0.2)
 		label.text = pname + "  (DOWN)"
 	elif not dd and dead:
+		if level.net.is_host() and hp >= 99.0: frags = 1   # full respawn only
 		dead = false
 		actor.dead = false; actor.frozen = false
 		actor.model.rotation = Vector3.ZERO; actor.model.position = Vector3.ZERO

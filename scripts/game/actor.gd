@@ -72,6 +72,7 @@ var reload_fired := {}
 var switch_t := -1.0
 var switch_len := 0.34
 var switch_fired := false
+var throw_t := -1.0
 var melee_t := -1.0
 var melee_fired := false
 var vault_t := -1.0
@@ -198,6 +199,7 @@ func die(variant: int) -> void:
 	dead = true
 	death_var = variant
 	death_t = 0.0
+	throw_t = -1.0
 	cancel_reload()
 
 # ------------------------------------------------------------------ helpers
@@ -366,6 +368,11 @@ func _locomotion(P: Dictionary, dt: float) -> void:
 	_acc(P, "hips", Vector3(0, -sin(phase * TAU) * 6.0 * gait_amp, 0))
 
 func _actions(dt: float) -> void:
+	if throw_t >= 0.0:
+		var before := throw_t
+		throw_t += dt
+		if before < 0.24 and throw_t >= 0.24: anim_event.emit("release_frag")
+		if throw_t >= 0.52: throw_t = -1.0
 	if reload_t >= 0.0:
 		reload_t += dt
 		var u = reload_t / reload_len
@@ -556,6 +563,10 @@ func _weapon_and_hands() -> void:
 		tl = tl.lerp(vault_hand, sin(PI * vault_t / (vault_len * 0.5)))
 	if lh_free:
 		tl = Vector3(0.22, 1.05, 0.05) + hip
+	if throw_t >= 0.0:
+		var toss := Vector3(0.46, 1.77, -0.12).lerp(Vector3(0.28, 1.56, 0.68), smoothstep(0.12, 0.27, throw_t))
+		toss.y += 0.14 * sin(PI * smoothstep(0.10, 0.29, throw_t))
+		tl = tl.lerp(hip + toss, smoothstep(0.0, 0.12, throw_t) * (1.0 - smoothstep(0.28, 0.52, throw_t)))
 	if hand_lag > 0.0:
 		var k2 = 1.0 - exp(-_dt * lerpf(60.0, 14.0, hand_lag))
 		tl_s = tl_s.lerp(tl, k2); hl_s = hl_s.slerp(hl.get_rotation_quaternion(), k2)
