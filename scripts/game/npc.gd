@@ -292,7 +292,7 @@ func _physics_process_x(dt: float) -> void:
 		wish = r[0]; spd = r[1]
 	else:
 		var r = _enemy(dt)
-		wish = r[0]; spd = r[1]
+		wish = Vector3.ZERO if arch == "sniper" else r[0]; spd = r[1]
 	# steering with simple obstacle feelers
 	if wish.length() > 0.01:
 		wish = _avoid(wish.normalized())
@@ -312,7 +312,7 @@ func _physics_process_x(dt: float) -> void:
 		face = atan2(to.x, to.z)
 	elif hv.length() > 0.4:
 		face = atan2(hv.x, hv.z)
-	elif _rm() and state == S.SEARCH:
+	elif (_rm() or arch == "sniper") and state == S.SEARCH:
 		var tl: Vector3 = last_seen - global_position
 		if tl.length() > 0.5: face = atan2(tl.x, tl.z)
 	elif team == "squad" and idle_face < 1e8:
@@ -557,6 +557,7 @@ func _enemy(dt: float) -> Array:
 		S.SEARCH:
 			_release_cover()
 			actor.blind = 0; actor.lean = 0.0
+			if arch == "sniper": return [Vector3.ZERO, 0.0]
 			wish = _go(goal)
 			spd = 2.2
 			if wish == Vector3.ZERO:
@@ -574,7 +575,7 @@ func _enemy(dt: float) -> Array:
 				combat_t = clock
 				next_burst = clock + randf_range(0.0, 0.3)
 				cov_search_t = 0.0
-				_choose_goal()
+				if arch != "sniper": _choose_goal()
 		S.COMBAT:
 			var lose: float = 7.0 if _rm() else 6.0      # t161u: hunts longer (was 6 / 4.5)
 			if target == null or target.dead or clock - seen_t > lose:
@@ -584,6 +585,9 @@ func _enemy(dt: float) -> Array:
 				_release_cover()
 				actor.blind = 0; actor.lean = 0.0
 				return [wish, spd]
+			if arch == "sniper":
+				if _target_visible_cached: _combat_fire(dt)
+				return [Vector3.ZERO, 0.0]
 			return _combat_ai(dt)
 	return [wish, spd]
 
@@ -797,7 +801,7 @@ func _combat_fire(dt: float, acc_scale := 1.0, blind := false) -> void:
 		return
 	if burst_left <= 0:
 		var b: Array = gun.d.npc_burst
-		burst_left = randi_range(int(b[0]), int(b[1]))
+		burst_left = 1 if arch == "sniper" else randi_range(int(b[0]), int(b[1]))
 		if team == "enemy" and not is_dummy:
 			if not level.attack_ok(self, float(burst_left) * 60.0 / float(gun.d.npc_rpm) + 0.35):
 				burst_left = 0
@@ -808,7 +812,7 @@ func _combat_fire(dt: float, acc_scale := 1.0, blind := false) -> void:
 	next_shot = clock + 60.0 / float(gun.d.npc_rpm)
 	burst_left -= 1
 	if burst_left <= 0:
-		next_burst = clock + randf_range(0.8, 1.9) * (0.6 if arch == "rusher" else 1.0) * (0.6 if team == "squad" else 1.0)
+		next_burst = clock + randf_range(2.5, 3.5) if arch == "sniper" else clock + randf_range(0.8, 1.9) * (0.6 if arch == "rusher" else 1.0) * (0.6 if team == "squad" else 1.0)
 	gun.ammo -= 1
 	if gun.ammo <= 0:
 		actor.start_reload(true)
