@@ -13,7 +13,7 @@ const CIV = preload("res://scripts/game/civ.gd")
 const DB = preload("res://scripts/game/weapons_db.gd")
 const RAID = preload("res://scripts/game/raid.gd")
 const PORT := 24565
-const VER := "kad-coop-5"      # host-authoritative frag throws and blast effects
+const VER := "kad-coop-6"      # targeted sniper sighting warnings
 const NAMES := ["Jawn Wick", "Youngbol", "Wooder Ice", "Hoagie Mike", "Jimmies Joe", "Kenzo Bol", "Frankford Fran",
 	"Septa Steve", "Wit' Whiz Wes", "Tastykake Tay", "Down the Shore Sal", "Broad St. Bully", "Gritty Gary", "Water Ice Wanda",
 	"Allegheny Al", "Somerset Sam", "Cheesesteak Chuck", "Fishtown Frankie"]
@@ -679,6 +679,13 @@ func h_hitconf(id: int, dmg: float, head: bool, killed: bool) -> void:
 		L.player.stats.kills += 1
 		L.audio.play("kill", -3)
 		if g != null and is_instance_valid(g): L.hud.hitmark(g.global_position + Vector3(0, 1.5, 0), dmg, head, true)
+
+func warn_sniper(id: int, source: Vector3) -> void:
+	if is_host() and puppets.has(id): h_sniper_spotted.rpc_id(id, source)
+
+@rpc("authority", "call_remote", "reliable", 0)
+func h_sniper_spotted(source: Vector3) -> void:
+	if ready_c: main.level.hud.sniper_spotted(source)
 
 ## host NPC hit the client's puppet
 func hurt_peer(id: int, dmg: float, from: Vector3) -> void:

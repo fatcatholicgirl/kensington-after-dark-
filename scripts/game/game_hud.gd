@@ -8,6 +8,9 @@ var level = null
 var marks: Array = []          # [t, world_pos, dmg, head, kill]
 var hits_x: Array = []         # [t, head, kill]
 var hurts: Array = []          # [t, world_from]
+const GLINT_TIME := 0.24
+const SNIPER_CUE_TIME := 0.8
+var sniper_alerts: Array[Dictionary] = []
 var clock := 0.0
 var objective := ""
 var banner := ""
@@ -75,6 +78,39 @@ func hitmark(p: Vector3, dmg: float, head: bool, kill: bool) -> void:
 func hurt(from: Vector3) -> void:
 	hurts.append([clock, from])
 
+func sniper_spotted(source: Vector3) -> void:
+	if player.dead or level.finished: return
+	sniper_alerts.append({"start": clock, "source": source, "glint": false})
+
+func _bearing(source: Vector3) -> Vector2:
+	var to: Vector3 = source - player.global_position
+	var f := -cam.global_basis.z
+	var ang := atan2(to.x, to.z) - atan2(f.x, f.z)
+	return Vector2(-sin(ang), -cos(ang))
+
+func _draw_sniper_alert(c: Vector2, cue: Dictionary) -> void:
+	var age: float = clock - cue.start
+	var source: Vector3 = cue.source
+	# A short warm glint at the roof, with a bright core and narrow flare.
+	if cue.glint and not cam.is_position_behind(source):
+		var p := cam.unproject_position(source) * (size / Vector2(cam.get_viewport().size))
+		var k := 1.0 - smoothstep(0.04, GLINT_TIME, age)
+		var span := Vector2(5.0 + 10.0 * k, 0)
+		draw_circle(p, 9.0 * k, Color(1, 0.55, 0.14, 0.18 * k))
+		draw_circle(p, 5.0 * k, Color(1, 0.76, 0.32, 0.5 * k))
+		draw_line(p - span, p + span, Color(1, 0.86, 0.52, 0.85 * k), 1.0, true)
+		draw_line(p - Vector2(0, 6) * k, p + Vector2(0, 6) * k, Color(1, 1, 0.9, k), 1.0, true)
+		draw_circle(p, 2.4 * k, Color(1, 1, 0.94, k))
+	# A hollow chevron stays readable off-screen and distinct from red damage hits.
+	var dir := _bearing(source)
+	var side := dir.orthogonal() * 6.0
+	var tip := c + dir * (49.0 + 5.0 * smoothstep(0.0, 0.18, age))
+	var base := tip - dir * 5.0
+	var points := PackedVector2Array([base - side, tip, base + side])
+	var alpha := 1.0 - smoothstep(0.25, SNIPER_CUE_TIME, age)
+	draw_polyline(points, Color(0.1, 0.05, 0.01, 0.8 * alpha), 4.0, true)
+	draw_polyline(points, Color(1.0, 0.77, 0.28, alpha), 2.0, true)
+
 func street_banner(t: String, sub: String) -> void:
 	street_txt = t; street_sub = sub; street_t = clock
 
@@ -117,6 +153,13 @@ func _process_x(dt: float) -> void:
 	marks = marks.filter(func(m): return clock - m[0] < 0.9)
 	hits_x = hits_x.filter(func(m): return clock - m[0] < 0.22)
 	hurts = hurts.filter(func(m): return clock - m[0] < 1.2)
+	if not sniper_alerts.is_empty():
+		if player.dead or level.finished: sniper_alerts.clear()
+		while not sniper_alerts.is_empty() and clock - sniper_alerts[0].start >= SNIPER_CUE_TIME:
+			sniper_alerts.pop_front()
+		for cue in sniper_alerts:
+			# The shoulder camera can be behind cover even when the player is exposed.
+			cue.glint = clock - cue.start < GLINT_TIME and cam.is_position_in_frustum(cue.source) and player._ray(cam.global_position, cue.source, 1).is_empty()
 	if level and level.main and level.main.args.has("suslog") and player:      # t161u test hook: stealth + lean telemetry
 		_sl_t -= dt
 		if _sl_t <= 0.0:
@@ -221,6 +264,8 @@ func _draw_x() -> void:
 		_txt(c + Vector2(0, 44), "RELOADING", 10, FILL, true)
 	elif g.ammo == 0:
 		_txt(c + Vector2(0, 44), "RELOAD (R)", 10, Color(1, 0.5, 0.3), true)
+	if not player.dead and not map_open:
+		for cue in sniper_alerts: _draw_sniper_alert(c, cue)
 	# ---- crosshair (gap grows with real bloom/spread)
 	if show_cross and not player.dead:
 		var sp: float = player.spread_deg()
@@ -273,10 +318,7 @@ func _draw_x() -> void:
 	# ---- damage direction + low health vignette
 	for h in hurts:
 		var k3: float = 1.0 - (clock - h[0]) / 1.2
-		var to: Vector3 = (h[1] as Vector3) - player.global_position
-		var f: Vector3 = -cam.global_transform.basis.z
-		var ang = atan2(to.x, to.z) - atan2(f.x, f.z)
-		var dv = Vector2(-sin(ang), -cos(ang))
+		var dv := _bearing(h[1])
 		var p0 = c + dv * 70.0
 		var tn = Vector2(-dv.y, dv.x)
 		draw_colored_polygon(PackedVector2Array([p0 + dv * 12.0, p0 + tn * 14.0, p0 - tn * 14.0]), Color(0.9, 0.1, 0.05, 0.7 * k3))

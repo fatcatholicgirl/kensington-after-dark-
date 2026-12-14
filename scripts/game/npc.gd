@@ -31,6 +31,7 @@ var wait := 0.0
 var target = null           # Node3D (player or npc)
 var last_seen := Vector3.ZERO
 var seen_t := -10.0
+var _sniper_seen: Dictionary[int, float] = {}
 var alert_t := 0.0
 var react := 0.5
 var burst_left := 0
@@ -224,11 +225,28 @@ func hear(pos: Vector3, src) -> void:
 			_spot(src)
 
 # ------------------------------------------------------------------ perception
+func _eyes() -> Vector3:
+	return global_position + Vector3.UP * (1.55 - 0.4 * actor.crouch)
+
 func _los(t) -> bool:
-	var a = global_position + Vector3(0, 1.55 - 0.4 * actor.crouch, 0)
 	var b: Vector3 = t.global_position + Vector3(0, 1.3, 0)
-	var q = PhysicsRayQueryParameters3D.create(a, b, 1)
+	var q = PhysicsRayQueryParameters3D.create(_eyes(), b, 1)
 	return get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+
+# Only confirmed visual contact counts. Reports and damage can also call
+# _spot(), even while the player is behind cover.
+func _sniper_sighting(t) -> void:
+	if t != level.player and not "is_puppet" in t: return
+	var id: int = t.get_instance_id()
+	var previous := _sniper_seen.get(id, -10.0)
+	_sniper_seen[id] = clock
+	if clock - previous < 1.2: return
+	# Give a newly sighted player a moment, even on a mid-combat target switch.
+	next_shot = maxf(next_shot, clock + 0.65)
+	if t == level.player:
+		level.hud.sniper_spotted(_eyes())
+	elif level.net:
+		level.net.warn_sniper(t.peer_id, _eyes())
 
 func _can_see(t) -> bool:
 	var to: Vector3 = t.global_position - global_position
@@ -567,6 +585,7 @@ func _enemy(dt: float) -> Array:
 			target = t
 			last_seen = t.global_position
 			seen_t = clock
+			if arch == "sniper": _sniper_sighting(t)
 			_share_contact(t)
 	match state:
 		S.PATROL:
