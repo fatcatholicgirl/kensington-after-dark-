@@ -306,6 +306,12 @@ func _raid(p, dt: float) -> bool:
 				st = st.normalized()
 				p.mv = Vector2(st.dot(rgt), st.dot(f)) * 0.8
 		return ok
+	if R.extracting:
+		var street: Vector3 = R.G(Vector3(-1.6, 0, 4.2))
+		_walk(p, R.nav_step(self, pos, street), dt)
+		var door = R.near_door(pos, 1.3)
+		if door and not door.open: R.kick_door(door, pos)
+		return false
 	r_clear += dt
 	p.want_aim = false
 	if p.gun().ammo < int(p.gun().d.mag) / 2 and not p.actor.reloading() and r_clear > 0.2:

@@ -83,7 +83,8 @@ func _add_sniper(s) -> void:
 					nearest = distance
 					roof = h
 		if roof.is_empty(): return
-	var inset := Vector2(sin(roof[2]), cos(roof[2])) * 0.85
+	# Leave room for the 0.30 m capsule, with the torso visible from street level.
+	var inset := Vector2(sin(roof[2]), cos(roof[2])) * 0.42
 	s.guards.append(["sniper", roof[0] - inset.x, roof[1] - inset.y, roof[4], roof[2]])
 
 func cleared(id: String) -> bool:
@@ -221,13 +222,13 @@ func _pup_show(s, d: float) -> void:
 	e.pups = []
 	for i in s.guards.size():
 		var q: Array = s.guards[i]
-		if e.dead_idx.has(i) or n_pup >= MAX_PUPPETS:
+		# A decorative puppet has no hitboxes. Only show a real, damageable sniper.
+		if q[0] == "sniper" or e.dead_idx.has(i) or n_pup >= MAX_PUPPETS:
 			e.pups.append(null); continue
 		var r: Array = ROLE[q[0]]
 		var ac = _pup_get(r[0], r[1] if d < R_GUNLESS else "")    # past 100 m: no gun (cheapest LOD)
 		ac.global_position = Vector3(q[1], gy[i], q[2])
 		ac.rotation.y = atan2(f.x, f.z) + rng.randf_range(-0.9, 0.9)
-		if q[0] == "sniper": ac.rotation.y = q[4]
 		e.pups.append(ac); n_pup += 1
 	e.pup_far = d >= R_GUNLESS
 
@@ -251,7 +252,7 @@ func _man(s) -> void:
 	for i in s.guards.size():
 		if not e.dead_idx.has(i): queue.append([s.id, i])
 
-func _spawn_one(id: String, i: int) -> void:
+func _spawn_one(id: String, i: int, retries := 0) -> void:
 	var t0 := Time.get_ticks_usec()
 	var s = by_id[id]; var e: Dictionary = st[id]
 	var q: Array = s.guards[i]
@@ -266,13 +267,20 @@ func _spawn_one(id: String, i: int) -> void:
 		var ray := PhysicsRayQueryParameters3D.create(feet + Vector3.UP * 2.0, feet - Vector3.UP * 0.6, 1)
 		var hit: Dictionary = L.get_world_3d().direct_space_state.intersect_ray(ray)
 		if hit.is_empty() or absf(hit.position.y - feet.y) > 0.6:
-			e.dead_idx[i] = true
-			_pup_hide(id, i)
+			# A fast arrival can beat the streamed collision by several frames.
+			# A missing roof is never a kill. Try again on the next activation.
+			if retries < 16: queue.append([id, i, retries + 1])
 			return
 		gy[i] = hit.position.y
 		yaw = q[4]
 	var n = L.spawn_npc(r[0], r[1], "enemy", r[2], Vector3(q[1], gy[i] + 0.05, q[2]), yaw)
 	_stats(n, q[0])
+	if q[0] == "sniper":
+		# Distant crews sleep with PROCESS_MODE_DISABLED. Their visible sniper
+		# must still take damage until the whole crew streams out.
+		n.head_box.disable_mode = CollisionObject3D.DISABLE_MODE_KEEP_ACTIVE
+		n.body_box.disable_mode = CollisionObject3D.DISABLE_MODE_KEEP_ACTIVE
+		n._update_hitboxes()
 	n.set_meta("sh", id); n.set_meta("gi", i); n.set_meta("t0", w.play_time)
 	if e.alarm: n.hear(L.player.global_position, L.player)
 	e.guards.append(n)
@@ -470,7 +478,7 @@ func tick(dt: float, p: Vector3) -> void:
 		frz = keep
 	if not queue.is_empty():                 # one guard per frame
 		var x: Array = queue.pop_front()
-		if st[x[0]].manned and not cleared(x[0]): _spawn_one(x[0], x[1])
+		if st[x[0]].manned and not cleared(x[0]): _spawn_one(x[0], x[1], x[2] if x.size() > 2 else 0)
 	if dbg:
 		dbg_t -= dt
 		if dbg_t <= 0.0:

@@ -38,6 +38,7 @@ var repath := 0.0
 var strafe := 1.0
 var clock := 0.0
 var body_yaw := 0.0
+var push_entry := false        # counterattack rusher still crossing the threshold
 var raid_npc := false           # t130u: one of the crew inside an on-block raid house (raid AI rules)
 ## raid AI rules: the stand-alone raid scene, or (seamless on-block raid) the house crew + Choi / Miller + the hostage
 func _rm() -> bool:
@@ -158,6 +159,7 @@ func take_damage(dmg: float, dir: Vector3, head: bool, from, melee := false) -> 
 
 func _die(dir: Vector3, head: bool) -> void:
 	dead = true
+	if arch == "sniper": process_mode = Node.PROCESS_MODE_INHERIT # play death even if the crew was asleep
 	state = S.DEAD
 	var fwd = facing()
 	actor.die(1 if dir.dot(fwd) < 0.0 or head else 0)
@@ -749,6 +751,14 @@ func _choose_goal() -> void:
 	var to = tp - global_position; to.y = 0
 	var d = to.length()
 	var raid: bool = _rm()
+	# A defender visible through the door can already be within stopping
+	# distance. Finish crossing the threshold before normal combat spacing.
+	if push_entry and raid:
+		if level.raid.lp(self).z > -0.6 and level.raid.LP(tp).z < 0.0:
+			goal = level.raid.G(Vector3(-1.6, 0, -1.2))
+			repath = 0.25
+			return
+		push_entry = false
 	if arch == "rusher" or flank:
 		_release_cover()
 		if raid:

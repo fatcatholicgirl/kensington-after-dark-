@@ -51,6 +51,7 @@ var pitch := 0.0
 var body_yaw := 0.0
 var ads := 0.0
 var bloom := 0.0
+var shot_blocked := false
 var last_shot := -10.0
 var rec_vis := Vector2.ZERO        # recoil view offset (pitch, yaw) degrees, springs back
 var shake := 0.0
@@ -297,6 +298,25 @@ func _try_fire() -> bool:
 	_shoot()
 	return true
 
+# Both the reticle (centre, no spread) and actual shots use the shoulder camera
+# and the same second ray from the body. Only world geometry can warn.
+func _shot_trace(forward: Vector3, dir: Vector3) -> Dictionary:
+	var eye := global_position + Vector3.UP * 1.4
+	var start := cam.global_position + forward * maxf(0.0, (eye - cam.global_position).dot(forward))
+	var hit := _ray(start, start + dir * 220.0, 1 | 4)
+	var point: Vector3 = hit.position if hit else start + dir * 220.0
+	var chest := global_position + Vector3.UP * (1.35 - 0.4 * float(actor.crouch))
+	var direction := (point - chest).normalized()
+	var block := _ray(chest, point + direction * 0.05, 1 | 4)
+	var intercepted := not block.is_empty() and point.distance_to(block.position) > 0.25
+	if intercepted:
+		hit = block
+		point = block.position
+	# A wall right in front can also be the camera's first hit. Distant
+	# scenery that the player aimed directly at is a valid aim point.
+	var blocked: bool = not hit.is_empty() and not hit.collider.has_meta("npc") and (intercepted or chest.distance_to(point) < 2.5)
+	return {"hit": hit, "point": point, "direction": direction, "blocked": blocked}
+
 func _shoot() -> void:
 	var g = gun()
 	var d: Dictionary = g.d
@@ -309,18 +329,11 @@ func _shoot() -> void:
 	var r = sqrt(randf()) * deg_to_rad(sp)
 	var a = randf() * TAU
 	var dir = (-cb.z).rotated(cb.x, r * sin(a)).rotated(cb.y, r * cos(a)).normalized()
-	var start = cam.global_position + (-cb.z) * max(0.0, (global_position + Vector3(0, 1.4, 0) - cam.global_position).dot(-cb.z))
-	var ex = [get_rid()]
-	var hit = _ray(start, start + dir * 220.0, 1 | 4, ex)
-	var aimp: Vector3 = hit.position if hit else start + dir * 220.0
+	var trace := _shot_trace(-cb.z, dir)
+	var aimp: Vector3 = trace.point
 	var mz: Vector3 = g.muzzle_pos()
-	var chest = global_position + Vector3(0, 1.35 - 0.4 * actor.crouch, 0)
-	var block = _ray(chest, aimp + (aimp - chest).normalized() * 0.05, 1 | 4, ex)
-	if block and block.position.distance_to(aimp) > 0.25:
-		hit = block
-		aimp = block.position
-	if hit:
-		_apply_hit(hit, (aimp - chest).normalized(), d)
+	if trace.hit:
+		_apply_hit(trace.hit, trace.direction, d)
 	level.fx.tracer(mz, aimp, 0.05)
 	if level.net and level.net.role != "": level.net.local_shot(mz, aimp, d.sfx)     # t96u co-op
 	g.show_flash()
@@ -716,6 +729,8 @@ func _process_x(dt: float) -> void:
 	if actor.reloading(): actor.raise_target = 0.35
 	actor.aim_pitch = pitch + deg_to_rad(rec_vis.x) * 0.5
 	_camera(dt)
+	var forward := -cam.global_basis.z
+	shot_blocked = _shot_trace(forward, forward).blocked
 
 func _camera(dt: float) -> void:
 	if (level.main and level.main.side_cam) or level.cam_override or level.cam_hold:

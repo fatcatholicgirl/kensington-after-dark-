@@ -26,6 +26,11 @@ var stash_pos := Vector3(1.0, -2.8, -2.4)
 var phase := 0                         # 0 approach, 1 stacked, 2 inside / clearing, 3 complete
 var entry := ""
 var secured := false
+var extracting := false       # still phase 2 so doors, traps and combat remain live on the way out
+var wave_index := 0
+var wave_timer := 0.0
+var prior_objective := ""
+const COUNTER_CREW := ["rusher", "rusher", "rifleman"]
 var breach_stage := 0
 var breach_t := 0.0
 var slow_real := 0.0                   # remaining real seconds of slow motion
@@ -509,7 +514,7 @@ func fx_boom(di := -1) -> void:
 func pack_state() -> Dictionary:
 	var ds := PackedByteArray()
 	for d in doors: ds.append((1 if d.open else 0) | (2 if d.blown else 0))
-	return {"ph": phase, "bs": breach_stage, "sec": secured, "d": ds, "obj": L.hud.objective, "left": hostiles_left(),
+	return {"ph": phase, "bs": breach_stage, "sec": secured, "extract": extracting, "d": ds, "obj": L.hud.objective, "left": hostiles_left(),
 		"hvt": hvt != null and hvt.dead, "entry": entry, "tr": traps.mask() if traps else 0}
 
 var remote_left := -1
@@ -519,6 +524,7 @@ func apply_state(st: Dictionary) -> void:
 	phase = ph
 	breach_stage = int(st.get("bs", breach_stage))
 	secured = bool(st.get("sec", secured))
+	extracting = bool(st.get("extract", false))
 	entry = String(st.get("entry", entry))
 	remote_left = int(st.get("left", -1))
 	if traps: traps.apply_mask(int(st.get("tr", 0)))
@@ -784,6 +790,7 @@ func build(lv) -> void:
 		XFI = XF.affine_inverse()
 		edoor = "front"            # on the block there is no fake side / back alley: the stack goes in the front door
 		_inworld_rooms()
+		prior_objective = L.hud.objective
 		cov0 = L.cover_list.size(); pk0 = L.pickups.size()
 		L.mission_time = 0.0
 	for k in ROOMS: adj[k] = []
@@ -1666,7 +1673,10 @@ func tick(dt: float) -> void:
 				sq.reset_physics_interpolation()
 				_sq_stuck[i] = 0.0
 				_sq_best[i] = 0.0
-	if cfg.get("world", false) and not netc: _world_tick(real_dt)
+	if not netc:
+		if extracting: _counter_tick(dt)
+		elif cfg.get("world", false): _world_tick(real_dt)
+		if cfg_left or L.finished: return
 	# breach charge fuse
 	if breach_stage == 1 and not netc:
 		breach_t += dt
@@ -1859,7 +1869,7 @@ func _visibility() -> void:
 
 func on_npc_dead(n) -> void:
 	if n == hostage:
-		if not failed and phase < 3: _fail("hit")
+		if not failed and phase < 3 and not extracting: _fail("hit")
 		return
 	if n == hvt:
 		_say({"hostage": "HOSTAGE TAKER DOWN", "bodega": "STORE BOSS DOWN", "chop_shop": "SHOP BOSS DOWN", "stash_apt": "CREW BOSS DOWN", "trap_house": "TRAP BOSS DOWN"}.get(mtype, "HVT DOWN"), 1.6)
@@ -1910,10 +1920,90 @@ func _fail(why: String) -> void:
 	elif cfg.get("world", false): cfg_done_t = 0.0
 
 func _check_done() -> void:
-	if phase >= 3 or not secured or (hvt and not hvt.dead):
+	if netc or extracting or phase >= 3 or not secured or (hvt and not hvt.dead):
 		return
 	if L.main and L.main.args.has("clearall") and hostiles_left() > 0:
 		return          # verification runs: every guard in the house has to go down
+	extracting = true
+	_leave_t = 0.0
+	L.hud.objective = "Fight back through the front door and reach the street." if not coop else "Fight back out. Reach the street together."
+	_say("COUNTERATTACK - THEY'RE COMING IN THE FRONT!", 3.0)
+
+# Spawn on the actual street, accounting for raised stoops, props and parked cars.
+# The first two search toward the objective through the room graph. The last
+# guard covers the street. None have a persistent interior guard index.
+func _raider_spawn() -> Vector3:
+	var space = L.get_world_3d().direct_space_state
+	var shape := CapsuleShape3D.new()
+	shape.radius = 0.32
+	shape.height = 1.8
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = shape
+	query.collision_mask = 1 | 2
+	var door_pos := _dc(door_by.front)
+	# Sweep a body-width path above the stoop. A clear centre ray alone
+	# can leave a raider pinned against street furniture.
+	var path := PhysicsShapeQueryParameters3D.new()
+	var torso := CapsuleShape3D.new()
+	torso.radius = 0.31
+	torso.height = 1.25
+	path.shape = torso
+	path.collision_mask = 1
+	var approach := G(door_pos + Vector3(0, 1.05, 1.0))
+	var fallback := Vector3.INF
+	for offset in [0.0, -1.6, 1.6, -3.2, 3.2]:
+		for depth in [4.5, 6.5, 3.0, 8.0, 2.0]:
+			var point := G(door_pos + Vector3(offset, 0, depth))
+			var floor_hit: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(point + Vector3.UP * 1.9, point - Vector3.UP * 2.0, 1))
+			if floor_hit.is_empty() or floor_hit.normal.y < 0.8 or floor_hit.position.y > point.y + 0.35: continue
+			var feet: Vector3 = floor_hit.position + Vector3.UP * 0.05
+			query.transform = Transform3D(Basis.IDENTITY, feet + Vector3.UP * 0.9)
+			if not space.intersect_shape(query, 1).is_empty(): continue
+			path.transform = Transform3D(Basis.IDENTITY, feet + Vector3.UP)
+			path.motion = approach - path.transform.origin
+			if space.cast_motion(path)[0] >= 1.0: return feet
+			# On narrow stoops even the destination may touch a railing.
+			# Keep an aligned free spawn and let normal steering handle it.
+			if fallback == Vector3.INF and space.intersect_ray(PhysicsRayQueryParameters3D.create(path.transform.origin, approach, 1)).is_empty():
+				fallback = feet
+	return fallback
+
+func _send_raider() -> bool:
+	var feet := _raider_spawn()
+	if feet == Vector3.INF: return false
+	var arch: String = COUNTER_CREW[wave_index]
+	var kit := _lay_kit(int(cfg.get("tier", 3)), arch, wave_index)
+	var n = L.spawn_npc(kit[0], kit[1], "enemy", arch, feet, fyaw + PI)
+	n.raid_npc = true
+	n.post = feet
+	if arch == "rusher": n.push_entry = true
+	n.hear(G(stash_pos), null)
+	guards.append(n)
+	return true
+
+func _counter_tick(dt: float) -> void:
+	if L.finished or failed: return
+	if wave_index < COUNTER_CREW.size():
+		wave_timer -= dt
+		if wave_timer <= 0.0:
+			if _send_raider(): wave_index += 1
+			wave_timer = 0.65
+	# Living partners must make it back together. A wiped team never wins.
+	var survivors := 0
+	for pl in L.players_list():
+		if pl.dead or ("has_data" in pl and not pl.has_data): continue
+		if not _out(lp(pl)):
+			_leave_t = 0.0
+			return
+		survivors += 1
+	if survivors == 0:
+		_leave_t = 0.0
+		return
+	_leave_t += dt
+	if _leave_t >= 0.6: _finish_raid()
+
+func _finish_raid() -> void:
+	extracting = false
 	phase = 3
 	if cfg.get("world", false):
 		Engine.time_scale = 1.0
@@ -1922,9 +2012,9 @@ func _check_done() -> void:
 		elif mtype != "": _say("%s %s CLEAR - GOOD WORK" % [mission_title(), cfg.id], 3.0)
 		else: _say("ROW HOUSE CLEARED - HONG SHING %s" % cfg.id, 3.0)
 		print("MISCLEAR %s type=%s t=%.1f left=%d hits=%d" % [cfg.id, mtype if mtype != "" else "rowhouse", L.mission_time, hostiles_left(), hos_hits])
-		if inworld:      # t130u: the block flips right now; the house stays open until you walk back out
-			L.hud.objective = "Clear. Walk back out the front door to the block."
-			_world_result({"id": cfg.id, "cleared": true, "dead": dead_idx()})
+		if inworld:
+			cfg_left = true
+			L.main.exit_raid({"id": cfg.id, "cleared": true, "dead": dead_idx()})
 			return
 		L.hud.objective = "Clear. Heading back out to the block..."
 		cfg_done_t = 0.0
@@ -2609,6 +2699,7 @@ func teardown() -> void:
 		L.env.fog_density = float(base_env.fog); L.env.ambient_light_color = base_env.amb_c; L.env.ambient_light_energy = float(base_env.amb_e)
 	L.indoor_k = 0.0
 	L.hud.flash_a = 0.0
+	L.hud.objective = prior_objective
 	L.hud.prompt = ""
 	queue_free()
 var my_pk: Array = []

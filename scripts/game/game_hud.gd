@@ -223,7 +223,16 @@ func _draw_x() -> void:
 			var b: Vector2 = c + d * (gap + 5.0)
 			draw_line(a + Vector2(1, 1), b + Vector2(1, 1), Color(0, 0, 0, 0.6), 2.0)
 			draw_line(a, b, col, 1.0)
-		draw_rect(Rect2(c - Vector2(1, 1), Vector2(2, 2)), col)
+		if player.shot_blocked:
+			# A slashed ring stays distinct from the diagonal hitmarker.
+			var warn := Color(1.0, 0.48, 0.12)
+			for ink in [Color(0, 0, 0, 0.85), warn]:
+				var width := 2.0 if ink == warn else 4.0
+				draw_arc(c, 6.0, 0, TAU, 24, ink, width, true)
+				draw_line(c + Vector2(-4, 4), c + Vector2(4, -4), ink, width, true)
+			_txt(c + Vector2(0, -19), "BLOCKED", 10, warn, true)
+		else:
+			draw_rect(Rect2(c - Vector2(1, 1), Vector2(2, 2)), col)
 	# ---- t161u stealth meter: how close the nearest unaware guard is to spotting you (DETECTED for 4 s after a real spot)
 	if level and not player.dead:
 		var det: bool = level.ai_clock - level.detected_t < 4.0
