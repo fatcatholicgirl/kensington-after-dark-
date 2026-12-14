@@ -150,7 +150,7 @@ func _input_map() -> void:
 	var defs = {
 		"fwd": [KEY_W, JOY_AXIS_LEFT_Y, -1], "back": [KEY_S, JOY_AXIS_LEFT_Y, 1], "left": [KEY_A, JOY_AXIS_LEFT_X, -1], "right": [KEY_D, JOY_AXIS_LEFT_X, 1],
 		"frag": [KEY_H, JOY_BUTTON_DPAD_DOWN],
-		"fire": [MOUSE_BUTTON_LEFT], "aim": [MOUSE_BUTTON_RIGHT, JOY_AXIS_TRIGGER_LEFT, 1],
+		"fire": [MOUSE_BUTTON_LEFT, JOY_AXIS_TRIGGER_RIGHT, 1], "aim": [MOUSE_BUTTON_RIGHT, JOY_AXIS_TRIGGER_LEFT, 1],
 		"reload": [KEY_R, JOY_BUTTON_X], "jump": [KEY_SPACE, JOY_BUTTON_A], "crouch": [KEY_C, JOY_BUTTON_B], "sprint": [KEY_SHIFT, JOY_BUTTON_LEFT_STICK],
 		"cover": [KEY_Q, JOY_BUTTON_LEFT_SHOULDER], "shoulder": [KEY_E, JOY_BUTTON_RIGHT_STICK], "melee": [KEY_F, JOY_BUTTON_RIGHT_SHOULDER],
 		"w1": [KEY_1], "w2": [KEY_2], "w3": [KEY_3], "wnext": [MOUSE_BUTTON_WHEEL_DOWN, JOY_BUTTON_Y], "wprev": [MOUSE_BUTTON_WHEEL_UP],
@@ -160,7 +160,7 @@ func _input_map() -> void:
 	for act in defs:
 		if InputMap.has_action(act):
 			InputMap.erase_action(act)
-		InputMap.add_action(act, 0.2)
+		InputMap.add_action(act, 0.4 if act == "fire" else 0.2)
 		var d: Array = defs[act]
 		var e0 = d[0]
 		if act in ["fire", "aim", "wnext", "wprev"]:

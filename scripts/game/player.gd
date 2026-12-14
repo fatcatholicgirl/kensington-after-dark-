@@ -13,14 +13,14 @@ const RUN := 4.7
 const SPRINT := 6.6
 const WALK_ADS := 2.6
 const CROUCH := 2.3
-const ACCEL := 42.0
 const DECEL := 52.0
-const AIR_ACCEL := 11.0
-# FLUID (c9): exponential approach (rate per second) + a 33 ms acceleration filter -> no snappy starts/stops
-const ACCEL_K := 10.0
-const DECEL_K := 8.5
+# Ground velocity eases up to speed, with a shorter response on braking and turns.
+const RUN_RESPONSE := 27.0
+const STOP_RESPONSE := 39.0
+const TURN_RESPONSE := 34.0
 const AIR_K := 2.4
-const ACC_FILTER := 30.0
+const RECOIL_RESPONSE := 40.0
+const FIRE_BUFFER := 0.11
 const GRAVITY := 24.0
 const JUMP_V := 7.2
 const SENS := 0.0024
@@ -104,11 +104,12 @@ var cam_hidden: Array = []
 var aim_accel := false              # optional mouse acceleration (F7 toggles)
 var pad_hold := 0.0                 # gamepad full-deflection time (turn boost)
 
-static func spring(x: float, v: float, target: float, w: float, z: float, dt: float) -> Vector2:
-	# implicit (backward) Euler: unconditionally stable at any frame time (30 fps movie capture, hitches)
-	v = (v + w * w * (target - x) * dt) / (1.0 + 2.0 * z * w * dt + w * w * dt * dt)
-	x += v * dt
-	return Vector2(x, v)
+static func spring(x: float, v: float, target: float, w: float, dt: float) -> Vector2:
+	# Exact critically damped response for a fixed target over this frame.
+	var offset := x - target
+	var step := (v + w * offset) * dt
+	var decay := exp(-w * dt)
+	return Vector2(target + (offset + step) * decay, (v - w * step) * decay)
 
 func _ready() -> void:
 	collision_layer = 2
@@ -122,6 +123,7 @@ func _ready() -> void:
 	actor = ACTOR.new()
 	add_child(actor)
 	actor.setup("assets/characters/v3_reid.glb")
+	actor.raise_speed = 19.0
 	actor.footstep.connect(_on_step)
 	actor.anim_event.connect(_on_anim)
 	for wid in DB.ORDER:
@@ -156,10 +158,11 @@ func _unhandled_input(ev: InputEvent) -> void:
 			s *= 1.0 + clamp((ev.relative.length() - 4.0) * 0.012, 0.0, 0.6)
 		yaw -= ev.relative.x * s
 		pitch = clamp(pitch - ev.relative.y * s, deg_to_rad(-70), deg_to_rad(75))
-	if ev.is_action_pressed("fire"):
+	# A trigger sends many motion events during one squeeze.
+	if ev.is_action_pressed("fire") and not want_fire:
 		want_fire = true
 		press_fire()
-	elif ev.is_action_released("fire"):
+	elif ev.is_action_released("fire") and not Input.is_action_pressed("fire"):
 		want_fire = false
 	if ev.is_action_pressed("frag"): press_frag()
 	if ev.is_action_pressed("reload"): press_reload()
@@ -176,36 +179,40 @@ func _unhandled_input(ev: InputEvent) -> void:
 	if ev.is_action_pressed("wnext"): press_switch((gi + 1) % 3)
 	if ev.is_action_pressed("wprev"): press_switch((gi + 2) % 3)
 
+func _poll_movement() -> void:
+	if not input_enabled or dead:
+		mv = Vector2.ZERO
+		want_sprint = false
+		lean_in = 0.0
+		return
+	mv = Input.get_vector("left", "right", "back", "fwd")
+	want_sprint = Input.is_action_pressed("sprint")
+	lean_in = Input.get_action_strength("lean_r") - Input.get_action_strength("lean_l")
+	if level.main and level.main.args.has("leantest"): lean_in = 1.0 if fmod(clock, 4.0) < 2.0 else 0.0
+
 func _poll_devices(dt: float) -> void:
 	if bot != null:
 		bot.drive(self, dt)
 		return
 	if not input_enabled or dead:
 		mv = Vector2.ZERO; want_fire = false; want_aim = false; want_sprint = false
+		buf_fire = -1.0; buf_jump = -1.0; buf_reload = -1.0
+		pad_hold = 0.0
 		return
-	mv = Input.get_vector("left", "right", "back", "fwd")
-	lean_in = Input.get_action_strength("lean_r") - Input.get_action_strength("lean_l")
-	if level.main and level.main.args.has("leantest"): lean_in = 1.0 if fmod(clock, 4.0) < 2.0 else 0.0     # t161u test hook
 	want_aim = Input.is_action_pressed("aim")
-	want_sprint = Input.is_action_pressed("sprint")
 	var rs = Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y))
-	if rs.length() > 0.15:
-		var m = (rs.length() - 0.15) / 0.85
-		pad_hold = pad_hold + dt if m > 0.92 else 0.0
+	var m := clampf((rs.length() - 0.15) / 0.85, 0.0, 1.0)
+	pad_hold = pad_hold + dt if m > 0.92 else 0.0
+	if m > 0.0:
 		var boost = 1.0 + 0.7 * smoothstep(0.15, 0.45, pad_hold) * (1.0 - ads)   # Fortnite-style turn boost at full tilt
 		rs = rs.normalized() * m * m * 4.2 * lerpf(1.0, 0.5, ads) * boost
 		yaw -= rs.x * dt
 		pitch = clamp(pitch - rs.y * dt * 0.75, deg_to_rad(-70), deg_to_rad(75))
-	var trig = Input.get_joy_axis(0, JOY_AXIS_TRIGGER_RIGHT) > 0.4
-	if trig and not want_fire:
-		want_fire = true; press_fire()
-	elif not trig and not Input.is_action_pressed("fire") and want_fire and bot == null:
-		want_fire = false
+	if want_fire and not Input.is_action_pressed("fire"): want_fire = false
 
 # ------------------------------------------------------------------ actions
 func press_fire() -> void:
-	if not _try_fire():
-		buf_fire = clock
+	buf_fire = -1.0 if _try_fire() else clock
 
 func press_reload() -> void:
 	if not _try_reload():
@@ -271,14 +278,14 @@ func spread_deg() -> float:
 	var d: Dictionary = gun().d
 	var s = lerpf(float(d.spread_hip), float(d.spread_ads), ads)
 	var hv = Vector2(velocity.x, velocity.z).length()
-	if hv > 1.0: s *= lerpf(1.0, 1.6 - 0.35 * ads, clamp(hv / RUN, 0.0, 1.0))
+	s *= lerpf(1.0, 1.6 - 0.35 * ads, smoothstep(0.5, RUN, hv))
 	if crouched: s *= 0.8
 	if not is_on_floor(): s *= 2.5
 	if in_cover and actor.blind > 0: s *= 3.0
 	s += bloom * lerpf(1.0, 0.35, ads)       # ADS keeps sprays tight (Fortnite-style), hip fire blooms
-	if clock - last_shot > 0.32 and hv < 0.6:
-		s *= 0.12 if ads > 0.5 else 0.3          # first-shot accuracy
-	return s
+	# Let the reticle settle continuously when braking or finishing a burst.
+	var settled := smoothstep(0.20, 0.32, clock - last_shot) * (1.0 - smoothstep(0.1, 0.85, hv))
+	return s * lerpf(1.0, lerpf(0.3, 0.12, ads), settled)
 
 func _try_fire() -> bool:
 	if not _can_shoot():
@@ -336,6 +343,9 @@ func _shoot() -> void:
 	var sp = spread_deg()
 	last_spread = sp
 	var cb = Basis(Vector3.UP, yaw + deg_to_rad(rec_vis.y)) * Basis(Vector3.RIGHT, pitch + deg_to_rad(rec_vis.x))
+	# A flick and a click can arrive before the next render update. Align the
+	# shoulder origin with the new aim without advancing the camera twice.
+	if cb.z.dot(cam.global_basis.z) < 0.999999: _camera(0.0)
 	var r = sqrt(randf()) * deg_to_rad(sp)
 	var a = randf() * TAU
 	var dir = (-cb.z).rotated(cb.x, r * sin(a)).rotated(cb.y, r * cos(a)).normalized()
@@ -357,8 +367,8 @@ func _shoot() -> void:
 	var ret = float(d.kick_return)
 	pitch = clamp(pitch + deg_to_rad(kp * (1.0 - ret)), deg_to_rad(-70), deg_to_rad(75))
 	yaw += deg_to_rad(ky * (1.0 - ret))
-	rec_v += Vector2(kp * ret, ky * ret) * 34.0 * 2.718   # impulse sized so the peak equals the old instant kick
-	shake = min(shake + float(d.shake), 1.5)
+	rec_v += Vector2(kp, ky) * ret * RECOIL_RESPONSE * exp(1.0) * lerpf(0.72, 0.60, ads)
+	shake = min(shake + float(d.shake) * lerpf(0.8, 0.6, ads), 1.5)
 	bloom = min(bloom + float(d.bloom), float(d.bloom_max))
 	last_shot = clock
 	actor.kick(1.0 if d.kind == "rifle" else 0.8)
@@ -505,6 +515,7 @@ func _move_dir_world() -> Vector3:
 
 func _start_slide() -> void:
 	slide_t = 0.0
+	acc_s = Vector3.ZERO
 	var hv = Vector3(velocity.x, 0, velocity.z)
 	slide_dir = hv.normalized() if hv.length() > 0.5 else _flat_fwd()
 	velocity = slide_dir * 8.2 + Vector3(0, velocity.y, 0)
@@ -516,6 +527,8 @@ func _physics_process(dt: float) -> void:
 	PROF.add("player_phys", _pt0)
 
 func _physics_process_x(dt: float) -> void:
+	# Sample before the sweep, even when several physics ticks share a render frame.
+	if bot == null: _poll_movement()
 	if dead:
 		velocity.x = move_toward(velocity.x, 0, DECEL * dt)
 		velocity.z = move_toward(velocity.z, 0, DECEL * dt)
@@ -528,7 +541,9 @@ func _physics_process_x(dt: float) -> void:
 	var on_floor = is_on_floor()
 	coyote = 0.12 if on_floor else coyote - dt
 	var wish = _move_dir_world() * min(1.0, mv.length())
-	var sprinting: bool = want_sprint and mv.y > 0.3 and ads < 0.2 and not crouched and not want_fire and clock - last_shot > 0.25 and not in_cover and absf(lean_in) < 0.3
+	var sprinting: bool = (want_sprint and mv.y > 0.3 and not want_aim and ads < 0.2
+		and not crouched and not want_fire and clock - last_shot > 0.25
+		and not in_cover and absf(lean_in) < 0.3)
 	var speed = RUN
 	if sprinting: speed = SPRINT
 	if crouched: speed = CROUCH
@@ -568,15 +583,11 @@ func _physics_process_x(dt: float) -> void:
 		hv = hv.move_toward(Vector3.ZERO, 9.0 * dt)
 		if slide_t > 0.75 or hv.length() < 2.0:
 			slide_t = -1.0
+	elif not on_floor:
+		acc_s = Vector3.ZERO
+		hv = hv.lerp(target, 1.0 - exp(-AIR_K * dt))
 	else:
-		var k = ACCEL_K if target.length() > hv.length() + 0.05 else DECEL_K
-		if not on_floor: k = AIR_K
-		var acmd = (target - hv) * k
-		acc_s = acc_s.lerp(acmd, 1.0 - exp(-dt * ACC_FILTER))
-		hv += acc_s * dt
-		if (target - hv).length() < 0.04:
-			hv = target
-			acc_s *= 0.5
+		hv = _ground_velocity(hv, target, dt)
 	velocity.x = hv.x; velocity.z = hv.z
 	if on_floor:
 		velocity.y = min(velocity.y, 0.0)
@@ -601,6 +612,23 @@ func _physics_process_x(dt: float) -> void:
 	if sprinting and noise_t <= 0.0:
 		level.notify_noise(global_position, 9.0)
 		noise_t = 0.4
+
+func _ground_velocity(current: Vector3, target: Vector3, dt: float) -> Vector3:
+	var offset := current - target
+	if offset.length_squared() < 0.0016:
+		acc_s = Vector3.ZERO
+		return target
+	var response := RUN_RESPONSE
+	if target.is_zero_approx():
+		response = STOP_RESPONSE
+	elif current.dot(target) < 0.0 or current.length_squared() > target.length_squared():
+		response = TURN_RESPONSE
+	# Discard acceleration that would keep pushing us away from the new input.
+	if acc_s.dot(offset) > 0.0: acc_s = Vector3.ZERO
+	var step := (acc_s + offset * response) * dt
+	var decay := exp(-response * dt)
+	acc_s = (acc_s - step * response) * decay
+	return target + (offset + step) * decay
 
 func _try_vault() -> bool:
 	if not is_on_floor() and coyote <= 0.0:
@@ -633,6 +661,7 @@ func _try_vault() -> bool:
 	vault_to = land
 	vault_len = clamp(0.32 + vault_from.distance_to(vault_to) * 0.08, 0.38, 0.6)
 	vault_t = 0.0
+	acc_s = Vector3.ZERO
 	actor.start_vault(vault_len)
 	actor.vault_hand = actor.global_transform.affine_inverse() * (vault_top + Vector3(0, 0.03, 0))
 	level.audio.play3d("step_1", global_position, -2)
@@ -674,7 +703,7 @@ func _process_x(dt: float) -> void:
 	if melee_cd > 0.0: melee_cd -= dt
 	# buffered inputs
 	if buf_fire >= 0.0:
-		if clock - buf_fire > 0.2: buf_fire = -1.0
+		if clock - buf_fire > FIRE_BUFFER: buf_fire = -1.0
 		elif _try_fire(): buf_fire = -1.0
 	if buf_reload >= 0.0:
 		if clock - buf_reload > 0.3: buf_reload = -1.0
@@ -691,12 +720,12 @@ func _process_x(dt: float) -> void:
 			_try_reload()
 	# ADS + bloom
 	var ads_t = 1.0 if (want_aim and actor.switch_t < 0.0 and vault_t < 0.0) else 0.0
-	ads = move_toward(ads, ads_t, dt / float(g.d.ads_time))
-	if clock - last_shot > 0.08:
-		bloom = move_toward(bloom, 0.0, float(g.d.bloom_recover) * dt)
+	ads = move_toward(ads, ads_t, dt * 1.1 / float(g.d.ads_time))
+	var recovery_dt := clampf(clock - last_shot - 0.08, 0.0, dt)
+	bloom = move_toward(bloom, 0.0, float(g.d.bloom_recover) * recovery_dt)
 	# recoil view: critically damped spring (kick arrives as velocity -> eased kick + smooth return)
-	var rx = spring(rec_vis.x, rec_v.x, 0.0, 34.0, 1.0, dt)
-	var ry = spring(rec_vis.y, rec_v.y, 0.0, 34.0, 1.0, dt)
+	var rx = spring(rec_vis.x, rec_v.x, 0.0, RECOIL_RESPONSE, dt)
+	var ry = spring(rec_vis.y, rec_v.y, 0.0, RECOIL_RESPONSE, dt)
 	rec_vis = Vector2(rx.x, ry.x); rec_v = Vector2(rx.y, ry.y)
 	shake = move_toward(shake, 0.0, dt * 3.5)
 	if clock - last_hurt > 5.0 and hp < 100.0:      # t161u: damage sticks a bit longer (was 4 s)
@@ -715,9 +744,9 @@ func _process_x(dt: float) -> void:
 	elif abs(wrapf(cam_face - body_yaw, -PI, PI)) > deg_to_rad(70):
 		target_yaw = cam_face
 	# critically damped turn-to-face (no instant angular velocity -> no hip/leg pops)
-	var w = 26.0 if combat else 12.0
+	var w = 30.0 if combat else 16.0
 	var err = wrapf(target_yaw - body_yaw, -PI, PI)
-	var st = spring(0.0, body_yaw_v, err, w, 1.0, dt)
+	var st = spring(0.0, body_yaw_v, err, w, dt)
 	body_yaw = wrapf(body_yaw + st.x, -PI, PI)
 	body_yaw_v = st.y
 	actor.turn_rate = body_yaw_v
@@ -754,19 +783,19 @@ func _camera(dt: float) -> void:
 	var xf = get_global_transform_interpolated()
 	var crouch_k: float = actor.crouch
 	cam_y = lerpf(cam_y, 1.62 - 0.5 * crouch_k + (0.0 if not dead else -1.0), 1.0 - exp(-dt * 10.0))
-	# critically damped follow: tiny positional lag (horizontal w=24, vertical w=14) soaks up stops, steps, vault arcs
+	# Follow strafes closely while smoothing vertical steps and vault arcs.
 	var tgt = xf.origin
 	if piv_s == Vector3.ZERO or (tgt - piv_s).length() > 3.0:
 		piv_s = tgt; piv_v = Vector3.ZERO
 	for i in 3:
-		var wv = 14.0 if i == 1 else 24.0
-		var r = spring(piv_s[i], piv_v[i], tgt[i], wv, 1.0, dt)
+		var wv = 16.0 if i == 1 else lerpf(32.0, 40.0, ads)
+		var r = spring(piv_s[i], piv_v[i], tgt[i], wv, dt)
 		piv_s[i] = r.x; piv_v[i] = r.y
 	var pivot = piv_s + Vector3(0, cam_y, 0)
 	var p = pitch + deg_to_rad(rec_vis.x)
 	var y = yaw + deg_to_rad(rec_vis.y)
 	var basis = Basis(Vector3.UP, y) * Basis(Vector3.RIGHT, p)
-	var sw = spring(shoulder_vis, shoulder_v, shoulder, 13.0, 1.0, dt)
+	var sw = spring(shoulder_vis, shoulder_v, shoulder, 19.0, dt)
 	shoulder_vis = sw.x; shoulder_v = sw.y
 	ads_e = smoothstep(0.0, 1.0, ads)
 	var side = basis.x * shoulder_vis * lerpf(0.62, 0.74, ads_e)

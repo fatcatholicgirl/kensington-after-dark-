@@ -248,7 +248,9 @@ func _process_x(dt: float) -> void:
 	raise = _spr(1, raise, raise_target, raise_speed * 1.6, dt)
 	if raise > 1.0 or raise < 0.0:
 		raise = clamp(raise, 0.0, 1.0); sv[1] = 0.0
-	sprint = clamp(_spr(2, sprint, sprint_target, 10.0, dt), 0.0, 1.0)
+	# Bring the arms out of the sprint pose as the player raises them to aim.
+	var sprint_rate := 30.0 if sprint_target == 0.0 and raise_target > 0.5 else 10.0
+	sprint = clamp(_spr(2, sprint, sprint_target, sprint_rate, dt), 0.0, 1.0)
 	slide = clamp(_spr(3, slide, slide_target, 14.0, dt), 0.0, 1.0)
 	air = clamp(_spr(4, air, 0.0 if grounded else 1.0, 11.0, dt), 0.0, 1.0)
 	blind_o = clamp(_spr(5, blind_o, 1.0 if blind == 1 else 0.0, 18.0, dt), 0.0, 1.0)
