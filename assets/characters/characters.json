@@ -1,0 +1,271 @@
+{
+ "op_reid": {
+  "name": "A. Reid",
+  "role": "player / team lead",
+  "tris": 3653
+ },
+ "op_carter": {
+  "name": "J. Carter",
+  "role": "rifleman",
+  "tris": 3487
+ },
+ "op_sullivan": {
+  "name": "M. Sullivan",
+  "role": "breacher",
+  "tris": 3303
+ },
+ "op_miller": {
+  "name": "Miller",
+  "role": "marksman",
+  "tris": 3677
+ },
+ "op_davis": {
+  "name": "Davis",
+  "role": "medic / radio",
+  "tris": 3439
+ },
+ "enemy_hoodie": {
+  "name": "Guard (hoodie)",
+  "role": "enemy",
+  "tris": 2315
+ },
+ "enemy_jacket": {
+  "name": "Guard (jacket)",
+  "role": "enemy",
+  "tris": 2371
+ },
+ "enemy_cap": {
+  "name": "Guard (cap)",
+  "role": "enemy",
+  "tris": 2567
+ },
+ "civ_man": {
+  "name": "Civilian (man)",
+  "role": "civilian",
+  "tris": 2361
+ },
+ "civ_woman": {
+  "name": "Civilian (woman)",
+  "role": "civilian",
+  "tris": 2409
+ },
+ "civ_old": {
+  "name": "Civilian (older man)",
+  "role": "civilian",
+  "tris": 2479
+ },
+ "hero_reid": {
+  "name": "A. Reid",
+  "role": "protagonist / team lead",
+  "tris": 4801,
+  "tris_by_material": {
+   "body": 2293,
+   "head": 1114,
+   "gear": 1394
+  },
+  "weapon": "m4a1_sd",
+  "target_tris": 4400,
+  "textures": "512 body + 256 face"
+ },
+ "hero_choi": {
+  "name": "Choi",
+  "role": "recon specialist",
+  "tris": 4725,
+  "tris_by_material": {
+   "body": 2293,
+   "head": 1114,
+   "gear": 1318
+  },
+  "weapon": "m4a1_sd",
+  "target_tris": 3800,
+  "textures": "512 body + 256 face"
+ },
+ "hero_miller": {
+  "name": "Miller",
+  "role": "assault / support",
+  "tris": 4844,
+  "tris_by_material": {
+   "body": 2293,
+   "head": 822,
+   "gear": 1729
+  },
+  "weapon": "shotgun_870",
+  "target_tris": 5000,
+  "textures": "512 body + 256 face"
+ },
+ "hero_ka_guard": {
+  "name": "K&A Depot Guard",
+  "role": "enemy - depot militia",
+  "tris": 3512,
+  "tris_by_material": {
+   "body": 1997,
+   "head": 822,
+   "gear": 693
+  },
+  "weapon": "ak47",
+  "target_tris": 4000,
+  "textures": "512 body + 256 face"
+ },
+ "v3_reid": {
+  "name": "A. REID (protagonist)",
+  "tris": 4708,
+  "tris_by_material": {
+   "body": 3504,
+   "head": 1092,
+   "gear": 112
+  },
+  "weapon": "m4a1_sd",
+  "target_tris": 4400,
+  "textures": "512 body + 256 head (projected from sheet)",
+  "face_cal": {
+   "theta_deg": 25.995638786457896,
+   "k": 1234.6141677786093,
+   "roll_deg": -9.727578551401603
+  }
+ },
+ "v3_choi": {
+  "name": "CHOI (recon)",
+  "tris": 4764,
+  "tris_by_material": {
+   "body": 3508,
+   "head": 1144,
+   "gear": 112
+  },
+  "weapon": "mp5sd",
+  "target_tris": 3800,
+  "textures": "512 body + 256 head (projected from sheet)",
+  "face_cal": {
+   "theta_deg": 21.921475865522794,
+   "k": 1187.7454952684457,
+   "roll_deg": -18.178018798418503
+  }
+ },
+ "v3_miller": {
+  "name": "MILLER (assault/support)",
+  "tris": 4524,
+  "tris_by_material": {
+   "body": 3588,
+   "head": 936
+  },
+  "weapon": "shotgun_870",
+  "target_tris": 5000,
+  "textures": "512 body + 256 head (projected from sheet)",
+  "face_cal": {
+   "theta_deg": 39.904573331290656,
+   "k": 1432.7650912051038,
+   "roll_deg": -14.826479970355665
+  }
+ },
+ "v3_ka_guard": {
+  "name": "K&A DEPOT GUARD (enemy)",
+  "tris": 4540,
+  "tris_by_material": {
+   "body": 3420,
+   "head": 988,
+   "gear": 132
+  },
+  "weapon": "ak47",
+  "target_tris": 4000,
+  "textures": "512 body + 256 head (projected from sheet)",
+  "face_cal": {
+   "theta_deg": 41.529262868346024,
+   "k": 1402.30021860286,
+   "roll_deg": -14.656751115760423
+  }
+ },
+ "hst_dealer": {
+  "name": "Hong Shing Cartel Dealer",
+  "role": "enemy - dealer/lookout",
+  "tris": 955
+ },
+ "hst_enforcer": {
+  "name": "Hong Shing Cartel Enforcer",
+  "role": "enemy - gunman/enforcer",
+  "tris": 1214
+ },
+ "hst_boss": {
+  "name": "Hong Shing Cartel Boss / Lieutenant",
+  "role": "enemy - lieutenant/commander",
+  "tris": 955
+ },
+ "cit_eagles": {
+  "name": "Working-class local (Eagles fan)",
+  "role": "resident",
+  "tris": 1038
+ },
+ "cit_neighbor": {
+  "name": "Middle-aged woman (neighbor)",
+  "role": "resident",
+  "tris": 979
+ },
+ "cit_youngguy": {
+  "name": "Young guy (worker)",
+  "role": "resident",
+  "tris": 1006
+ },
+ "cit_corner": {
+  "name": "Corner-store local (regular)",
+  "role": "resident",
+  "tris": 946
+ },
+ "cit_grandma": {
+  "name": "Grandmother (longtime resident)",
+  "role": "resident",
+  "tris": 979
+ },
+ "cit_worker": {
+  "name": "City worker / handyman",
+  "role": "resident",
+  "tris": 1196
+ },
+ "cit_commuter": {
+  "name": "SEPTA commuter",
+  "role": "resident",
+  "tris": 955
+ },
+ "cit_youngwoman": {
+  "name": "Young woman (resident)",
+  "role": "resident",
+  "tris": 979
+ },
+ "afl_canvas": {
+  "name": "Afflicted (canvas jacket)",
+  "role": "afflicted",
+  "tris": 960
+ },
+ "afl_crop": {
+  "name": "Afflicted (cropped hoodie)",
+  "role": "afflicted",
+  "tris": 1025
+ },
+ "afl_hood": {
+  "name": "Afflicted (black hoodie)",
+  "role": "afflicted",
+  "tris": 932
+ },
+ "afl_flannel": {
+  "name": "Afflicted (flannel, grey beard)",
+  "role": "afflicted",
+  "tris": 960
+ },
+ "afl_puffer": {
+  "name": "Afflicted (purple puffer)",
+  "role": "afflicted",
+  "tris": 979
+ },
+ "afl_track": {
+  "name": "Afflicted (windbreaker)",
+  "role": "afflicted",
+  "tris": 1038
+ },
+ "afl_oldwoman": {
+  "name": "Afflicted (older woman)",
+  "role": "afflicted",
+  "tris": 979
+ },
+ "afl_puffer2": {
+  "name": "Afflicted (navy puffer)",
+  "role": "afflicted",
+  "tris": 955
+ }
+}

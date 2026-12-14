@@ -1,0 +1,634 @@
+{
+"0": {
+"kind": "house",
+"H": 7.6,
+"door": 0.17708333333333334,
+"tag": "row"
+},
+"1": {
+"kind": "house",
+"H": 7.6,
+"door": 0.8229166666666666,
+"tag": "row"
+},
+"2": {
+"kind": "house",
+"H": 7.6,
+"door": 0.17708333333333334,
+"tag": "row"
+},
+"3": {
+"kind": "house",
+"H": 7.6,
+"door": 0.8229166666666666,
+"tag": "row"
+},
+"4": {
+"kind": "house",
+"H": 7.6,
+"door": 0.17708333333333334,
+"tag": "row"
+},
+"5": {
+"kind": "house",
+"H": 7.6,
+"door": 0.8229166666666666,
+"tag": "row"
+},
+"6": {
+"kind": "house",
+"H": 10.4,
+"door": 0.17708333333333334,
+"tag": "row"
+},
+"7": {
+"kind": "house",
+"H": 10.4,
+"door": 0.8229166666666666,
+"tag": "row"
+},
+"8": {
+"kind": "abandoned",
+"H": 7.6,
+"door": 0.17708333333333334,
+"tag": "vacant"
+},
+"9": {
+"kind": "abandoned",
+"H": 7.6,
+"door": 0.8229166666666666,
+"tag": "vacant"
+},
+"10": {
+"kind": "store",
+"H": 7.6,
+"door": 0.84375,
+"tag": "bodega",
+"name": "LA ESTRELLA"
+},
+"11": {
+"kind": "store",
+"H": 7.6,
+"door": 0.84375,
+"tag": "bodega",
+"name": "DELI & GROCERY"
+},
+"12": {
+"kind": "store",
+"H": 10.4,
+"door": 0.84375,
+"tag": "bodega",
+"name": "MINI MARKET"
+},
+"13": {
+"kind": "store",
+"H": 10.4,
+"door": 0.84375,
+"tag": "check",
+"name": "QUICK CASH"
+},
+"14": {
+"kind": "store",
+"H": 10.4,
+"door": 0.84375,
+"tag": "pizza",
+"name": "PIZZA & WINGS"
+},
+"15": {
+"kind": "warehouse",
+"H": 9.0,
+"door": 0.13,
+"w": 9.6,
+"tag": "industrial"
+},
+"16": {
+"kind": "abandoned",
+"H": 7.6,
+"door": 0.17708333333333334,
+"tag": "vacant"
+},
+"17": {
+"kind": "abandoned",
+"H": 7.6,
+"door": 0.8229166666666666,
+"tag": "vacant"
+},
+"18": {
+"kind": "abandoned",
+"H": 7.6,
+"door": 0.17708333333333334,
+"tag": "vacant"
+},
+"19": {
+"kind": "abandoned",
+"H": 10.4,
+"door": 0.8229166666666666,
+"tag": "vacant"
+},
+"20": {
+"kind": "store",
+"H": 7.6,
+"door": 0.84375,
+"tag": "laundry",
+"name": "SUDS CITY"
+},
+"21": {
+"kind": "store",
+"H": 7.6,
+"door": 0.84375,
+"tag": "chinese",
+"name": "LUCKY HOUSE"
+},
+"22": {
+"kind": "store",
+"H": 7.6,
+"door": 0.84375,
+"tag": "bodega",
+"name": "BEER DELI"
+},
+"23": {
+"kind": "store",
+"H": 7.6,
+"door": 0.84375,
+"tag": "check",
+"name": "CHECK CASHING"
+},
+"24": {
+"kind": "store",
+"H": 10.4,
+"door": 0.84375,
+"tag": "bodega",
+"name": "FOOD MARKET"
+},
+"25": {
+"kind": "store",
+"H": 7.6,
+"door": 0.84375,
+"tag": "phone",
+"name": "WIRELESS"
+},
+"26": {
+"kind": "store",
+"H": 7.6,
+"door": 0.84375,
+"tag": "barber",
+"name": "BARBER SHOP"
+},
+"27": {
+"kind": "store",
+"H": 7.6,
+"door": 0.84375,
+"tag": "vacant",
+"name": "FOR LEASE"
+},
+"28": {
+"kind": "house",
+"H": 7.6,
+"door": 0.8229166666666666,
+"tag": "row"
+},
+"29": {
+"kind": "house",
+"H": 7.6,
+"door": 0.17708333333333334,
+"tag": "row"
+},
+"30": {
+"kind": "house",
+"H": 7.6,
+"door": 0.8229166666666666,
+"tag": "row"
+},
+"31": {
+"kind": "house",
+"H": 7.6,
+"door": 0.17708333333333334,
+"tag": "row"
+},
+"32": {
+"kind": "house",
+"H": 7.6,
+"door": 0.17708333333333334,
+"tag": "row"
+},
+"33": {
+"kind": "house",
+"H": 7.6,
+"door": 0.17708333333333334,
+"tag": "row"
+},
+"34": {
+"kind": "house",
+"H": 7.6,
+"door": 0.17708333333333334,
+"tag": "row"
+},
+"35": {
+"kind": "house",
+"H": 7.6,
+"door": 0.17708333333333334,
+"tag": "row"
+},
+"36": {
+"kind": "house",
+"H": 7.6,
+"door": 0.17708333333333334,
+"tag": "row"
+},
+"37": {
+"kind": "house",
+"H": 7.6,
+"door": 0.17708333333333334,
+"tag": "row"
+},
+"38": {
+"kind": "house",
+"H": 7.6,
+"door": 0.17708333333333334,
+"tag": "row"
+},
+"39": {
+"kind": "house",
+"H": 7.6,
+"door": 0.17708333333333334,
+"tag": "row"
+},
+"40": {
+"kind": "house",
+"H": 7.6,
+"door": 0.17708333333333334,
+"tag": "row"
+},
+"41": {
+"kind": "house",
+"H": 7.6,
+"door": 0.8229166666666666,
+"tag": "row"
+},
+"42": {
+"kind": "house",
+"H": 7.6,
+"door": 0.8229166666666666,
+"tag": "row"
+},
+"43": {
+"kind": "house",
+"H": 7.6,
+"door": 0.8229166666666666,
+"tag": "row"
+},
+"44": {
+"kind": "house",
+"H": 7.6,
+"door": 0.8229166666666666,
+"tag": "row"
+},
+"45": {
+"kind": "house",
+"H": 7.6,
+"door": 0.8229166666666666,
+"tag": "row"
+},
+"46": {
+"kind": "house",
+"H": 7.6,
+"door": 0.8229166666666666,
+"tag": "row"
+},
+"47": {
+"kind": "house",
+"H": 7.6,
+"door": 0.8229166666666666,
+"tag": "row"
+},
+"48": {
+"kind": "house",
+"H": 7.6,
+"door": 0.8229166666666666,
+"tag": "row"
+},
+"49": {
+"kind": "house",
+"H": 7.6,
+"door": 0.8229166666666666,
+"tag": "row"
+},
+"50": {
+"kind": "house",
+"H": 10.4,
+"door": 0.17708333333333334,
+"tag": "row"
+},
+"51": {
+"kind": "house",
+"H": 10.4,
+"door": 0.17708333333333334,
+"tag": "row"
+},
+"52": {
+"kind": "house",
+"H": 10.4,
+"door": 0.17708333333333334,
+"tag": "row"
+},
+"53": {
+"kind": "house",
+"H": 10.4,
+"door": 0.17708333333333334,
+"tag": "row"
+},
+"54": {
+"kind": "house",
+"H": 10.4,
+"door": 0.8229166666666666,
+"tag": "row"
+},
+"55": {
+"kind": "house",
+"H": 10.4,
+"door": 0.8229166666666666,
+"tag": "row"
+},
+"56": {
+"kind": "house",
+"H": 10.4,
+"door": 0.8229166666666666,
+"tag": "row"
+},
+"57": {
+"kind": "house",
+"H": 10.4,
+"door": 0.8229166666666666,
+"tag": "row"
+},
+"58": {
+"kind": "abandoned",
+"H": 7.6,
+"door": 0.17708333333333334,
+"tag": "vacant"
+},
+"59": {
+"kind": "abandoned",
+"H": 7.6,
+"door": 0.17708333333333334,
+"tag": "vacant"
+},
+"60": {
+"kind": "abandoned",
+"H": 7.6,
+"door": 0.17708333333333334,
+"tag": "vacant"
+},
+"61": {
+"kind": "abandoned",
+"H": 7.6,
+"door": 0.8229166666666666,
+"tag": "vacant"
+},
+"62": {
+"kind": "abandoned",
+"H": 7.6,
+"door": 0.8229166666666666,
+"tag": "vacant"
+},
+"63": {
+"kind": "abandoned",
+"H": 7.6,
+"door": 0.8229166666666666,
+"tag": "vacant"
+},
+"64": {
+"kind": "abandoned",
+"H": 7.6,
+"door": 0.8229166666666666,
+"tag": "vacant"
+},
+"65": {
+"kind": "abandoned",
+"H": 10.4,
+"door": 0.8229166666666666,
+"tag": "vacant"
+},
+"66": {
+"kind": "abandoned",
+"H": 10.4,
+"door": 0.17708333333333334,
+"tag": "vacant"
+},
+"67": {
+"kind": "abandoned",
+"H": 10.4,
+"door": 0.17708333333333334,
+"tag": "vacant"
+},
+"68": {
+"kind": "store",
+"H": 7.6,
+"door": 0.84375,
+"tag": "hair",
+"name": "HAIR & BRAIDS BY KEKE"
+},
+"69": {
+"kind": "store",
+"H": 7.6,
+"door": 0.84375,
+"tag": "smoke",
+"name": "ZEN SMOKE & VAPE"
+},
+"70": {
+"kind": "store",
+"H": 7.6,
+"door": 0.84375,
+"tag": "dollar",
+"name": "DOLLAR $AVER"
+},
+"71": {
+"kind": "store",
+"H": 7.6,
+"door": 0.84375,
+"tag": "office",
+"name": "ALLEGHENY TAX SERVICE"
+},
+"72": {
+"kind": "store",
+"H": 7.6,
+"door": 0.84375,
+"tag": "seafood",
+"name": "RIVER WARD SEAFOOD"
+},
+"73": {
+"kind": "store",
+"H": 7.6,
+"door": 0.84375,
+"tag": "phone",
+"name": "CELL PHONE REPAIR"
+},
+"74": {
+"kind": "store",
+"H": 7.6,
+"door": 0.84375,
+"tag": "pizza",
+"name": "SLICE HOUSE"
+},
+"75": {
+"kind": "store",
+"H": 7.6,
+"door": 0.84375,
+"tag": "pawn",
+"name": "CASH-N-GOLD PAWN"
+},
+"76": {
+"kind": "store",
+"H": 7.6,
+"door": 0.84375,
+"tag": "vacant",
+"name": "VACANT"
+},
+"77": {
+"kind": "store",
+"H": 7.6,
+"door": 0.84375,
+"tag": "church",
+"name": "FAITH TEMPLE"
+},
+"78": {
+"kind": "store",
+"H": 10.4,
+"door": 0.84375,
+"tag": "bodega",
+"name": "TIO PEPE MINI MARKET"
+},
+"79": {
+"kind": "store",
+"H": 10.4,
+"door": 0.84375,
+"tag": "check",
+"name": "ALLEGHENY CHECK CASHING"
+},
+"80": {
+"kind": "store",
+"H": 10.4,
+"door": 0.84375,
+"tag": "chinese",
+"name": "NEW CHINA KITCHEN"
+},
+"81": {
+"kind": "store",
+"H": 10.4,
+"door": 0.84375,
+"tag": "laundry",
+"name": "WASH WORLD"
+},
+"82": {
+"kind": "store",
+"H": 10.4,
+"door": 0.84375,
+"tag": "barber",
+"name": "KING'S CUTS"
+},
+"83": {
+"kind": "store",
+"H": 10.4,
+"door": 0.84375,
+"tag": "pawn",
+"name": "PHILLY PAWN & JEWELRY"
+},
+"84": {
+"kind": "store",
+"H": 10.4,
+"door": 0.84375,
+"tag": "phone",
+"name": "ISLAND WIRELESS"
+},
+"85": {
+"kind": "store",
+"H": 10.4,
+"door": 0.84375,
+"tag": "bodega",
+"name": "M&M DELI GROCERY"
+},
+"86": {
+"kind": "store",
+"H": 10.4,
+"door": 0.84375,
+"tag": "pizza",
+"name": "HOAGIE HOUSE"
+},
+"87": {
+"kind": "store",
+"H": 10.4,
+"door": 0.84375,
+"tag": "autoparts",
+"name": "JR AUTO PARTS"
+},
+"88": {
+"kind": "store",
+"H": 10.4,
+"door": 0.84375,
+"tag": "vacant",
+"name": "FOR RENT"
+},
+"89": {
+"kind": "store",
+"H": 10.4,
+"door": 0.84375,
+"tag": "bodega",
+"name": "BEER & SODA"
+},
+"90": {
+"kind": "warehouse",
+"H": 9.0,
+"door": 0.13,
+"w": 9.6,
+"tag": "industrial"
+},
+"91": {
+"kind": "warehouse",
+"H": 9.0,
+"door": 0.13,
+"w": 9.6,
+"tag": "industrial"
+},
+"92": {
+"kind": "warehouse",
+"H": 9.0,
+"door": 0.13,
+"w": 9.6,
+"tag": "industrial"
+},
+"96": {
+"kind": "store",
+"H": 10.4,
+"door": 0.84375,
+"tag": "bodega",
+"name": "KING'S DISCOUNT"
+},
+"97": {
+"kind": "store",
+"H": 10.4,
+"door": 0.84375,
+"tag": "bodega",
+"name": "KING'S DISCOUNT"
+},
+"98": {
+"kind": "store",
+"H": 10.4,
+"door": 0.84375,
+"tag": "pizza",
+"name": "K&A RESTAURANT"
+},
+"99": {
+"kind": "store",
+"H": 10.4,
+"door": 0.84375,
+"tag": "bodega",
+"name": "KENSINGTON VARIETY"
+},
+"100": {
+"kind": "store",
+"H": 10.4,
+"door": 0.84375,
+"tag": "pizza",
+"name": "LA FAMILIA BAKERY"
+}
+}

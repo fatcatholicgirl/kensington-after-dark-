@@ -1,0 +1,175 @@
+{
+ "version": 1,
+ "raids": [
+  {
+   "id": "K-004",
+   "tier": 1,
+   "door": [
+    69.44,
+    55.61,
+    0.5923
+   ],
+   "house_w": 4.62,
+   "street_pt": [
+    70.67,
+    57.43
+   ],
+   "boss": "kitchen",
+   "wall": "wp_rose",
+   "layout": "Corner front"
+  },
+  {
+   "id": "K-014",
+   "tier": 2,
+   "door": [
+    345.81,
+    147.37,
+    2.161
+   ],
+   "house_w": 4.47,
+   "street_pt": [
+    347.64,
+    146.14
+   ],
+   "boss": "midbed",
+   "wall": "wp_green",
+   "layout": "Front-stair trap house"
+  },
+  {
+   "id": "K-020",
+   "tier": 1,
+   "door": [
+    102.51,
+    -335.92,
+    2.9746
+   ],
+   "house_w": 4.92,
+   "street_pt": [
+    102.87,
+    -338.09
+   ],
+   "boss": "bbed",
+   "wall": "wp_green",
+   "layout": "Shotgun hall"
+  },
+  {
+   "id": "K-022",
+   "tier": 2,
+   "door": [
+    328.89,
+    16.3,
+    -0.9829
+   ],
+   "house_w": 4.8,
+   "street_pt": [
+    327.06,
+    17.52
+   ],
+   "boss": "annex",
+   "wall": "wp_cream",
+   "layout": "Knocked-through twin"
+  },
+  {
+   "id": "K-033",
+   "tier": 4,
+   "door": [
+    623.59,
+    90.73,
+    -2.5451
+   ],
+   "house_w": 4.96,
+   "street_pt": [
+    622.36,
+    88.91
+   ],
+   "boss": "office",
+   "wall": "wp_cream",
+   "layout": "Corner store tower"
+  },
+  {
+   "id": "K-039",
+   "tier": 3,
+   "door": [
+    303.16,
+    -365.87,
+    -1.7417
+   ],
+   "house_w": 4.64,
+   "street_pt": [
+    300.99,
+    -366.24
+   ],
+   "boss": "fbed",
+   "wall": "wp_cream",
+   "layout": "Double-wide side hall"
+  },
+  {
+   "id": "K-043",
+   "tier": 3,
+   "door": [
+    541.4,
+    -109.54,
+    -0.9675
+   ],
+   "house_w": 4.73,
+   "street_pt": [
+    539.59,
+    -108.29
+   ],
+   "boss": "lab",
+   "wall": "wp_green",
+   "layout": "Barricaded trap house"
+  },
+  {
+   "id": "K-045",
+   "tier": 4,
+   "door": [
+    133.35,
+    -623.15,
+    -0.1679
+   ],
+   "house_w": 4.99,
+   "street_pt": [
+    132.98,
+    -620.98
+   ],
+   "boss": "rfbed",
+   "wall": "wp_cream",
+   "layout": "Twin houses joined"
+  },
+  {
+   "id": "K-063",
+   "tier": 5,
+   "door": [
+    540.72,
+    -529.94,
+    -0.1642
+   ],
+   "house_w": 4.6,
+   "street_pt": [
+    540.36,
+    -527.77
+   ],
+   "boss": "back",
+   "wall": "wp_rose",
+   "layout": "The original AF-5 row house"
+  },
+  {
+   "id": "K-068",
+   "tier": 5,
+   "door": [
+    758.13,
+    -299.18,
+    -2.5526
+   ],
+   "house_w": 4.83,
+   "street_pt": [
+    756.9,
+    -301.01
+   ],
+   "boss": "lab",
+   "wall": "wp_cream",
+   "layout": "Hong Shing HQ"
+  }
+ ]
+}

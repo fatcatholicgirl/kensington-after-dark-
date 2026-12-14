@@ -1,0 +1,16 @@
+ANIM_READY - Under The El v2 / AF-4 gunplay - build c14 - 2026-12-03 22:20 EST
+Run: E:\UnderTheEl_v2\PLAY.bat (mission), RANGE.bat (test range), FEEL_TEST.bat (latency/DPS/TTK + perf JSON in shots\)
+Flags: --lookc13 restores c13 lighting (this brightness pass off). --lookold restores the c8 fog + glossy ground.
+
+c14 lighting (night, still a dark violet sky):
+  ambient (0.50, 0.52, 0.66) x 0.94   was c13 (0.46, 0.46, 0.58) x 0.74
+  moon    (0.56, 0.60, 0.92) x 0.46   was (0.50, 0.50, 0.80) x 0.32  (no moon shadows)
+  sodium  (1.00, 0.72, 0.36) energy 8.6 / 7.2, range 18, angle 66   was (1.00, 0.66, 0.34) e 7/6 r 15 a 62
+  porch omni 1.10 / 7 m, stair omni 1.35 / 9 m   was 0.90 / 6 and 1.20 / 8
+  fog     colour (0.22, 0.19, 0.28)   was (0.20, 0.17, 0.25); distances still 24-120 m, curve 1.4, density 0.85
+  exposure 1.12 (filmic)   was 1.05; sky still (0.10, 0.085, 0.14)
+Compare board: uploads_ute_v2_assets\brightness_compare.png (also /workspace/uploads/ute_v2_assets/)
+
+Perf seed=2, 100 s mission novsync, HD 630: c13 62.3 fps p95 20.3 ms; c14 57.2 fps p95 23.2 ms (GPU 9.08 vs 9.30 ms). Same light count; bot fight diverged (8 vs 7 kills).
+FEEL (c13, still valid — no combat change): TTK FAL 0.250 / MP5 0.283 / Glock 0.517; input->frame 15.1 ms avg.
+Notes: AF4_PROGRESS.md

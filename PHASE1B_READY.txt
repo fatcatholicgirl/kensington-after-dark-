@@ -1,0 +1,6 @@
+PHASE 1B READY - 2026-12-04 13:05 EST
+Hong Shing Triad (三合會), the only crime faction: 3 sheet looks (Dealer/Enforcer/Boss) with sheet stats. 72 strongholds (one per block, T1-T5 scaling, boss on T4-T5), branding on signs/flags/duffel; clearing + duffel -> block LIBERATED (save + maps).
+PC (MJ0792J3) E:\UnderTheEl_v2: audit clean (148 chunks, 0 invisible walls), 0 SCRIPT ERROR, launchers + desktop shortcuts start.
+FPS HD 630 720p: K&A 92.8 avg / p95 13.3 ms; T1 fight 109.8 / 11.3; T5+T4 fight (17 guards) 73.9 / 17.0 (one 391 ms spawn hitch).
+Gaps: worst-case p95 just over 16.7 ms; guard-spawn hitch; char tris 1.6-2.4k vs 0.8-1.3k budget; no stronghold interiors/stealth meter yet; legacy GALLERY.bat doesn't open.
+Residents + Afflicted: not in this build (next pass, 1D).

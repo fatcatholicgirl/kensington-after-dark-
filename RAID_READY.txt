@@ -1,0 +1,48 @@
+RAID_READY - Under The El v2 / AF-5 indoor CQB raid - build c16e - 2026-12-04 4:40 AM America/New_York
+Run: E:\UnderTheEl_v2\RAID.bat   (PLAY.bat = street mission; RANGE.bat and FEEL_TEST.bat unchanged)
+In-game: F9 swaps street mission <-> raid (not from the range).
+
+Controls
+  G / D-pad up     use: open/close a door; at the front door before entry, start the 1 s breach charge
+                   (boom + flashbang + slow-mo); at the basement stash, secure evidence
+  F / V / RB       melee - kick a closed door (valid front-door entry, shorter slow-mo)
+  (no separate flashbang key - the bang is the G breach charge on the front door)
+  F9               mission select
+  WASD + mouse     move / look     LMB fire     RMB aim     R reload
+  1 / 2 / 3        FAL / MP5 / Glock     Shift sprint     C / Ctrl crouch
+  Enter / R        restart a finished raid
+
+What changed in c16
+  Layout: both houses reworked for sightlines - 1.8 m hall with arches, front room opens to the kitchen
+    through a half wall, party-wall hole + rubble, wider stairs approaches, 2F hall with sill windows,
+    pillared basement + stash room.
+  Brightness: still night but brighter inside and out (exposure 1.3, moon 0.64, street spots up, fog light,
+    indoor ambient up); <= 4 culled omni bulbs + 1 shadow caster.
+  Front door: visible red 6-panel door with brass hardware, frame, stoop with ramps, screen door, porch light.
+    Breachable (G) and kickable (F), openable. (Door built from plain meshes; the atlas GLB version
+    rendered as a mosaic - indoor GLB UV bug (tex_size 256 vs 512) also fixed in tools/build_env_indoor.py.)
+  Cover: 77 cover objects / 284 registered spots (street cars, jersey barriers, crates, dumpsters,
+    pallets, furniture, flipped table, half walls), used by squad and enemy AI (--covdump -> shots/cover_dump.json).
+  AI (whole game): attack tokens, push/flank/retreat, cover peeking, blind fire, LOS-only, reaction delay;
+    squad split-fire, higher squad damage (raid x4.0 w/ accuracy x1.8, mission x1.9), entry sectors/stack hold.
+
+Non-god bot validation (--nogod --aistats, seed 1)
+  Raid:    survived, hp_min 43, damage taken 155, kills player 15 / squad 3 (final run); earlier run
+           r10: survived, hp_min 50, dmg 121, player 17 / squad 0
+  Mission: survived, hp_min 80, damage 48, player 6 / squad 7 (54% squad)
+
+Perf (--perftest=70 --novsync --nogod, Intel HD 630; PC was loaded by foreign cmd.exe PID 5860 ~49% CPU + browser)
+  Raid:    66.4 fps avg, p95 20.6 ms, p99 23.7 ms, 276 draws, 4 first-look hitches (hall ~9-11 s, 50-216 ms)
+  Mission: 69.3 fps avg, p99 22.8 ms, 136 draws
+  Earlier quieter-PC run (c16b): raid 91.7 / mission 76.7 fps avg.
+
+Deliverables (E:\UnderTheEl_v2\uploads_ute_v2_assets and /workspace/uploads/ute_v2_assets/)
+  raid_v2_full.mp4 (9.8 MB), raid_v2_breach.mp4 (3.1 MB; shows red front door), raid_v2_overview.png,
+  raid_v2_compare.png (c15l vs c16), AF5_PROGRESS.md, ute_game_c16.zip
+
+Known gaps
+  Squad kill share in raid below the 20-40% target (0-17%); mission 54%. Bot needs reaction delay/retreat in non-god.
+  Hall first-look shader hitches remain. Bulb meshes can show as big white squares when the camera is very close.
+  Close-up props can look blocky (PS2 low-res atlas). No navmesh. Clips are silent.
+  Compare image c16 frames come from the c16d build (door mesh later merged; look identical).
+  cmd.exe PID 5860 not ours, left running.

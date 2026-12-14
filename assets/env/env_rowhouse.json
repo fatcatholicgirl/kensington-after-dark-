@@ -1,0 +1,287 @@
+{
+ "rh_row3": {
+  "tris": 1040,
+  "group": "buildings",
+  "atlas": 512
+ },
+ "rh_narrow": {
+  "tris": 396,
+  "group": "buildings",
+  "atlas": 512
+ },
+ "rh_abandoned": {
+  "tris": 396,
+  "group": "buildings",
+  "atlas": 512
+ },
+ "rh_corner": {
+  "tris": 970,
+  "group": "buildings",
+  "atlas": 512
+ },
+ "rh_rear_wall": {
+  "tris": 50,
+  "group": "buildings",
+  "atlas": 512
+ },
+ "rh_stoop": {
+  "tris": 184,
+  "group": "modules",
+  "atlas": 256
+ },
+ "rh_cellar_door": {
+  "tris": 48,
+  "group": "modules",
+  "atlas": 256
+ },
+ "rh_bay_window": {
+  "tris": 30,
+  "group": "modules",
+  "atlas": 256
+ },
+ "rh_parapet_bracket": {
+  "tris": 22,
+  "group": "modules",
+  "atlas": 256
+ },
+ "rh_parapet_flat": {
+  "tris": 22,
+  "group": "modules",
+  "atlas": 256
+ },
+ "rh_parapet_stepped": {
+  "tris": 22,
+  "group": "modules",
+  "atlas": 256
+ },
+ "rh_door_1": {
+  "tris": 36,
+  "group": "modules",
+  "atlas": 256
+ },
+ "rh_door_2": {
+  "tris": 36,
+  "group": "modules",
+  "atlas": 256
+ },
+ "rh_door_3": {
+  "tris": 36,
+  "group": "modules",
+  "atlas": 256
+ },
+ "rh_door_4": {
+  "tris": 36,
+  "group": "modules",
+  "atlas": 256
+ },
+ "rh_window_1": {
+  "tris": 12,
+  "group": "modules",
+  "atlas": 256
+ },
+ "rh_window_2": {
+  "tris": 12,
+  "group": "modules",
+  "atlas": 256
+ },
+ "rh_window_3": {
+  "tris": 24,
+  "group": "modules",
+  "atlas": 256
+ },
+ "rh_window_4": {
+  "tris": 12,
+  "group": "modules",
+  "atlas": 256
+ },
+ "rh_window_5": {
+  "tris": 12,
+  "group": "modules",
+  "atlas": 256
+ },
+ "rh_awning_1": {
+  "tris": 18,
+  "group": "modules",
+  "atlas": 256
+ },
+ "rh_awning_2": {
+  "tris": 18,
+  "group": "modules",
+  "atlas": 256
+ },
+ "rh_awning_3": {
+  "tris": 18,
+  "group": "modules",
+  "atlas": 256
+ },
+ "rh_fire_escape": {
+  "tris": 236,
+  "group": "modules",
+  "atlas": 256
+ },
+ "rh_railing_1": {
+  "tris": 4,
+  "group": "modules",
+  "atlas": 256
+ },
+ "rh_railing_2": {
+  "tris": 4,
+  "group": "modules",
+  "atlas": 256
+ },
+ "rh_railing_3": {
+  "tris": 4,
+  "group": "modules",
+  "atlas": 256
+ },
+ "rh_fence_wood": {
+  "tris": 28,
+  "group": "modules",
+  "atlas": 256
+ },
+ "rh_gate_wood": {
+  "tris": 12,
+  "group": "modules",
+  "atlas": 256
+ },
+ "rh_utility_details": {
+  "tris": 96,
+  "group": "props",
+  "atlas": 256
+ },
+ "rh_mailbox_wall": {
+  "tris": 12,
+  "group": "props",
+  "atlas": 256
+ },
+ "rh_mailbox_usps": {
+  "tris": 100,
+  "group": "props",
+  "atlas": 256
+ },
+ "rh_street_signs": {
+  "tris": 40,
+  "group": "props",
+  "atlas": 256
+ },
+ "rh_utility_pole": {
+  "tris": 306,
+  "group": "props",
+  "atlas": 256
+ },
+ "rh_street_lamp": {
+  "tris": 100,
+  "group": "props",
+  "atlas": 256
+ },
+ "rh_sedan": {
+  "tris": 280,
+  "group": "vehicles",
+  "atlas": 512
+ },
+ "rh_dumpster": {
+  "tris": 132,
+  "group": "props",
+  "atlas": 256
+ },
+ "rh_recycle_bin": {
+  "tris": 72,
+  "group": "props",
+  "atlas": 256
+ },
+ "rh_trash_can": {
+  "tris": 60,
+  "group": "props",
+  "atlas": 256
+ },
+ "rh_trash_bag": {
+  "tris": 100,
+  "group": "props",
+  "atlas": 256
+ },
+ "rh_pallets": {
+  "tris": 112,
+  "group": "props",
+  "atlas": 256
+ },
+ "rh_crate_wood": {
+  "tris": 12,
+  "group": "props",
+  "atlas": 256
+ },
+ "rh_milk_crate": {
+  "tris": 24,
+  "group": "props",
+  "atlas": 256
+ },
+ "rh_barrier_jersey": {
+  "tris": 32,
+  "group": "fences",
+  "atlas": 256
+ },
+ "rh_barrier_concrete": {
+  "tris": 32,
+  "group": "fences",
+  "atlas": 256
+ },
+ "rh_traffic_cone": {
+  "tris": 28,
+  "group": "props",
+  "atlas": 256
+ },
+ "rh_manhole": {
+  "tris": 2,
+  "group": "surfaces",
+  "atlas": 256
+ },
+ "rh_storm_drain": {
+  "tris": 2,
+  "group": "surfaces",
+  "atlas": 256
+ },
+ "rh_curb": {
+  "tris": 12,
+  "group": "surfaces",
+  "atlas": 256
+ },
+ "rh_sidewalk_slab": {
+  "tris": 12,
+  "group": "surfaces",
+  "atlas": 256
+ },
+ "rh_grass": {
+  "tris": 12,
+  "group": "vegetation",
+  "atlas": 512
+ },
+ "rh_decal_graffiti_1": {
+  "tris": 2,
+  "group": "decals",
+  "atlas": 256
+ },
+ "rh_decal_graffiti_2": {
+  "tris": 2,
+  "group": "decals",
+  "atlas": 256
+ },
+ "rh_decal_kensington": {
+  "tris": 2,
+  "group": "decals",
+  "atlas": 256
+ },
+ "rh_poster_missing": {
+  "tris": 2,
+  "group": "decals",
+  "atlas": 256
+ },
+ "rh_poster_eviction": {
+  "tris": 2,
+  "group": "decals",
+  "atlas": 256
+ },
+ "rh_poster_torn": {
+  "tris": 2,
+  "group": "decals",
+  "atlas": 256
+ }
+}

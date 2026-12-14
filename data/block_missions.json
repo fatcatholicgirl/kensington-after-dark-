@@ -1,0 +1,5862 @@
+{
+ "version": 1,
+ "types": {
+  "rowhouse": {
+   "name": "Row-house breach",
+   "live": true,
+   "tiers": [
+    1,
+    5
+   ],
+   "marker": "red door + red paper lantern",
+   "blurb": "Hong Shing row house. Breach (charge + bang) or kick the front door, clear every floor, secure the stash."
+  },
+  "bodega": {
+   "name": "Bodega front bust",
+   "live": true,
+   "tiers": [
+    1,
+    5
+   ],
+   "marker": "lit DELI GROCERY sign + green awning over a glass door",
+   "blurb": "A corner store that sells more than hoagies. Hit the front door, clear the shop and the back, drop the store boss, take the register cash."
+  },
+  "hostage": {
+   "name": "Hostage rescue",
+   "live": true,
+   "tiers": [
+    2,
+    5
+   ],
+   "marker": "white door, yellow tape across the stoop, flashing blue/white light bar on a sawhorse + up on a 3 m pole with a blue halo",
+   "blurb": "They grabbed somebody off the block. You have a clock from the breach. Clear to the hostage and cut them loose. Don't hit the hostage."
+  },
+  "courier": {
+   "name": "Courier car-stop",
+   "live": true,
+   "tiers": [
+    1,
+    5
+   ],
+   "marker": "Hong Shing car at the curb, amber hazards + orange roof beacon",
+   "blurb": "A Hong Shing courier car makes a drop. Roll up, drop the bag man and his crew in the street, grab the package from the trunk."
+  },
+  "stash_apt": {
+   "name": "Stash-apartment hit",
+   "live": true,
+   "tiers": [
+    1,
+    5
+   ],
+   "marker": "ROOMS FOR RENT sign + lit buzzer over a dark door, boarded window with a red X beside it",
+   "blurb": "Walk-up apartment over a closed store. One narrow stair, the stash is upstairs and they WILL try to flush it."
+  },
+  "chop_shop": {
+   "name": "Chop-shop raid",
+   "live": true,
+   "tiers": [
+    2,
+    5
+   ],
+   "marker": "D&R AUTO BODY sign + roll-up garage gate with a warm strip light beside a steel office door",
+   "blurb": "Garage or warehouse stripping stolen cars. Wide open floor, lifts and parts racks for cover, crew with rifles."
+  },
+  "pursuit": {
+   "name": "Lieutenant pursuit",
+   "live": true,
+   "tiers": [
+    3,
+    5
+   ],
+   "marker": "red lamp pole + red halo + NO LOITERING sign on a corner (he waits nearby)",
+   "blurb": "A Hong Shing lieutenant bolts when you show up. Chase him through the alleys and over the rooftops before he's gone."
+  },
+  "trap_house": {
+   "name": "Booby-trapped trap house",
+   "live": true,
+   "tiers": [
+    2,
+    5
+   ],
+   "marker": "plywood-boarded dark door + boarded windows with spray-painted red X's",
+   "blurb": "Tripwires, rigged doors and dogs. Slow is smooth: check every doorway or eat a blast."
+  }
+ },
+ "blocks": {
+  "K-001": [
+   {
+    "id": "K-001-A",
+    "block": "K-001",
+    "type": "bodega",
+    "tier": 1,
+    "live": true,
+    "district": "Lower Kensington",
+    "building": "Deli with a cellar count room",
+    "entry": "glass front door (breach + bang, or kick)",
+    "crew": 4,
+    "loadout": "Glocks",
+    "objective": "Drop the store boss (vault) and take the register cash (vault)",
+    "arch": "basement",
+    "door": [
+     293.48,
+     333.19,
+     2.1678
+    ],
+    "wall": "wp_rose",
+    "lay_ver": "v2-4e87cc96",
+    "street": "Clementine St"
+   },
+   {
+    "id": "K-001-B",
+    "block": "K-001",
+    "type": "stash_apt",
+    "tier": 1,
+    "live": true,
+    "district": "Lower Kensington",
+    "building": "Walk-up over a boarded store",
+    "crew": 4,
+    "loadout": "Glocks",
+    "objective": "Get to the stash (kitchen) before they flush it - 90 s from the breach",
+    "entry": "buzzer door (front), back door or the fire escape",
+    "note": "phase 2",
+    "timer": 90,
+    "arch": "walkup",
+    "door": [
+     271.53,
+     300.88,
+     2.1678
+    ],
+    "wall": "wp_cream",
+    "lay_ver": "v2-244d8616",
+    "street": "Clementine St"
+   }
+  ],
+  "K-002": [
+   {
+    "id": "K-002-A",
+    "block": "K-002",
+    "type": "courier",
+    "tier": 1,
+    "live": true,
+    "district": "Lower Kensington",
+    "car": [
+     186.24,
+     165.85,
+     2.1604
+    ],
+    "out": [
+     0.831,
+     -0.556
+    ],
+    "vehicle": "veh_sedan",
+    "building": "curbside hand-off",
+    "entry": "street approach - start shooting or get spotted",
+    "crew": 3,
+    "crew_arch": [
+     "heavy",
+     "pistol",
+     "pistol"
+    ],
+    "loadout": "Glocks",
+    "objective": "Drop the bag man + crew, grab the package from the trunk",
+    "street": "Clementine St"
+   },
+   {
+    "id": "K-002-B",
+    "block": "K-002",
+    "type": "stash_apt",
+    "tier": 1,
+    "live": true,
+    "district": "Lower Kensington",
+    "building": "Walk-up over a boarded store",
+    "crew": 4,
+    "loadout": "Glocks",
+    "objective": "Get to the stash (kitchen) before they flush it - 90 s from the breach",
+    "entry": "buzzer door (front), back door or the fire escape",
+    "note": "phase 2",
+    "timer": 90,
+    "arch": "walkup",
+    "door": [
+     189.65,
+     181.75,
+     2.1604
+    ],
+    "wall": "wp_green",
+    "lay_ver": "v2-f9b03a04",
+    "street": "Clementine St"
+   }
+  ],
+  "K-003": [
+   {
+    "id": "K-003-A",
+    "block": "K-003",
+    "type": "bodega",
+    "tier": 1,
+    "live": true,
+    "district": "Lower Kensington",
+    "building": "Narrow bodega + flat upstairs",
+    "entry": "glass front door (breach + bang, or kick)",
+    "crew": 4,
+    "loadout": "Glocks",
+    "objective": "Drop the store boss (apt) and take the register cash (apt)",
+    "arch": "narrow",
+    "door": [
+     113.98,
+     42.81,
+     -2.5431
+    ],
+    "wall": "wp_cream",
+    "lay_ver": "v2-e3ecca1f",
+    "street": "Stouton St"
+   },
+   {
+    "id": "K-003-B",
+    "block": "K-003",
+    "type": "stash_apt",
+    "tier": 1,
+    "live": true,
+    "district": "Lower Kensington",
+    "building": "Walk-up over a boarded store",
+    "crew": 4,
+    "loadout": "Glocks",
+    "objective": "Get to the stash (fbed) before they flush it - 90 s from the breach",
+    "entry": "buzzer door (front), back door or the fire escape",
+    "note": "phase 2",
+    "timer": 90,
+    "arch": "walkup",
+    "door": [
+     134.31,
+     108.12,
+     0.6069
+    ],
+    "wall": "wp_green",
+    "lay_ver": "v2-593f6393",
+    "street": "Jasper St"
+   }
+  ],
+  "K-004": [
+   {
+    "id": "K-004-A",
+    "block": "K-004",
+    "type": "rowhouse",
+    "tier": 1,
+    "live": true,
+    "district": "Lower Kensington",
+    "door": [
+     69.44,
+     55.61,
+     0.5923
+    ],
+    "building": "Corner front",
+    "entry": "front door (breach charge + bang, or kick)",
+    "crew": 8,
+    "loadout": "Glocks",
+    "objective": "Clear the house, drop the HVT, secure the stash",
+    "street": "Stouton St",
+    "note": "existing unique house (t92u layout)"
+   },
+   {
+    "id": "K-004-B",
+    "block": "K-004",
+    "type": "bodega",
+    "tier": 1,
+    "live": true,
+    "district": "Lower Kensington",
+    "building": "Narrow bodega + flat upstairs",
+    "entry": "glass front door (breach + bang, or kick)",
+    "crew": 4,
+    "loadout": "Glocks",
+    "objective": "Drop the store boss (apt) and take the register cash (apt)",
+    "arch": "narrow",
+    "door": [
+     92.43,
+     40.15,
+     0.5923
+    ],
+    "wall": "wp_rose",
+    "lay_ver": "v2-b36b749b",
+    "street": "Stouton St"
+   }
+  ],
+  "K-005": [
+   {
+    "id": "K-005-A",
+    "block": "K-005",
+    "type": "courier",
+    "tier": 1,
+    "live": true,
+    "district": "Lower Kensington",
+    "car": [
+     78.9,
+     6.01,
+     3.7565
+    ],
+    "out": [
+     0.577,
+     0.817
+    ],
+    "vehicle": "veh_sedan",
+    "building": "double-parked drop",
+    "entry": "street approach - start shooting or get spotted",
+    "crew": 3,
+    "crew_arch": [
+     "heavy",
+     "pistol",
+     "pistol"
+    ],
+    "loadout": "Glocks",
+    "objective": "Drop the bag man + crew, grab the package from the trunk",
+    "street": "Ruth St"
+   },
+   {
+    "id": "K-005-B",
+    "block": "K-005",
+    "type": "stash_apt",
+    "tier": 1,
+    "live": true,
+    "district": "Lower Kensington",
+    "building": "Walk-up over a boarded store",
+    "crew": 4,
+    "loadout": "Glocks",
+    "objective": "Get to the stash (fbed) before they flush it - 90 s from the breach",
+    "entry": "buzzer door (front), back door or the fire escape",
+    "note": "phase 2",
+    "timer": 90,
+    "arch": "walkup",
+    "door": [
+     65.06,
+     -33.33,
+     -2.524
+    ],
+    "wall": "wp_rose",
+    "lay_ver": "v2-252acd71",
+    "street": "Kensington Ave"
+   }
+  ],
+  "K-006": [
+   {
+    "id": "K-006-A",
+    "block": "K-006",
+    "type": "courier",
+    "tier": 1,
+    "live": true,
+    "district": "Lower Kensington",
+    "car": [
+     204.91,
+     188.2,
+     2.1643
+    ],
+    "out": [
+     -0.829,
+     0.559
+    ],
+    "vehicle": "veh_sedan",
+    "building": "double-parked drop",
+    "entry": "street approach - start shooting or get spotted",
+    "crew": 3,
+    "crew_arch": [
+     "heavy",
+     "pistol",
+     "pistol"
+    ],
+    "loadout": "Glocks",
+    "objective": "Drop the bag man + crew, grab the package from the trunk",
+    "street": "Clementine St"
+   },
+   {
+    "id": "K-006-B",
+    "block": "K-006",
+    "type": "bodega",
+    "tier": 1,
+    "live": true,
+    "district": "Lower Kensington",
+    "building": "Narrow bodega + flat upstairs",
+    "entry": "glass front door (breach + bang, or kick)",
+    "crew": 4,
+    "loadout": "Glocks",
+    "objective": "Drop the store boss (stock) and take the register cash (stock)",
+    "arch": "narrow",
+    "door": [
+     200.37,
+     172.52,
+     -0.9773
+    ],
+    "wall": "wp_rose",
+    "lay_ver": "v2-7945572c",
+    "street": "Clementine St"
+   }
+  ],
+  "K-007": [
+   {
+    "id": "K-007-A",
+    "block": "K-007",
+    "type": "courier",
+    "tier": 2,
+    "live": true,
+    "district": "Lower Kensington",
+    "car": [
+     242.33,
+     199.78,
+     0.9246
+    ],
+    "out": [
+     -0.798,
+     -0.602
+    ],
+    "vehicle": "veh_sedan",
+    "building": "curbside hand-off",
+    "entry": "street approach - start shooting or get spotted",
+    "crew": 4,
+    "crew_arch": [
+     "heavy",
+     "rusher",
+     "pistol",
+     "pistol"
+    ],
+    "loadout": "Glocks + a couple of MP5s",
+    "objective": "Drop the bag man + crew, grab the package from the trunk",
+    "street": "Emerald St",
+    "note": "fallback (no free house front)"
+   },
+   {
+    "id": "K-007-B",
+    "block": "K-007",
+    "type": "chop_shop",
+    "tier": 2,
+    "live": false,
+    "district": "Lower Kensington",
+    "building": "tire shop",
+    "crew": 5,
+    "loadout": "Glocks + a couple of MP5s",
+    "objective": "Clear the bay, tag the stolen cars",
+    "entry": "roll-up gate or the side office door",
+    "note": "no free house front on this block - design only"
+   },
+   {
+    "id": "K-007-C",
+    "block": "K-007",
+    "type": "trap_house",
+    "tier": 2,
+    "live": false,
+    "district": "Lower Kensington",
+    "building": "boarded row house",
+    "crew": 5,
+    "loadout": "Glocks + a couple of MP5s",
+    "objective": "Disarm the traps, clear the house",
+    "entry": "front door or a board-up window",
+    "note": "no free house front on this block - design only"
+   }
+  ],
+  "K-008": [
+   {
+    "id": "K-008-A",
+    "block": "K-008",
+    "type": "bodega",
+    "tier": 1,
+    "live": true,
+    "district": "Kensington & Allegheny",
+    "building": "Deli with a cellar count room",
+    "entry": "glass front door (breach + bang, or kick)",
+    "crew": 4,
+    "loadout": "Glocks",
+    "objective": "Drop the store boss (vault) and take the register cash (vault)",
+    "arch": "basement",
+    "door": [
+     139.17,
+     27.38,
+     -0.9737
+    ],
+    "wall": "wp_cream",
+    "lay_ver": "v2-7e0625df",
+    "street": "Clementine St"
+   },
+   {
+    "id": "K-008-B",
+    "block": "K-008",
+    "type": "stash_apt",
+    "tier": 1,
+    "live": true,
+    "district": "Kensington & Allegheny",
+    "building": "Walk-up over a boarded store",
+    "crew": 4,
+    "loadout": "Glocks",
+    "objective": "Get to the stash (fbed) before they flush it - 90 s from the breach",
+    "entry": "buzzer door (front), back door or the fire escape",
+    "note": "phase 2",
+    "timer": 90,
+    "arch": "walkup",
+    "door": [
+     171.69,
+     75.21,
+     -0.9737
+    ],
+    "wall": "wp_cream",
+    "lay_ver": "v2-e7311001",
+    "street": "Clementine St"
+   }
+  ],
+  "K-009": [
+   {
+    "id": "K-009-A",
+    "block": "K-009",
+    "type": "bodega",
+    "tier": 1,
+    "live": true,
+    "district": "Kensington & Allegheny",
+    "building": "Narrow bodega + flat upstairs",
+    "entry": "glass front door (breach + bang, or kick)",
+    "crew": 4,
+    "loadout": "Glocks",
+    "objective": "Drop the store boss (apt) and take the register cash (apt)",
+    "arch": "narrow",
+    "door": [
+     93.5,
+     -153.61,
+     2.9772
+    ],
+    "wall": "wp_cream",
+    "lay_ver": "v2-23f47c98",
+    "street": "Allegheny Ave"
+   },
+   {
+    "id": "K-009-B",
+    "block": "K-009",
+    "type": "stash_apt",
+    "tier": 1,
+    "live": true,
+    "district": "Kensington & Allegheny",
+    "building": "Walk-up over a boarded store",
+    "crew": 4,
+    "loadout": "Glocks",
+    "objective": "Get to the stash (fbed) before they flush it - 90 s from the breach",
+    "entry": "buzzer door (front), back door or the fire escape",
+    "note": "phase 2",
+    "timer": 90,
+    "arch": "walkup",
+    "door": [
+     44.77,
+     -101.05,
+     0.6328
+    ],
+    "wall": "wp_cream",
+    "lay_ver": "v2-62aa1d5d",
+    "street": "Potter St"
+   }
+  ],
+  "K-010": [
+   {
+    "id": "K-010-A",
+    "block": "K-010",
+    "type": "courier",
+    "tier": 1,
+    "live": true,
+    "district": "Kensington & Allegheny",
+    "car": [
+     116.27,
+     -141.67,
+     -2.5265
+    ],
+    "out": [
+     -0.577,
+     -0.817
+    ],
+    "vehicle": "veh_sedan",
+    "building": "curbside hand-off",
+    "entry": "street approach - start shooting or get spotted",
+    "crew": 3,
+    "crew_arch": [
+     "heavy",
+     "pistol",
+     "pistol"
+    ],
+    "loadout": "Glocks",
+    "objective": "Drop the bag man + crew, grab the package from the trunk",
+    "street": "Potter St"
+   },
+   {
+    "id": "K-010-B",
+    "block": "K-010",
+    "type": "bodega",
+    "tier": 1,
+    "live": true,
+    "district": "Kensington & Allegheny",
+    "building": "Deli with a cellar count room",
+    "entry": "glass front door (breach + bang, or kick)",
+    "crew": 4,
+    "loadout": "Glocks",
+    "objective": "Drop the store boss (vault) and take the register cash (vault)",
+    "arch": "basement",
+    "door": [
+     145.51,
+     -144.95,
+     2.9693
+    ],
+    "wall": "wp_cream",
+    "lay_ver": "v2-56ac3f5a",
+    "street": "Allegheny Ave"
+   }
+  ],
+  "K-011": [
+   {
+    "id": "K-011-A",
+    "block": "K-011",
+    "type": "courier",
+    "tier": 1,
+    "live": true,
+    "district": "Lower Kensington",
+    "car": [
+     243.58,
+     155.59,
+     2.1751
+    ],
+    "out": [
+     -0.823,
+     0.568
+    ],
+    "vehicle": "veh_sedan",
+    "building": "curbside hand-off",
+    "entry": "street approach - start shooting or get spotted",
+    "crew": 3,
+    "crew_arch": [
+     "heavy",
+     "pistol",
+     "pistol"
+    ],
+    "loadout": "Glocks",
+    "objective": "Drop the bag man + crew, grab the package from the trunk",
+    "street": "Lippincott St"
+   },
+   {
+    "id": "K-011-B",
+    "block": "K-011",
+    "type": "stash_apt",
+    "tier": 1,
+    "live": true,
+    "district": "Lower Kensington",
+    "building": "Walk-up over a boarded store",
+    "crew": 4,
+    "loadout": "Glocks",
+    "objective": "Get to the stash (living) before they flush it - 90 s from the breach",
+    "entry": "buzzer door (front), back door or the fire escape",
+    "note": "phase 2",
+    "timer": 90,
+    "arch": "walkup",
+    "door": [
+     257.94,
+     167.6,
+     -0.9665
+    ],
+    "wall": "wp_green",
+    "lay_ver": "v2-ba637ef4",
+    "street": "Lippincott St"
+   }
+  ],
+  "K-012": [
+   {
+    "id": "K-012-A",
+    "block": "K-012",
+    "type": "courier",
+    "tier": 1,
+    "live": true,
+    "district": "Kensington & Allegheny",
+    "car": [
+     194.37,
+     -43.42,
+     2.1744
+    ],
+    "out": [
+     0.823,
+     -0.568
+    ],
+    "vehicle": "veh_suv",
+    "building": "double-parked drop",
+    "entry": "street approach - start shooting or get spotted",
+    "crew": 3,
+    "crew_arch": [
+     "heavy",
+     "pistol",
+     "pistol"
+    ],
+    "loadout": "Glocks",
+    "objective": "Drop the bag man + crew, grab the package from the trunk",
+    "street": "Wishart St"
+   },
+   {
+    "id": "K-012-B",
+    "block": "K-012",
+    "type": "stash_apt",
+    "tier": 1,
+    "live": true,
+    "district": "Kensington & Allegheny",
+    "building": "Walk-up over a boarded store",
+    "crew": 4,
+    "loadout": "Glocks",
+    "objective": "Get to the stash (kitchen) before they flush it - 90 s from the breach",
+    "entry": "buzzer door (front), back door or the fire escape",
+    "note": "phase 2",
+    "timer": 90,
+    "arch": "walkup",
+    "door": [
+     178.07,
+     -58.26,
+     2.1744
+    ],
+    "wall": "wp_cream",
+    "lay_ver": "v2-36215f5c",
+    "street": "Wishart St"
+   }
+  ],
+  "K-013": [
+   {
+    "id": "K-013-A",
+    "block": "K-013",
+    "type": "courier",
+    "tier": 1,
+    "live": true,
+    "district": "Kensington & Allegheny",
+    "car": [
+     108.12,
+     -215.2,
+     6.1128
+    ],
+    "out": [
+     0.17,
+     -0.986
+    ],
+    "vehicle": "veh_suv",
+    "building": "double-parked drop",
+    "entry": "street approach - start shooting or get spotted",
+    "crew": 3,
+    "crew_arch": [
+     "heavy",
+     "pistol",
+     "pistol"
+    ],
+    "loadout": "Glocks",
+    "objective": "Drop the bag man + crew, grab the package from the trunk",
+    "street": "Hilton St"
+   },
+   {
+    "id": "K-013-B",
+    "block": "K-013",
+    "type": "stash_apt",
+    "tier": 1,
+    "live": true,
+    "district": "Kensington & Allegheny",
+    "building": "Walk-up over a boarded store",
+    "crew": 4,
+    "loadout": "Glocks",
+    "objective": "Get to the stash (fbed) before they flush it - 90 s from the breach",
+    "entry": "buzzer door (front), back door or the fire escape",
+    "note": "phase 2",
+    "timer": 90,
+    "arch": "walkup",
+    "door": [
+     89.9,
+     -213.26,
+     2.9712
+    ],
+    "wall": "wp_cream",
+    "lay_ver": "v2-1d53e868",
+    "street": "Hilton St"
+   }
+  ],
+  "K-014": [
+   {
+    "id": "K-014-A",
+    "block": "K-014",
+    "type": "rowhouse",
+    "tier": 2,
+    "live": true,
+    "district": "Lower Kensington",
+    "door": [
+     345.81,
+     147.37,
+     2.161
+    ],
+    "building": "Front-stair trap house",
+    "entry": "front door (breach charge + bang, or kick)",
+    "crew": 10,
+    "loadout": "Glocks + a couple of MP5s",
+    "objective": "Clear the house, drop the HVT, secure the stash",
+    "street": "Emerald St",
+    "note": "existing unique house (t92u layout)"
+   },
+   {
+    "id": "K-014-B",
+    "block": "K-014",
+    "type": "hostage",
+    "tier": 2,
+    "live": true,
+    "district": "Lower Kensington",
+    "building": "Shotgun-hall row home",
+    "entry": "front door (breach + bang, or kick)",
+    "crew": 6,
+    "loadout": "Glocks + a couple of MP5s",
+    "objective": "Free the hostage in the kitchen within 180 s of the breach - don't hit the hostage",
+    "timer": 180,
+    "arch": "shotgun",
+    "hostage_model": "cit_commuter",
+    "door": [
+     425.5,
+     194.96,
+     2.1691
+    ],
+    "wall": "wp_rose",
+    "lay_ver": "v2-180796db",
+    "street": "Allegheny Ave"
+   }
+  ],
+  "K-015": [
+   {
+    "id": "K-015-A",
+    "block": "K-015",
+    "type": "courier",
+    "tier": 1,
+    "live": true,
+    "district": "Lower Kensington",
+    "car": [
+     294.82,
+     122.46,
+     -0.994
+    ],
+    "out": [
+     -0.838,
+     0.545
+    ],
+    "vehicle": "veh_sedan",
+    "building": "idling at the corner",
+    "entry": "street approach - start shooting or get spotted",
+    "crew": 3,
+    "crew_arch": [
+     "heavy",
+     "pistol",
+     "pistol"
+    ],
+    "loadout": "Glocks",
+    "objective": "Drop the bag man + crew, grab the package from the trunk",
+    "street": "Wishart St"
+   },
+   {
+    "id": "K-015-B",
+    "block": "K-015",
+    "type": "bodega",
+    "tier": 1,
+    "live": true,
+    "district": "Lower Kensington",
+    "building": "Deli with a cellar count room",
+    "entry": "glass front door (breach + bang, or kick)",
+    "crew": 4,
+    "loadout": "Glocks",
+    "objective": "Drop the store boss (vault) and take the register cash (vault)",
+    "arch": "basement",
+    "door": [
+     306.52,
+     19.81,
+     2.1656
+    ],
+    "wall": "wp_green",
+    "lay_ver": "v2-20e00ee5",
+    "street": "Allegheny Ave"
+   }
+  ],
+  "K-016": [
+   {
+    "id": "K-016-A",
+    "block": "K-016",
+    "type": "bodega",
+    "tier": 1,
+    "live": true,
+    "district": "Kensington & Allegheny",
+    "building": "Deli with a cellar count room",
+    "entry": "glass front door (breach + bang, or kick)",
+    "crew": 4,
+    "loadout": "Glocks",
+    "objective": "Drop the store boss (vault) and take the register cash (vault)",
+    "arch": "basement",
+    "door": [
+     192.79,
+     -60.77,
+     -0.9676
+    ],
+    "wall": "wp_green",
+    "lay_ver": "v2-7f9b6212",
+    "street": "Wishart St"
+   },
+   {
+    "id": "K-016-B",
+    "block": "K-016",
+    "type": "stash_apt",
+    "tier": 1,
+    "live": true,
+    "district": "Kensington & Allegheny",
+    "building": "Walk-up over a boarded store",
+    "crew": 4,
+    "loadout": "Glocks",
+    "objective": "Get to the stash (kitchen) before they flush it - 90 s from the breach",
+    "entry": "buzzer door (front), back door or the fire escape",
+    "note": "phase 2",
+    "timer": 90,
+    "arch": "walkup",
+    "door": [
+     229.37,
+     -92.89,
+     2.1694
+    ],
+    "wall": "wp_rose",
+    "lay_ver": "v2-53b6bc2c",
+    "street": "Allegheny Ave"
+   }
+  ],
+  "K-017": [
+   {
+    "id": "K-017-A",
+    "block": "K-017",
+    "type": "courier",
+    "tier": 2,
+    "live": true,
+    "district": "Kensington & Allegheny",
+    "car": [
+     72.46,
+     -225.97,
+     1.8224
+    ],
+    "out": [
+     -0.969,
+     0.249
+    ],
+    "vehicle": "veh_sedan",
+    "building": "double-parked drop",
+    "entry": "street approach - start shooting or get spotted",
+    "crew": 4,
+    "crew_arch": [
+     "heavy",
+     "pistol",
+     "pistol",
+     "pistol"
+    ],
+    "loadout": "Glocks + a couple of MP5s",
+    "objective": "Drop the bag man + crew, grab the package from the trunk",
+    "street": "Hilton St"
+   },
+   {
+    "id": "K-017-B",
+    "block": "K-017",
+    "type": "chop_shop",
+    "tier": 2,
+    "live": false,
+    "district": "Kensington & Allegheny",
+    "building": "tire shop",
+    "crew": 5,
+    "loadout": "Glocks + a couple of MP5s",
+    "objective": "Clear the bay, tag the stolen cars",
+    "entry": "roll-up gate or the side office door",
+    "note": "no free house front on this block - design only"
+   }
+  ],
+  "K-018": [
+   {
+    "id": "K-018-A",
+    "block": "K-018",
+    "type": "bodega",
+    "tier": 2,
+    "live": true,
+    "district": "Kensington & Allegheny",
+    "building": "Narrow bodega + flat upstairs",
+    "entry": "glass front door (breach + bang, or kick)",
+    "crew": 5,
+    "loadout": "Glocks + a couple of MP5s",
+    "objective": "Drop the store boss (stock) and take the register cash (stock)",
+    "arch": "narrow",
+    "door": [
+     78.3,
+     -268.69,
+     -0.1727
+    ],
+    "wall": "wp_green",
+    "lay_ver": "v2-0cabc469",
+    "street": "Madison St"
+   },
+   {
+    "id": "K-018-B",
+    "block": "K-018",
+    "type": "trap_house",
+    "tier": 2,
+    "live": true,
+    "district": "Kensington & Allegheny",
+    "building": "Rigged shotgun row home",
+    "crew": 5,
+    "loadout": "Glocks + a couple of MP5s",
+    "objective": "Cut the tripwires, check the doors, clear the house, take the stash (midbed)",
+    "entry": "front door or the back door",
+    "note": "phase 2",
+    "arch": "shotgun",
+    "traps": {
+     "wires": 2,
+     "doors": 1,
+     "dogs": 1
+    },
+    "door": [
+     92.65,
+     -266.18,
+     -0.1727
+    ],
+    "wall": "wp_green",
+    "lay_ver": "v2-20dd118d",
+    "street": "Madison St"
+   }
+  ],
+  "K-019": [
+   {
+    "id": "K-019-A",
+    "block": "K-019",
+    "type": "hostage",
+    "tier": 2,
+    "live": true,
+    "district": "Kensington & Allegheny",
+    "building": "Trap house with a cellar",
+    "entry": "front door (breach + bang, or kick)",
+    "crew": 6,
+    "loadout": "Glocks + a couple of MP5s",
+    "objective": "Free the hostage in the bbed within 180 s of the breach - don't hit the hostage",
+    "timer": 180,
+    "arch": "trap",
+    "hostage_model": "cit_corner",
+    "door": [
+     282.38,
+     -144.92,
+     2.1725
+    ],
+    "wall": "wp_cream",
+    "lay_ver": "v2-e04383ec",
+    "street": "Hilton St"
+   },
+   {
+    "id": "K-019-B",
+    "block": "K-019",
+    "type": "chop_shop",
+    "tier": 2,
+    "live": true,
+    "district": "Kensington & Allegheny",
+    "building": "Chop shop (auto-body garage)",
+    "crew": 6,
+    "loadout": "rifles - Glocks + a couple of MP5s",
+    "objective": "Clear the bay, drop the shop boss (bay), grab the VIN book (office)",
+    "entry": "office door (front) or the back door",
+    "note": "phase 2",
+    "arch": "auto-body garage",
+    "door": [
+     327.78,
+     -78.79,
+     2.1725
+    ],
+    "wall": "wp_green",
+    "lay_ver": "v2-c953eced",
+    "street": "Hilton St"
+   },
+   {
+    "id": "K-019-C",
+    "block": "K-019",
+    "type": "stash_apt",
+    "tier": 2,
+    "live": true,
+    "district": "Kensington & Allegheny",
+    "building": "Walk-up over a boarded store",
+    "crew": 5,
+    "loadout": "Glocks + a couple of MP5s",
+    "objective": "Get to the stash (living) before they flush it - 80 s from the breach",
+    "entry": "buzzer door (front), back door or the fire escape",
+    "note": "phase 2",
+    "timer": 80,
+    "arch": "walkup",
+    "door": [
+     281.28,
+     -52.09,
+     -0.9662
+    ],
+    "wall": "wp_cream",
+    "lay_ver": "v2-3b5c6876",
+    "street": "Allegheny Ave"
+   }
+  ],
+  "K-020": [
+   {
+    "id": "K-020-A",
+    "block": "K-020",
+    "type": "rowhouse",
+    "tier": 1,
+    "live": true,
+    "district": "Lower Kensington",
+    "door": [
+     102.51,
+     -335.92,
+     2.9746
+    ],
+    "building": "Shotgun hall",
+    "entry": "front door (breach charge + bang, or kick)",
+    "crew": 8,
+    "loadout": "Glocks",
+    "objective": "Clear the house, drop the HVT, secure the stash",
+    "street": "Westmoreland St",
+    "note": "existing unique house (t92u layout)"
+   },
+   {
+    "id": "K-020-B",
+    "block": "K-020",
+    "type": "courier",
+    "tier": 1,
+    "live": true,
+    "district": "Lower Kensington",
+    "car": [
+     61.44,
+     -306.15,
+     -0.1772
+    ],
+    "out": [
+     -0.176,
+     0.984
+    ],
+    "vehicle": "veh_sedan",
+    "building": "double-parked drop",
+    "entry": "street approach - start shooting or get spotted",
+    "crew": 3,
+    "crew_arch": [
+     "heavy",
+     "pistol",
+     "pistol"
+    ],
+    "loadout": "Glocks",
+    "objective": "Drop the bag man + crew, grab the package from the trunk",
+    "street": "Willard St"
+   }
+  ],
+  "K-021": [
+   {
+    "id": "K-021-A",
+    "block": "K-021",
+    "type": "hostage",
+    "tier": 3,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "Shotgun-hall row home",
+    "entry": "front door (breach + bang, or kick)",
+    "crew": 7,
+    "loadout": "mixed MP5s and Glocks",
+    "objective": "Free the hostage in the bbed within 165 s of the breach - don't hit the hostage",
+    "timer": 165,
+    "arch": "shotgun",
+    "hostage_model": "afl_puffer",
+    "door": [
+     411.58,
+     138.6,
+     -0.9793
+    ],
+    "wall": "wp_cream",
+    "lay_ver": "v2-d66694e5",
+    "street": "Allegheny Ave"
+   },
+   {
+    "id": "K-021-B",
+    "block": "K-021",
+    "type": "stash_apt",
+    "tier": 3,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "Walk-up over a boarded store",
+    "crew": 6,
+    "loadout": "mixed MP5s and Glocks",
+    "objective": "Get to the stash (living) before they flush it - 72 s from the breach",
+    "entry": "buzzer door (front), back door or the fire escape",
+    "note": "phase 2",
+    "timer": 72,
+    "arch": "walkup",
+    "door": [
+     437.72,
+     177.5,
+     -0.9793
+    ],
+    "wall": "wp_cream",
+    "lay_ver": "v2-4836bb35",
+    "street": "Allegheny Ave"
+   },
+   {
+    "id": "K-021-C",
+    "block": "K-021",
+    "type": "trap_house",
+    "tier": 3,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "Rigged trap house + cellar",
+    "crew": 6,
+    "loadout": "mixed MP5s and Glocks",
+    "objective": "Cut the tripwires, check the doors, clear the house, take the stash (bbed)",
+    "entry": "front door or the back door",
+    "note": "phase 2",
+    "arch": "trap",
+    "traps": {
+     "wires": 3,
+     "doors": 1,
+     "dogs": 2
+    },
+    "door": [
+     401.13,
+     123.03,
+     -0.9793
+    ],
+    "wall": "wp_green",
+    "lay_ver": "v2-b70f7e0f",
+    "street": "Allegheny Ave"
+   }
+  ],
+  "K-022": [
+   {
+    "id": "K-022-A",
+    "block": "K-022",
+    "type": "rowhouse",
+    "tier": 2,
+    "live": true,
+    "district": "Harrowgate",
+    "door": [
+     328.89,
+     16.3,
+     -0.9829
+    ],
+    "building": "Knocked-through twin",
+    "entry": "front door (breach charge + bang, or kick)",
+    "crew": 10,
+    "loadout": "Glocks + a couple of MP5s",
+    "objective": "Clear the house, drop the HVT, secure the stash",
+    "street": "Allegheny Ave",
+    "note": "existing unique house (t92u layout)"
+   },
+   {
+    "id": "K-022-B",
+    "block": "K-022",
+    "type": "bodega",
+    "tier": 2,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "Deli with a cellar count room",
+    "entry": "glass front door (breach + bang, or kick)",
+    "crew": 5,
+    "loadout": "Glocks + a couple of MP5s",
+    "objective": "Drop the store boss (vault) and take the register cash (vault)",
+    "arch": "basement",
+    "door": [
+     363.51,
+     68.24,
+     -0.9829
+    ],
+    "wall": "wp_green",
+    "lay_ver": "v2-458c18c8",
+    "street": "Allegheny Ave"
+   }
+  ],
+  "K-023": [
+   {
+    "id": "K-023-A",
+    "block": "K-023",
+    "type": "bodega",
+    "tier": 2,
+    "live": true,
+    "district": "Kensington & Allegheny",
+    "building": "Corner deli, count room upstairs",
+    "entry": "glass front door (breach + bang, or kick)",
+    "crew": 5,
+    "loadout": "Glocks + a couple of MP5s",
+    "objective": "Drop the store boss (count1) and take the register cash (stock)",
+    "arch": "corner",
+    "door": [
+     200.29,
+     -291.41,
+     -1.7279
+    ],
+    "wall": "wp_green",
+    "lay_ver": "v2-a2ea49fa",
+    "street": "Shelbourne St"
+   },
+   {
+    "id": "K-023-B",
+    "block": "K-023",
+    "type": "chop_shop",
+    "tier": 2,
+    "live": true,
+    "district": "Kensington & Allegheny",
+    "building": "Chop shop (auto-body garage)",
+    "crew": 6,
+    "loadout": "rifles - Glocks + a couple of MP5s",
+    "objective": "Clear the bay, drop the shop boss (office), grab the VIN book (office)",
+    "entry": "office door (front) or the back door",
+    "note": "phase 2",
+    "arch": "auto-body garage",
+    "door": [
+     197.95,
+     -276.66,
+     -1.7279
+    ],
+    "wall": "wp_cream",
+    "lay_ver": "v2-0517e0dd",
+    "street": "Shelbourne St"
+   }
+  ],
+  "K-024": [
+   {
+    "id": "K-024-A",
+    "block": "K-024",
+    "type": "hostage",
+    "tier": 2,
+    "live": true,
+    "district": "Lower Kensington",
+    "building": "Trap house with a cellar",
+    "entry": "front door (breach + bang, or kick)",
+    "crew": 6,
+    "loadout": "Glocks + a couple of MP5s",
+    "objective": "Free the hostage in the midbed within 180 s of the breach - don't hit the hostage",
+    "timer": 180,
+    "arch": "trap",
+    "hostage_model": "afl_oldwoman",
+    "door": [
+     213.9,
+     -330.2,
+     -0.1712
+    ],
+    "wall": "wp_green",
+    "lay_ver": "v2-5b7d7a1a",
+    "street": "Westmoreland St"
+   },
+   {
+    "id": "K-024-B",
+    "block": "K-024",
+    "type": "stash_apt",
+    "tier": 2,
+    "live": true,
+    "district": "Lower Kensington",
+    "building": "Walk-up over a boarded store",
+    "crew": 5,
+    "loadout": "Glocks + a couple of MP5s",
+    "objective": "Get to the stash (kitchen) before they flush it - 80 s from the breach",
+    "entry": "buzzer door (front), back door or the fire escape",
+    "note": "phase 2",
+    "timer": 80,
+    "arch": "walkup",
+    "door": [
+     79.12,
+     -390.34,
+     2.9723
+    ],
+    "wall": "wp_green",
+    "lay_ver": "v2-471f3756",
+    "street": "Cornwall St"
+   }
+  ],
+  "K-025": [
+   {
+    "id": "K-025-A",
+    "block": "K-025",
+    "type": "courier",
+    "tier": 2,
+    "live": true,
+    "district": "Kensington & Allegheny",
+    "car": [
+     313.48,
+     -114.64,
+     2.1753
+    ],
+    "out": [
+     -0.823,
+     0.568
+    ],
+    "vehicle": "veh_sedan",
+    "building": "curbside hand-off",
+    "entry": "street approach - start shooting or get spotted",
+    "crew": 4,
+    "crew_arch": [
+     "heavy",
+     "pistol",
+     "rusher",
+     "pistol"
+    ],
+    "loadout": "Glocks + a couple of MP5s",
+    "objective": "Drop the bag man + crew, grab the package from the trunk",
+    "street": "Hilton St"
+   },
+   {
+    "id": "K-025-B",
+    "block": "K-025",
+    "type": "stash_apt",
+    "tier": 2,
+    "live": true,
+    "district": "Kensington & Allegheny",
+    "building": "Walk-up over a boarded store",
+    "crew": 5,
+    "loadout": "Glocks + a couple of MP5s",
+    "objective": "Get to the stash (living) before they flush it - 80 s from the breach",
+    "entry": "buzzer door (front), back door or the fire escape",
+    "note": "phase 2",
+    "timer": 80,
+    "arch": "walkup",
+    "door": [
+     288.19,
+     -160.03,
+     -0.9663
+    ],
+    "wall": "wp_cream",
+    "lay_ver": "v2-a07b446b",
+    "street": "Hilton St"
+   }
+  ],
+  "K-026": [
+   {
+    "id": "K-026-A",
+    "block": "K-026",
+    "type": "courier",
+    "tier": 3,
+    "live": true,
+    "district": "Harrowgate",
+    "car": [
+     494.05,
+     106.06,
+     2.0464
+    ],
+    "out": [
+     -0.889,
+     0.458
+    ],
+    "vehicle": "veh_sedan",
+    "building": "double-parked drop",
+    "entry": "street approach - start shooting or get spotted",
+    "crew": 5,
+    "crew_arch": [
+     "heavy",
+     "rusher",
+     "rusher",
+     "rusher",
+     "pistol"
+    ],
+    "loadout": "mixed MP5s and Glocks",
+    "objective": "Drop the bag man + crew, grab the package from the trunk",
+    "street": "Madison St"
+   },
+   {
+    "id": "K-026-B",
+    "block": "K-026",
+    "type": "chop_shop",
+    "tier": 3,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "Chop shop (tire shop)",
+    "crew": 7,
+    "loadout": "rifles - mixed MP5s and Glocks",
+    "objective": "Clear the bay, drop the shop boss (office), grab the VIN book (office)",
+    "entry": "office door (front) or the back door",
+    "note": "phase 2",
+    "arch": "tire shop",
+    "door": [
+     570.33,
+     116.9,
+     2.1626
+    ],
+    "wall": "wp_cream",
+    "lay_ver": "v2-cb808594",
+    "street": "Willard St"
+   },
+   {
+    "id": "K-026-C",
+    "block": "K-026",
+    "type": "pursuit",
+    "tier": 3,
+    "live": false,
+    "district": "Harrowgate",
+    "building": "alley run",
+    "crew": 7,
+    "loadout": "mixed MP5s and Glocks",
+    "objective": "Catch the lieutenant before he reaches his ride",
+    "entry": "he runs, you follow",
+    "note": "no clear escape route - design only"
+   }
+  ],
+  "K-027": [
+   {
+    "id": "K-027-A",
+    "block": "K-027",
+    "type": "hostage",
+    "tier": 2,
+    "live": true,
+    "district": "G St / Tioga",
+    "building": "Two-storey corner house",
+    "entry": "front door (breach + bang, or kick)",
+    "crew": 6,
+    "loadout": "Glocks + a couple of MP5s",
+    "objective": "Free the hostage in the bbed within 180 s of the breach - don't hit the hostage",
+    "timer": 180,
+    "arch": "corner",
+    "hostage_model": "cit_commuter",
+    "door": [
+     228.34,
+     -424.81,
+     2.9775
+    ],
+    "wall": "wp_cream",
+    "lay_ver": "v2-3fbad02a",
+    "street": "Thayer St"
+   },
+   {
+    "id": "K-027-B",
+    "block": "K-027",
+    "type": "courier",
+    "tier": 2,
+    "live": true,
+    "district": "G St / Tioga",
+    "car": [
+     102.78,
+     -450.67,
+     6.1191
+    ],
+    "out": [
+     0.163,
+     -0.987
+    ],
+    "vehicle": "veh_sedan",
+    "building": "curbside hand-off",
+    "entry": "street approach - start shooting or get spotted",
+    "crew": 4,
+    "crew_arch": [
+     "heavy",
+     "pistol",
+     "rusher",
+     "rusher"
+    ],
+    "loadout": "Glocks + a couple of MP5s",
+    "objective": "Drop the bag man + crew, grab the package from the trunk",
+    "street": "Thayer St"
+   }
+  ],
+  "K-028": [
+   {
+    "id": "K-028-A",
+    "block": "K-028",
+    "type": "bodega",
+    "tier": 3,
+    "live": true,
+    "district": "Kensington & Allegheny",
+    "building": "Corner deli, count room upstairs",
+    "entry": "glass front door (breach + bang, or kick)",
+    "crew": 6,
+    "loadout": "mixed MP5s and Glocks",
+    "objective": "Drop the store boss (count1) and take the register cash (count1)",
+    "arch": "corner",
+    "door": [
+     247.48,
+     -291.34,
+     -1.7495
+    ],
+    "wall": "wp_cream",
+    "lay_ver": "v2-cc063410",
+    "street": "H St"
+   },
+   {
+    "id": "K-028-B",
+    "block": "K-028",
+    "type": "trap_house",
+    "tier": 3,
+    "live": true,
+    "district": "Kensington & Allegheny",
+    "building": "Rigged trap house + cellar",
+    "crew": 6,
+    "loadout": "mixed MP5s and Glocks",
+    "objective": "Cut the tripwires, check the doors, clear the house, take the stash (cell)",
+    "entry": "front door or the back door",
+    "note": "phase 2",
+    "arch": "trap",
+    "traps": {
+     "wires": 3,
+     "doors": 1,
+     "dogs": 2
+    },
+    "door": [
+     295.59,
+     -283.11,
+     0.6206
+    ],
+    "wall": "wp_rose",
+    "lay_ver": "v2-c5bf5be2",
+    "street": "Potter St"
+   },
+   {
+    "id": "K-028-C",
+    "block": "K-028",
+    "type": "pursuit",
+    "tier": 3,
+    "live": true,
+    "district": "Kensington & Allegheny",
+    "building": "alley run",
+    "crew": 3,
+    "loadout": "mixed MP5s and Glocks",
+    "objective": "Drop or tackle the lieutenant before he reaches his ride (132 m run)",
+    "entry": "he runs, you follow",
+    "note": "phase 2",
+    "door": [
+     272.84,
+     -270.73,
+     1.4045
+    ],
+    "start": [
+     275.8,
+     -270.23
+    ],
+    "route": [
+     [
+      276.0,
+      -270.0
+     ],
+     [
+      274.0,
+      -258.0
+     ],
+     [
+      232.0,
+      -222.0
+     ],
+     [
+      226.0,
+      -180.0
+     ],
+     [
+      228.0,
+      -168.0
+     ],
+     [
+      238.0,
+      -168.0
+     ]
+    ],
+    "route_len": 132.1,
+    "roof": null,
+    "ride": [
+     238.0,
+     -168.0,
+     -0.0
+    ],
+    "crew_arch": [
+     "rifleman",
+     "rusher",
+     "rusher"
+    ],
+    "street": "Potter St"
+   }
+  ],
+  "K-029": [
+   {
+    "id": "K-029-A",
+    "block": "K-029",
+    "type": "bodega",
+    "tier": 2,
+    "live": true,
+    "district": "Kensington & Allegheny",
+    "building": "Corner deli, count room upstairs",
+    "entry": "glass front door (breach + bang, or kick)",
+    "crew": 5,
+    "loadout": "Glocks + a couple of MP5s",
+    "objective": "Drop the store boss (count1) and take the register cash (stock)",
+    "arch": "corner",
+    "door": [
+     282.36,
+     -257.06,
+     -2.5194
+    ],
+    "wall": "wp_rose",
+    "lay_ver": "v2-2b536976",
+    "street": "Potter St"
+   },
+   {
+    "id": "K-029-B",
+    "block": "K-029",
+    "type": "hostage",
+    "tier": 2,
+    "live": true,
+    "district": "Kensington & Allegheny",
+    "building": "Two-storey corner house",
+    "entry": "front door (breach + bang, or kick)",
+    "crew": 6,
+    "loadout": "Glocks + a couple of MP5s",
+    "objective": "Free the hostage in the bbed within 180 s of the breach - don't hit the hostage",
+    "timer": 180,
+    "arch": "corner",
+    "hostage_model": "cit_corner",
+    "door": [
+     328.89,
+     -290.44,
+     -2.5194
+    ],
+    "wall": "wp_green",
+    "lay_ver": "v2-c9b54bde",
+    "street": "Potter St"
+   }
+  ],
+  "K-030": [
+   {
+    "id": "K-030-A",
+    "block": "K-030",
+    "type": "hostage",
+    "tier": 3,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "Two-storey corner house",
+    "entry": "front door (breach + bang, or kick)",
+    "crew": 7,
+    "loadout": "mixed MP5s and Glocks",
+    "objective": "Free the hostage in the fbed within 165 s of the breach - don't hit the hostage",
+    "timer": 165,
+    "arch": "corner",
+    "hostage_model": "cit_commuter",
+    "door": [
+     426.9,
+     -35.02,
+     -1.099
+    ],
+    "wall": "wp_green",
+    "lay_ver": "v2-f451be8d",
+    "street": "Madison St"
+   },
+   {
+    "id": "K-030-B",
+    "block": "K-030",
+    "type": "pursuit",
+    "tier": 3,
+    "live": false,
+    "district": "Harrowgate",
+    "building": "rooftop run",
+    "crew": 7,
+    "loadout": "mixed MP5s and Glocks",
+    "objective": "Catch the lieutenant before he reaches his ride",
+    "entry": "he runs, you follow",
+    "note": "no clear escape route - design only"
+   },
+   {
+    "id": "K-030-C",
+    "block": "K-030",
+    "type": "chop_shop",
+    "tier": 3,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "Chop shop (auto-body garage)",
+    "crew": 7,
+    "loadout": "rifles - mixed MP5s and Glocks",
+    "objective": "Clear the bay, drop the shop boss (bay), grab the VIN book (office)",
+    "entry": "office door (front) or the back door",
+    "note": "phase 2",
+    "arch": "auto-body garage",
+    "door": [
+     454.92,
+     -86.64,
+     2.1667
+    ],
+    "wall": "wp_cream",
+    "lay_ver": "v2-67e47a4a",
+    "street": "Willard St"
+   }
+  ],
+  "K-031": [
+   {
+    "id": "K-031-A",
+    "block": "K-031",
+    "type": "bodega",
+    "tier": 2,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "Narrow bodega + flat upstairs",
+    "entry": "glass front door (breach + bang, or kick)",
+    "crew": 5,
+    "loadout": "Glocks + a couple of MP5s",
+    "objective": "Drop the store boss (stock) and take the register cash (stock)",
+    "arch": "narrow",
+    "door": [
+     369.61,
+     -146.65,
+     -0.9664
+    ],
+    "wall": "wp_rose",
+    "lay_ver": "v2-5924d7d6",
+    "street": "Madison St"
+   },
+   {
+    "id": "K-031-B",
+    "block": "K-031",
+    "type": "trap_house",
+    "tier": 2,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "Rigged trap house + cellar",
+    "crew": 5,
+    "loadout": "Glocks + a couple of MP5s",
+    "objective": "Cut the tripwires, check the doors, clear the house, take the stash (base)",
+    "entry": "front door or the back door",
+    "note": "phase 2",
+    "arch": "trap",
+    "traps": {
+     "wires": 2,
+     "doors": 1,
+     "dogs": 1
+    },
+    "door": [
+     399.07,
+     -186.22,
+     2.1738
+    ],
+    "wall": "wp_rose",
+    "lay_ver": "v2-5a676a87",
+    "street": "Willard St"
+   },
+   {
+    "id": "K-031-C",
+    "block": "K-031",
+    "type": "courier",
+    "tier": 2,
+    "live": true,
+    "district": "Harrowgate",
+    "car": [
+     445.25,
+     -129.73,
+     2.1738
+    ],
+    "out": [
+     0.824,
+     -0.567
+    ],
+    "vehicle": "veh_sedan",
+    "building": "curbside hand-off",
+    "entry": "street approach - start shooting or get spotted",
+    "crew": 4,
+    "crew_arch": [
+     "heavy",
+     "pistol",
+     "rusher",
+     "pistol"
+    ],
+    "loadout": "Glocks + a couple of MP5s",
+    "objective": "Drop the bag man + crew, grab the package from the trunk",
+    "street": "Willard St"
+   }
+  ],
+  "K-032": [
+   {
+    "id": "K-032-A",
+    "block": "K-032",
+    "type": "bodega",
+    "tier": 3,
+    "live": true,
+    "district": "G St / Tioga",
+    "building": "Corner deli, count room upstairs",
+    "entry": "glass front door (breach + bang, or kick)",
+    "crew": 6,
+    "loadout": "mixed MP5s and Glocks",
+    "objective": "Drop the store boss (count1) and take the register cash (stock)",
+    "arch": "corner",
+    "door": [
+     95.46,
+     -506.05,
+     2.9746
+    ],
+    "wall": "wp_green",
+    "lay_ver": "v2-322d307f",
+    "street": "Ontario St"
+   },
+   {
+    "id": "K-032-B",
+    "block": "K-032",
+    "type": "stash_apt",
+    "tier": 3,
+    "live": true,
+    "district": "G St / Tioga",
+    "building": "Walk-up over a boarded store",
+    "crew": 6,
+    "loadout": "mixed MP5s and Glocks",
+    "objective": "Get to the stash (living) before they flush it - 72 s from the breach",
+    "entry": "buzzer door (front), back door or the fire escape",
+    "note": "phase 2",
+    "timer": 72,
+    "arch": "walkup",
+    "door": [
+     200.68,
+     -488.32,
+     2.9746
+    ],
+    "wall": "wp_green",
+    "lay_ver": "v2-42495f33",
+    "street": "Ontario St"
+   },
+   {
+    "id": "K-032-C",
+    "block": "K-032",
+    "type": "hostage",
+    "tier": 3,
+    "live": true,
+    "district": "G St / Tioga",
+    "building": "Two-storey corner house",
+    "entry": "front door (breach + bang, or kick)",
+    "crew": 7,
+    "loadout": "mixed MP5s and Glocks",
+    "objective": "Free the hostage in the bbed within 165 s of the breach - don't hit the hostage",
+    "timer": 165,
+    "arch": "corner",
+    "hostage_model": "cit_commuter",
+    "door": [
+     191.19,
+     -444.11,
+     -0.1655
+    ],
+    "wall": "wp_rose",
+    "lay_ver": "v2-2205e757",
+    "street": "Thayer St"
+   }
+  ],
+  "K-033": [
+   {
+    "id": "K-033-A",
+    "block": "K-033",
+    "type": "rowhouse",
+    "tier": 4,
+    "live": true,
+    "district": "Harrowgate",
+    "door": [
+     623.59,
+     90.73,
+     -2.5451
+    ],
+    "building": "Corner store tower",
+    "entry": "front door (breach charge + bang, or kick)",
+    "crew": 15,
+    "loadout": "MP5s + a FAL or two",
+    "objective": "Clear the house, drop the HVT, secure the stash",
+    "street": "Joyce St",
+    "note": "existing unique house (t92u layout)"
+   },
+   {
+    "id": "K-033-B",
+    "block": "K-033",
+    "type": "courier",
+    "tier": 4,
+    "live": true,
+    "district": "Harrowgate",
+    "car": [
+     635.86,
+     76.36,
+     0.5965
+    ],
+    "out": [
+     -0.562,
+     -0.827
+    ],
+    "vehicle": "veh_suv",
+    "building": "double-parked drop",
+    "entry": "street approach - start shooting or get spotted",
+    "crew": 6,
+    "crew_arch": [
+     "heavy",
+     "rifleman",
+     "rusher",
+     "pistol",
+     "rusher",
+     "rusher"
+    ],
+    "loadout": "MP5s + a FAL or two",
+    "objective": "Drop the bag man + crew, grab the package from the trunk",
+    "street": "Joyce St"
+   },
+   {
+    "id": "K-033-C",
+    "block": "K-033",
+    "type": "stash_apt",
+    "tier": 4,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "Walk-up over a boarded store",
+    "crew": 7,
+    "loadout": "MP5s + a FAL or two",
+    "objective": "Get to the stash (living) before they flush it - 66 s from the breach",
+    "entry": "buzzer door (front), back door or the fire escape",
+    "note": "phase 2",
+    "timer": 66,
+    "arch": "walkup",
+    "door": [
+     654.42,
+     113.3,
+     0.6109
+    ],
+    "wall": "wp_rose",
+    "lay_ver": "v2-8520826e",
+    "street": "Frankford Ave"
+   },
+   {
+    "id": "K-033-D",
+    "block": "K-033",
+    "type": "chop_shop",
+    "tier": 4,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "Chop shop (warehouse bay)",
+    "crew": 8,
+    "loadout": "rifles - MP5s + a FAL or two",
+    "objective": "Clear the bay, drop the shop boss (office), grab the VIN book (office)",
+    "entry": "office door (front) or the back door",
+    "note": "phase 2",
+    "arch": "warehouse bay",
+    "door": [
+     623.71,
+     134.81,
+     0.6109
+    ],
+    "wall": "wp_green",
+    "lay_ver": "v2-0e266aaf",
+    "street": "Frankford Ave"
+   }
+  ],
+  "K-034": [
+   {
+    "id": "K-034-A",
+    "block": "K-034",
+    "type": "courier",
+    "tier": 4,
+    "live": true,
+    "district": "Harrowgate",
+    "car": [
+     545.95,
+     64.41,
+     2.173
+    ],
+    "out": [
+     -0.824,
+     0.566
+    ],
+    "vehicle": "veh_sedan",
+    "building": "curbside hand-off",
+    "entry": "street approach - start shooting or get spotted",
+    "crew": 6,
+    "crew_arch": [
+     "heavy",
+     "rifleman",
+     "rifleman",
+     "pistol",
+     "pistol",
+     "rifleman"
+    ],
+    "loadout": "MP5s + a FAL or two",
+    "objective": "Drop the bag man + crew, grab the package from the trunk",
+    "street": "Willard St"
+   },
+   {
+    "id": "K-034-B",
+    "block": "K-034",
+    "type": "trap_house",
+    "tier": 4,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "Rigged trap house + cellar",
+    "crew": 7,
+    "loadout": "MP5s + a FAL or two",
+    "objective": "Cut the tripwires, check the doors, clear the house, take the stash (bbed)",
+    "entry": "front door or the back door",
+    "note": "phase 2",
+    "arch": "trap",
+    "traps": {
+     "wires": 3,
+     "doors": 2,
+     "dogs": 2
+    },
+    "door": [
+     611.64,
+     81.87,
+     0.5935
+    ],
+    "wall": "wp_green",
+    "lay_ver": "v2-ba10641a",
+    "street": "Joyce St"
+   },
+   {
+    "id": "K-034-C",
+    "block": "K-034",
+    "type": "bodega",
+    "tier": 4,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "Corner deli, count room upstairs",
+    "entry": "glass front door (breach + bang, or kick)",
+    "crew": 8,
+    "loadout": "MP5s + a FAL or two",
+    "objective": "Drop the store boss (count1) and take the register cash (stock)",
+    "arch": "corner",
+    "door": [
+     593.14,
+     -9.27,
+     2.168
+    ],
+    "wall": "wp_cream",
+    "lay_ver": "v2-cb738007",
+    "street": "Westmoreland St"
+   },
+   {
+    "id": "K-034-D",
+    "block": "K-034",
+    "type": "stash_apt",
+    "tier": 4,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "Walk-up over a boarded store",
+    "crew": 7,
+    "loadout": "MP5s + a FAL or two",
+    "objective": "Get to the stash (fbed) before they flush it - 66 s from the breach",
+    "entry": "buzzer door (front), back door or the fire escape",
+    "note": "phase 2",
+    "timer": 66,
+    "arch": "walkup",
+    "door": [
+     564.19,
+     82.12,
+     -0.9686
+    ],
+    "wall": "wp_rose",
+    "lay_ver": "v2-9f9b3c89",
+    "street": "Willard St"
+   }
+  ],
+  "K-035": [
+   {
+    "id": "K-035-A",
+    "block": "K-035",
+    "type": "courier",
+    "tier": 4,
+    "live": true,
+    "district": "G St / Tioga",
+    "car": [
+     231.54,
+     -548.58,
+     2.9758
+    ],
+    "out": [
+     0.165,
+     -0.986
+    ],
+    "vehicle": "veh_sedan",
+    "building": "idling at the corner",
+    "entry": "street approach - start shooting or get spotted",
+    "crew": 6,
+    "crew_arch": [
+     "heavy",
+     "rusher",
+     "rifleman",
+     "rifleman",
+     "rifleman",
+     "rifleman"
+    ],
+    "loadout": "MP5s + a FAL or two",
+    "objective": "Drop the bag man + crew, grab the package from the trunk",
+    "street": "Russell St"
+   },
+   {
+    "id": "K-035-B",
+    "block": "K-035",
+    "type": "pursuit",
+    "tier": 4,
+    "live": true,
+    "district": "G St / Tioga",
+    "building": "rooftop run",
+    "crew": 4,
+    "loadout": "MP5s + a FAL or two",
+    "objective": "Drop or tackle the lieutenant before he reaches his ride (225 m run)",
+    "entry": "he runs, you follow",
+    "note": "phase 2",
+    "door": [
+     212.79,
+     -546.65,
+     2.9758
+    ],
+    "start": [
+     213.29,
+     -549.61
+    ],
+    "route": [
+     [
+      214.0,
+      -550.0
+     ],
+     [
+      274.0,
+      -540.0
+     ],
+     [
+      280.0,
+      -522.0
+     ],
+     [
+      266.0,
+      -422.0
+     ],
+     [
+      268.0,
+      -418.0
+     ],
+     [
+      272.0,
+      -424.0
+     ],
+     [
+      278.0,
+      -434.0
+     ],
+     [
+      294.0,
+      -448.0
+     ]
+    ],
+    "route_len": 225.4,
+    "roof": {
+     "a": [
+      278.09,
+      -508.38
+     ],
+     "b": [
+      275.32,
+      -488.54
+     ],
+     "h": 3.2,
+     "w": 2.6,
+     "ramp": 7.0
+    },
+    "ride": [
+     294.0,
+     -448.0,
+     0.7188
+    ],
+    "crew_arch": [
+     "rifleman",
+     "rifleman",
+     "pistol",
+     "rusher"
+    ],
+    "street": "Russell St"
+   },
+   {
+    "id": "K-035-C",
+    "block": "K-035",
+    "type": "trap_house",
+    "tier": 4,
+    "live": true,
+    "district": "G St / Tioga",
+    "building": "Rigged shotgun row home",
+    "crew": 7,
+    "loadout": "MP5s + a FAL or two",
+    "objective": "Cut the tripwires, check the doors, clear the house, take the stash (midbed)",
+    "entry": "front door or the back door",
+    "note": "phase 2",
+    "arch": "shotgun",
+    "traps": {
+     "wires": 3,
+     "doors": 2,
+     "dogs": 2
+    },
+    "door": [
+     165.31,
+     -507.89,
+     -0.1707
+    ],
+    "wall": "wp_rose",
+    "lay_ver": "v2-f5e33054",
+    "street": "Ontario St"
+   }
+  ],
+  "K-036": [
+   {
+    "id": "K-036-A",
+    "block": "K-036",
+    "type": "courier",
+    "tier": 2,
+    "live": true,
+    "district": "G St / Tioga",
+    "car": [
+     268.79,
+     -447.81,
+     0.2135
+    ],
+    "out": [
+     -0.212,
+     -0.977
+    ],
+    "vehicle": "veh_suv",
+    "building": "idling at the corner",
+    "entry": "street approach - start shooting or get spotted",
+    "crew": 4,
+    "crew_arch": [
+     "heavy",
+     "rusher",
+     "pistol",
+     "rusher"
+    ],
+    "loadout": "Glocks + a couple of MP5s",
+    "objective": "Drop the bag man + crew, grab the package from the trunk",
+    "street": "H St"
+   },
+   {
+    "id": "K-036-B",
+    "block": "K-036",
+    "type": "trap_house",
+    "tier": 2,
+    "live": false,
+    "district": "G St / Tioga",
+    "building": "boarded row house",
+    "crew": 5,
+    "loadout": "Glocks + a couple of MP5s",
+    "objective": "Disarm the traps, clear the house",
+    "entry": "front door or a board-up window",
+    "note": "no free house front on this block - design only"
+   }
+  ],
+  "K-037": [
+   {
+    "id": "K-037-A",
+    "block": "K-037",
+    "type": "bodega",
+    "tier": 3,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "Corner deli, count room upstairs",
+    "entry": "glass front door (breach + bang, or kick)",
+    "crew": 6,
+    "loadout": "mixed MP5s and Glocks",
+    "objective": "Drop the store boss (count1) and take the register cash (count1)",
+    "arch": "corner",
+    "door": [
+     551.7,
+     -29.05,
+     -0.9828
+    ],
+    "wall": "wp_rose",
+    "lay_ver": "v2-ed6b946c",
+    "street": "Emerald St"
+   },
+   {
+    "id": "K-037-B",
+    "block": "K-037",
+    "type": "chop_shop",
+    "tier": 3,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "Chop shop (warehouse bay)",
+    "crew": 7,
+    "loadout": "rifles - mixed MP5s and Glocks",
+    "objective": "Clear the bay, drop the shop boss (office), grab the VIN book (office)",
+    "entry": "office door (front) or the back door",
+    "note": "phase 2",
+    "arch": "warehouse bay",
+    "door": [
+     534.58,
+     -95.46,
+     2.179
+    ],
+    "wall": "wp_cream",
+    "lay_ver": "v2-fd19e561",
+    "street": "Westmoreland St"
+   },
+   {
+    "id": "K-037-C",
+    "block": "K-037",
+    "type": "stash_apt",
+    "tier": 3,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "Walk-up over a boarded store",
+    "crew": 6,
+    "loadout": "mixed MP5s and Glocks",
+    "objective": "Get to the stash (living) before they flush it - 72 s from the breach",
+    "entry": "buzzer door (front), back door or the fire escape",
+    "note": "phase 2",
+    "timer": 72,
+    "arch": "walkup",
+    "door": [
+     537.05,
+     -31.9,
+     2.1587
+    ],
+    "wall": "wp_cream",
+    "lay_ver": "v2-d75cf912",
+    "street": "Emerald St"
+   }
+  ],
+  "K-038": [
+   {
+    "id": "K-038-A",
+    "block": "K-038",
+    "type": "hostage",
+    "tier": 2,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "Trap house with a cellar",
+    "entry": "front door (breach + bang, or kick)",
+    "crew": 6,
+    "loadout": "Glocks + a couple of MP5s",
+    "objective": "Free the hostage in the midbed within 180 s of the breach - don't hit the hostage",
+    "timer": 180,
+    "arch": "trap",
+    "hostage_model": "cit_commuter",
+    "door": [
+     495.92,
+     -151.52,
+     2.1705
+    ],
+    "wall": "wp_rose",
+    "lay_ver": "v2-d0916730",
+    "street": "Westmoreland St"
+   },
+   {
+    "id": "K-038-B",
+    "block": "K-038",
+    "type": "courier",
+    "tier": 2,
+    "live": true,
+    "district": "Harrowgate",
+    "car": [
+     441.26,
+     -240.33,
+     5.3121
+    ],
+    "out": [
+     0.826,
+     -0.564
+    ],
+    "vehicle": "veh_sedan",
+    "building": "curbside hand-off",
+    "entry": "street approach - start shooting or get spotted",
+    "crew": 4,
+    "crew_arch": [
+     "heavy",
+     "rusher",
+     "pistol",
+     "pistol"
+    ],
+    "loadout": "Glocks + a couple of MP5s",
+    "objective": "Drop the bag man + crew, grab the package from the trunk",
+    "street": "Westmoreland St"
+   },
+   {
+    "id": "K-038-C",
+    "block": "K-038",
+    "type": "trap_house",
+    "tier": 2,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "Rigged trap house + cellar",
+    "crew": 5,
+    "loadout": "Glocks + a couple of MP5s",
+    "objective": "Cut the tripwires, check the doors, clear the house, take the stash (base)",
+    "entry": "front door or the back door",
+    "note": "phase 2",
+    "arch": "trap",
+    "traps": {
+     "wires": 2,
+     "doors": 1,
+     "dogs": 1
+    },
+    "door": [
+     414.29,
+     -270.93,
+     2.1705
+    ],
+    "wall": "wp_green",
+    "lay_ver": "v2-3f137497",
+    "street": "Westmoreland St"
+   }
+  ],
+  "K-039": [
+   {
+    "id": "K-039-A",
+    "block": "K-039",
+    "type": "rowhouse",
+    "tier": 3,
+    "live": true,
+    "district": "G St / Tioga",
+    "door": [
+     303.16,
+     -365.87,
+     -1.7417
+    ],
+    "building": "Double-wide side hall",
+    "entry": "front door (breach charge + bang, or kick)",
+    "crew": 12,
+    "loadout": "mixed MP5s and Glocks",
+    "objective": "Clear the house, drop the HVT, secure the stash",
+    "street": "Rand St",
+    "note": "existing unique house (t92u layout)"
+   },
+   {
+    "id": "K-039-B",
+    "block": "K-039",
+    "type": "courier",
+    "tier": 3,
+    "live": true,
+    "district": "G St / Tioga",
+    "car": [
+     347.26,
+     -444.12,
+     1.3996
+    ],
+    "out": [
+     0.985,
+     0.17
+    ],
+    "vehicle": "veh_suv",
+    "building": "idling at the corner",
+    "entry": "street approach - start shooting or get spotted",
+    "crew": 5,
+    "crew_arch": [
+     "heavy",
+     "rifleman",
+     "rifleman",
+     "rusher",
+     "pistol"
+    ],
+    "loadout": "mixed MP5s and Glocks",
+    "objective": "Drop the bag man + crew, grab the package from the trunk",
+    "street": "Argyle St"
+   },
+   {
+    "id": "K-039-C",
+    "block": "K-039",
+    "type": "stash_apt",
+    "tier": 3,
+    "live": true,
+    "district": "G St / Tioga",
+    "building": "Walk-up over a boarded store",
+    "crew": 6,
+    "loadout": "mixed MP5s and Glocks",
+    "objective": "Get to the stash (fbed) before they flush it - 72 s from the breach",
+    "entry": "buzzer door (front), back door or the fire escape",
+    "note": "phase 2",
+    "timer": 72,
+    "arch": "walkup",
+    "door": [
+     330.46,
+     -376.35,
+     1.3996
+    ],
+    "wall": "wp_green",
+    "lay_ver": "v2-f4a1685f",
+    "street": "Argyle St"
+   }
+  ],
+  "K-040": [
+   {
+    "id": "K-040-A",
+    "block": "K-040",
+    "type": "hostage",
+    "tier": 4,
+    "live": true,
+    "district": "G St / Tioga",
+    "building": "Shotgun-hall row home",
+    "entry": "front door (breach + bang, or kick)",
+    "crew": 8,
+    "loadout": "MP5s + a FAL or two",
+    "objective": "Free the hostage in the kitchen within 150 s of the breach - don't hit the hostage",
+    "timer": 150,
+    "arch": "shotgun",
+    "hostage_model": "cit_commuter",
+    "door": [
+     203.15,
+     -597.97,
+     2.9773
+    ],
+    "wall": "wp_cream",
+    "lay_ver": "v2-f9114174",
+    "street": "Schiller St"
+   },
+   {
+    "id": "K-040-B",
+    "block": "K-040",
+    "type": "trap_house",
+    "tier": 4,
+    "live": true,
+    "district": "G St / Tioga",
+    "building": "Rigged shotgun row home",
+    "crew": 7,
+    "loadout": "MP5s + a FAL or two",
+    "objective": "Cut the tripwires, check the doors, clear the house, take the stash (bbed)",
+    "entry": "front door or the back door",
+    "note": "phase 2",
+    "arch": "shotgun",
+    "traps": {
+     "wires": 3,
+     "doors": 2,
+     "dogs": 2
+    },
+    "door": [
+     106.14,
+     -578.73,
+     -0.1722
+    ],
+    "wall": "wp_rose",
+    "lay_ver": "v2-48351be9",
+    "street": "Russell St"
+   },
+   {
+    "id": "K-040-C",
+    "block": "K-040",
+    "type": "chop_shop",
+    "tier": 4,
+    "live": true,
+    "district": "G St / Tioga",
+    "building": "Chop shop (warehouse bay)",
+    "crew": 8,
+    "loadout": "rifles - MP5s + a FAL or two",
+    "objective": "Clear the bay, drop the shop boss (office), grab the VIN book (office)",
+    "entry": "office door (front) or the back door",
+    "note": "phase 2",
+    "arch": "warehouse bay",
+    "door": [
+     165.46,
+     -604.22,
+     2.9773
+    ],
+    "wall": "wp_green",
+    "lay_ver": "v2-d4380f67",
+    "street": "Schiller St"
+   }
+  ],
+  "K-041": [
+   {
+    "id": "K-041-A",
+    "block": "K-041",
+    "type": "courier",
+    "tier": 3,
+    "live": true,
+    "district": "G St / Tioga",
+    "car": [
+     346.71,
+     -424.51,
+     0.2682
+    ],
+    "out": [
+     -0.265,
+     -0.964
+    ],
+    "vehicle": "veh_sedan",
+    "building": "idling at the corner",
+    "entry": "street approach - start shooting or get spotted",
+    "crew": 5,
+    "crew_arch": [
+     "heavy",
+     "pistol",
+     "rusher",
+     "rifleman",
+     "rusher"
+    ],
+    "loadout": "mixed MP5s and Glocks",
+    "objective": "Drop the bag man + crew, grab the package from the trunk",
+    "street": "Argyle St"
+   },
+   {
+    "id": "K-041-B",
+    "block": "K-041",
+    "type": "pursuit",
+    "tier": 3,
+    "live": false,
+    "district": "G St / Tioga",
+    "building": "alley run",
+    "crew": 7,
+    "loadout": "mixed MP5s and Glocks",
+    "objective": "Catch the lieutenant before he reaches his ride",
+    "entry": "he runs, you follow",
+    "note": "no free corner on this block - design only"
+   },
+   {
+    "id": "K-041-C",
+    "block": "K-041",
+    "type": "trap_house",
+    "tier": 3,
+    "live": false,
+    "district": "G St / Tioga",
+    "building": "boarded row house",
+    "crew": 7,
+    "loadout": "mixed MP5s and Glocks",
+    "objective": "Disarm the traps, clear the house",
+    "entry": "front door or a board-up window",
+    "note": "no free house front on this block - design only"
+   }
+  ],
+  "K-042": [
+   {
+    "id": "K-042-A",
+    "block": "K-042",
+    "type": "hostage",
+    "tier": 4,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "Two-storey corner house",
+    "entry": "front door (breach + bang, or kick)",
+    "crew": 8,
+    "loadout": "MP5s + a FAL or two",
+    "objective": "Free the hostage in the bbed within 150 s of the breach - don't hit the hostage",
+    "timer": 150,
+    "arch": "corner",
+    "hostage_model": "afl_flannel",
+    "door": [
+     602.4,
+     -21.25,
+     -0.964
+    ],
+    "wall": "wp_rose",
+    "lay_ver": "v2-942b02d4",
+    "street": "Westmoreland St"
+   },
+   {
+    "id": "K-042-B",
+    "block": "K-042",
+    "type": "pursuit",
+    "tier": 4,
+    "live": false,
+    "district": "Harrowgate",
+    "building": "alley run",
+    "crew": 8,
+    "loadout": "MP5s + a FAL or two",
+    "objective": "Catch the lieutenant before he reaches his ride",
+    "entry": "he runs, you follow",
+    "note": "no free corner on this block - design only"
+   },
+   {
+    "id": "K-042-C",
+    "block": "K-042",
+    "type": "bodega",
+    "tier": 4,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "Narrow bodega + flat upstairs",
+    "entry": "glass front door (breach + bang, or kick)",
+    "crew": 8,
+    "loadout": "MP5s + a FAL or two",
+    "objective": "Drop the store boss (stock) and take the register cash (stock)",
+    "arch": "narrow",
+    "door": [
+     628.65,
+     -43.97,
+     2.1582
+    ],
+    "wall": "wp_green",
+    "lay_ver": "v2-8368280c",
+    "street": "Cornwall St"
+   },
+   {
+    "id": "K-042-D",
+    "block": "K-042",
+    "type": "trap_house",
+    "tier": 4,
+    "live": false,
+    "district": "Harrowgate",
+    "building": "boarded row house",
+    "crew": 8,
+    "loadout": "MP5s + a FAL or two",
+    "objective": "Disarm the traps, clear the house",
+    "entry": "front door or a board-up window",
+    "note": "no free house front on this block - design only"
+   }
+  ],
+  "K-043": [
+   {
+    "id": "K-043-A",
+    "block": "K-043",
+    "type": "rowhouse",
+    "tier": 3,
+    "live": true,
+    "district": "Harrowgate",
+    "door": [
+     541.4,
+     -109.54,
+     -0.9675
+    ],
+    "building": "Barricaded trap house",
+    "entry": "front door (breach charge + bang, or kick)",
+    "crew": 12,
+    "loadout": "mixed MP5s and Glocks",
+    "objective": "Clear the house, drop the HVT, secure the stash",
+    "street": "Westmoreland St",
+    "note": "existing unique house (t92u layout)"
+   },
+   {
+    "id": "K-043-B",
+    "block": "K-043",
+    "type": "hostage",
+    "tier": 3,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "Trap house with a cellar",
+    "entry": "front door (breach + bang, or kick)",
+    "crew": 7,
+    "loadout": "mixed MP5s and Glocks",
+    "objective": "Free the hostage in the cell within 165 s of the breach - don't hit the hostage",
+    "timer": 165,
+    "arch": "trap",
+    "hostage_model": "afl_puffer",
+    "door": [
+     623.92,
+     -69.16,
+     2.1651
+    ],
+    "wall": "wp_cream",
+    "lay_ver": "v2-da3fe202",
+    "street": "Cornwall St"
+   },
+   {
+    "id": "K-043-C",
+    "block": "K-043",
+    "type": "stash_apt",
+    "tier": 3,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "Walk-up over a boarded store",
+    "crew": 6,
+    "loadout": "mixed MP5s and Glocks",
+    "objective": "Get to the stash (living) before they flush it - 72 s from the breach",
+    "entry": "buzzer door (front), back door or the fire escape",
+    "note": "phase 2",
+    "timer": 72,
+    "arch": "walkup",
+    "door": [
+     584.32,
+     -47.25,
+     -0.9675
+    ],
+    "wall": "wp_cream",
+    "lay_ver": "v2-7bc98380",
+    "street": "Westmoreland St"
+   }
+  ],
+  "K-044": [
+   {
+    "id": "K-044-A",
+    "block": "K-044",
+    "type": "courier",
+    "tier": 3,
+    "live": true,
+    "district": "Harrowgate",
+    "car": [
+     481.18,
+     -188.25,
+     -0.9708
+    ],
+    "out": [
+     -0.825,
+     0.565
+    ],
+    "vehicle": "veh_suv",
+    "building": "idling at the corner",
+    "entry": "street approach - start shooting or get spotted",
+    "crew": 5,
+    "crew_arch": [
+     "heavy",
+     "rifleman",
+     "rusher",
+     "pistol",
+     "pistol"
+    ],
+    "loadout": "mixed MP5s and Glocks",
+    "objective": "Drop the bag man + crew, grab the package from the trunk",
+    "street": "Westmoreland St"
+   },
+   {
+    "id": "K-044-B",
+    "block": "K-044",
+    "type": "pursuit",
+    "tier": 3,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "rooftop run",
+    "crew": 3,
+    "loadout": "mixed MP5s and Glocks",
+    "objective": "Drop or tackle the lieutenant before he reaches his ride (181 m run)",
+    "entry": "he runs, you follow",
+    "note": "phase 2",
+    "door": [
+     471.22,
+     -211.66,
+     -0.9708
+    ],
+    "start": [
+     468.74,
+     -209.97
+    ],
+    "route": [
+     [
+      468.0,
+      -210.0
+     ],
+     [
+      414.0,
+      -280.0
+     ],
+     [
+      406.0,
+      -284.0
+     ],
+     [
+      338.0,
+      -234.0
+     ]
+    ],
+    "route_len": 181.8,
+    "roof": {
+     "a": [
+      368.41,
+      -256.36
+     ],
+     "b": [
+      352.67,
+      -244.78
+     ],
+     "h": 3.2,
+     "w": 2.6,
+     "ramp": 7.0
+    },
+    "ride": [
+     338.0,
+     -234.0,
+     -2.5076
+    ],
+    "crew_arch": [
+     "pistol",
+     "pistol",
+     "pistol"
+    ],
+    "street": "Westmoreland St"
+   },
+   {
+    "id": "K-044-C",
+    "block": "K-044",
+    "type": "stash_apt",
+    "tier": 3,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "Walk-up over a boarded store",
+    "crew": 6,
+    "loadout": "mixed MP5s and Glocks",
+    "objective": "Get to the stash (fbed) before they flush it - 72 s from the breach",
+    "entry": "buzzer door (front), back door or the fire escape",
+    "note": "phase 2",
+    "timer": 72,
+    "arch": "walkup",
+    "door": [
+     547.36,
+     -181.97,
+     2.1689
+    ],
+    "wall": "wp_rose",
+    "lay_ver": "v2-447f9ccc",
+    "street": "Cornwall St"
+   }
+  ],
+  "K-045": [
+   {
+    "id": "K-045-A",
+    "block": "K-045",
+    "type": "rowhouse",
+    "tier": 4,
+    "live": true,
+    "district": "G St / Tioga",
+    "door": [
+     133.35,
+     -623.15,
+     -0.1679
+    ],
+    "building": "Twin houses joined",
+    "entry": "front door (breach charge + bang, or kick)",
+    "crew": 15,
+    "loadout": "MP5s + a FAL or two",
+    "objective": "Clear the house, drop the HVT, secure the stash",
+    "street": "Schiller St",
+    "note": "existing unique house (t92u layout)"
+   },
+   {
+    "id": "K-045-B",
+    "block": "K-045",
+    "type": "bodega",
+    "tier": 4,
+    "live": true,
+    "district": "G St / Tioga",
+    "building": "Narrow bodega + flat upstairs",
+    "entry": "glass front door (breach + bang, or kick)",
+    "crew": 8,
+    "loadout": "MP5s + a FAL or two",
+    "objective": "Drop the store boss (apt) and take the register cash (apt)",
+    "arch": "narrow",
+    "door": [
+     271.19,
+     -599.79,
+     -0.1679
+    ],
+    "wall": "wp_cream",
+    "lay_ver": "v2-3100c243",
+    "street": "Schiller St"
+   },
+   {
+    "id": "K-045-C",
+    "block": "K-045",
+    "type": "stash_apt",
+    "tier": 4,
+    "live": true,
+    "district": "G St / Tioga",
+    "building": "Walk-up over a boarded store",
+    "crew": 7,
+    "loadout": "MP5s + a FAL or two",
+    "objective": "Get to the stash (living) before they flush it - 66 s from the breach",
+    "entry": "buzzer door (front), back door or the fire escape",
+    "note": "phase 2",
+    "timer": 66,
+    "arch": "walkup",
+    "door": [
+     236.73,
+     -605.63,
+     -0.1679
+    ],
+    "wall": "wp_green",
+    "lay_ver": "v2-34f23130",
+    "street": "Schiller St"
+   }
+  ],
+  "K-046": [
+   {
+    "id": "K-046-A",
+    "block": "K-046",
+    "type": "hostage",
+    "tier": 3,
+    "live": true,
+    "district": "G St / Tioga",
+    "building": "Two-storey corner house",
+    "entry": "front door (breach + bang, or kick)",
+    "crew": 7,
+    "loadout": "mixed MP5s and Glocks",
+    "objective": "Free the hostage in the bbed within 165 s of the breach - don't hit the hostage",
+    "timer": 165,
+    "arch": "corner",
+    "hostage_model": "afl_flannel",
+    "door": [
+     407.16,
+     -302.85,
+     1.601
+    ],
+    "wall": "wp_cream",
+    "lay_ver": "v2-fc0e4395",
+    "street": "I St"
+   },
+   {
+    "id": "K-046-B",
+    "block": "K-046",
+    "type": "stash_apt",
+    "tier": 3,
+    "live": true,
+    "district": "G St / Tioga",
+    "building": "Walk-up over a boarded store",
+    "crew": 6,
+    "loadout": "mixed MP5s and Glocks",
+    "objective": "Get to the stash (kitchen) before they flush it - 72 s from the breach",
+    "entry": "buzzer door (front), back door or the fire escape",
+    "note": "phase 2",
+    "timer": 72,
+    "arch": "walkup",
+    "door": [
+     418.08,
+     -372.83,
+     1.4253
+    ],
+    "wall": "wp_cream",
+    "lay_ver": "v2-54fd80a9",
+    "street": "I St"
+   },
+   {
+    "id": "K-046-C",
+    "block": "K-046",
+    "type": "trap_house",
+    "tier": 3,
+    "live": true,
+    "district": "G St / Tioga",
+    "building": "Rigged shotgun row home",
+    "crew": 6,
+    "loadout": "mixed MP5s and Glocks",
+    "objective": "Cut the tripwires, check the doors, clear the house, take the stash (bbed)",
+    "entry": "front door or the back door",
+    "note": "phase 2",
+    "arch": "shotgun",
+    "traps": {
+     "wires": 3,
+     "doors": 1,
+     "dogs": 2
+    },
+    "door": [
+     371.73,
+     -311.09,
+     -1.7421
+    ],
+    "wall": "wp_green",
+    "lay_ver": "v2-f3ce5d20",
+    "street": "Malta St"
+   }
+  ],
+  "K-047": [
+   {
+    "id": "K-047-A",
+    "block": "K-047",
+    "type": "bodega",
+    "tier": 4,
+    "live": true,
+    "district": "G St / Tioga",
+    "building": "Narrow bodega + flat upstairs",
+    "entry": "glass front door (breach + bang, or kick)",
+    "crew": 8,
+    "loadout": "MP5s + a FAL or two",
+    "objective": "Drop the store boss (apt) and take the register cash (apt)",
+    "arch": "narrow",
+    "door": [
+     432.33,
+     -509.51,
+     2.9781
+    ],
+    "wall": "wp_rose",
+    "lay_ver": "v2-497494cd",
+    "street": "Russell St"
+   },
+   {
+    "id": "K-047-B",
+    "block": "K-047",
+    "type": "pursuit",
+    "tier": 4,
+    "live": true,
+    "district": "G St / Tioga",
+    "building": "alley run",
+    "crew": 4,
+    "loadout": "MP5s + a FAL or two",
+    "objective": "Drop or tackle the lieutenant before he reaches his ride (128 m run)",
+    "entry": "he runs, you follow",
+    "note": "phase 2",
+    "door": [
+     389.91,
+     -516.5,
+     2.9781
+    ],
+    "start": [
+     390.4,
+     -519.46
+    ],
+    "route": [
+     [
+      390.0,
+      -520.0
+     ],
+     [
+      430.0,
+      -518.0
+     ],
+     [
+      448.0,
+      -524.0
+     ],
+     [
+      458.0,
+      -534.0
+     ],
+     [
+      508.0,
+      -526.0
+     ],
+     [
+      512.0,
+      -524.0
+     ]
+    ],
+    "route_len": 128.3,
+    "roof": null,
+    "ride": [
+     512.0,
+     -524.0,
+     -0.4636
+    ],
+    "crew_arch": [
+     "rusher",
+     "rifleman",
+     "rifleman",
+     "rusher"
+    ],
+    "street": "Russell St"
+   },
+   {
+    "id": "K-047-C",
+    "block": "K-047",
+    "type": "stash_apt",
+    "tier": 4,
+    "live": true,
+    "district": "G St / Tioga",
+    "building": "Walk-up over a boarded store",
+    "crew": 7,
+    "loadout": "MP5s + a FAL or two",
+    "objective": "Get to the stash (kitchen) before they flush it - 66 s from the breach",
+    "entry": "buzzer door (front), back door or the fire escape",
+    "note": "phase 2",
+    "timer": 66,
+    "arch": "walkup",
+    "door": [
+     290.95,
+     -532.83,
+     2.9781
+    ],
+    "wall": "wp_cream",
+    "lay_ver": "v2-2f548a05",
+    "street": "Russell St"
+   }
+  ],
+  "K-048": [
+   {
+    "id": "K-048-A",
+    "block": "K-048",
+    "type": "courier",
+    "tier": 4,
+    "live": true,
+    "district": "Harrowgate",
+    "car": [
+     676.25,
+     -106.18,
+     2.1656
+    ],
+    "out": [
+     0.828,
+     -0.56
+    ],
+    "vehicle": "veh_van",
+    "building": "curbside hand-off",
+    "entry": "street approach - start shooting or get spotted",
+    "crew": 6,
+    "crew_arch": [
+     "heavy",
+     "pistol",
+     "rusher",
+     "rifleman",
+     "rusher",
+     "rifleman"
+    ],
+    "loadout": "MP5s + a FAL or two",
+    "objective": "Drop the bag man + crew, grab the package from the trunk",
+    "street": "Wensley St"
+   },
+   {
+    "id": "K-048-B",
+    "block": "K-048",
+    "type": "trap_house",
+    "tier": 4,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "Rigged corner house",
+    "crew": 7,
+    "loadout": "MP5s + a FAL or two",
+    "objective": "Cut the tripwires, check the doors, clear the house, take the stash (bbed)",
+    "entry": "front door or the back door",
+    "note": "phase 2",
+    "arch": "corner",
+    "traps": {
+     "wires": 3,
+     "doors": 2,
+     "dogs": 2
+    },
+    "door": [
+     611.19,
+     -193.42,
+     2.1656
+    ],
+    "wall": "wp_green",
+    "lay_ver": "v2-917d998c",
+    "street": "Wensley St"
+   },
+   {
+    "id": "K-048-C",
+    "block": "K-048",
+    "type": "stash_apt",
+    "tier": 4,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "Walk-up over a boarded store",
+    "crew": 7,
+    "loadout": "MP5s + a FAL or two",
+    "objective": "Get to the stash (living) before they flush it - 66 s from the breach",
+    "entry": "buzzer door (front), back door or the fire escape",
+    "note": "phase 2",
+    "timer": 66,
+    "arch": "walkup",
+    "door": [
+     605.35,
+     -121.59,
+     -0.972
+    ],
+    "wall": "wp_rose",
+    "lay_ver": "v2-ca748e76",
+    "street": "Cornwall St"
+   },
+   {
+    "id": "K-048-D",
+    "block": "K-048",
+    "type": "hostage",
+    "tier": 4,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "Shotgun-hall row home",
+    "entry": "front door (breach + bang, or kick)",
+    "crew": 8,
+    "loadout": "MP5s + a FAL or two",
+    "objective": "Free the hostage in the midbed within 150 s of the breach - don't hit the hostage",
+    "timer": 150,
+    "arch": "shotgun",
+    "hostage_model": "cit_commuter",
+    "door": [
+     577.67,
+     -162.15,
+     -0.972
+    ],
+    "wall": "wp_green",
+    "lay_ver": "v2-c3bb6e6f",
+    "street": "Cornwall St"
+   }
+  ],
+  "K-049": [
+   {
+    "id": "K-049-A",
+    "block": "K-049",
+    "type": "hostage",
+    "tier": 3,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "Two-storey corner house",
+    "entry": "front door (breach + bang, or kick)",
+    "crew": 7,
+    "loadout": "mixed MP5s and Glocks",
+    "objective": "Free the hostage in the bbed within 165 s of the breach - don't hit the hostage",
+    "timer": 165,
+    "arch": "corner",
+    "hostage_model": "afl_puffer",
+    "door": [
+     517.2,
+     -332.2,
+     2.1658
+    ],
+    "wall": "wp_cream",
+    "lay_ver": "v2-6749047c",
+    "street": "Wensley St"
+   },
+   {
+    "id": "K-049-B",
+    "block": "K-049",
+    "type": "bodega",
+    "tier": 3,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "Deli with a cellar count room",
+    "entry": "glass front door (breach + bang, or kick)",
+    "crew": 6,
+    "loadout": "mixed MP5s and Glocks",
+    "objective": "Drop the store boss (vault) and take the register cash (vault)",
+    "arch": "basement",
+    "door": [
+     578.4,
+     -241.78,
+     2.1658
+    ],
+    "wall": "wp_cream",
+    "lay_ver": "v2-0a3c13c0",
+    "street": "Wensley St"
+   },
+   {
+    "id": "K-049-C",
+    "block": "K-049",
+    "type": "pursuit",
+    "tier": 3,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "rooftop run",
+    "crew": 3,
+    "loadout": "mixed MP5s and Glocks",
+    "objective": "Drop or tackle the lieutenant before he reaches his ride (158 m run)",
+    "entry": "he runs, you follow",
+    "note": "phase 2",
+    "door": [
+     492.39,
+     -286.92,
+     -0.9754
+    ],
+    "start": [
+     489.91,
+     -285.24
+    ],
+    "route": [
+     [
+      490.0,
+      -286.0
+     ],
+     [
+      478.0,
+      -296.0
+     ],
+     [
+      466.0,
+      -312.0
+     ],
+     [
+      452.0,
+      -316.0
+     ],
+     [
+      398.0,
+      -290.0
+     ],
+     [
+      374.0,
+      -298.0
+     ],
+     [
+      370.0,
+      -306.0
+     ],
+     [
+      368.0,
+      -320.0
+     ]
+    ],
+    "route_len": 158.5,
+    "roof": {
+     "a": [
+      446.1,
+      -313.16
+     ],
+     "b": [
+      426.82,
+      -303.88
+     ],
+     "h": 3.2,
+     "w": 2.6,
+     "ramp": 7.0
+    },
+    "ride": [
+     368.0,
+     -320.0,
+     1.7127
+    ],
+    "crew_arch": [
+     "rifleman",
+     "rusher",
+     "rusher"
+    ],
+    "street": "Cornwall St"
+   }
+  ],
+  "K-050": [
+   {
+    "id": "K-050-A",
+    "block": "K-050",
+    "type": "hostage",
+    "tier": 5,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "Shotgun-hall row home",
+    "entry": "front door (breach + bang, or kick)",
+    "crew": 10,
+    "loadout": "FALs and MP5s",
+    "objective": "Free the hostage in the kitchen within 135 s of the breach - don't hit the hostage",
+    "timer": 135,
+    "arch": "shotgun",
+    "hostage_model": "cit_corner",
+    "door": [
+     660.38,
+     64.24,
+     -0.9733
+    ],
+    "wall": "wp_rose",
+    "lay_ver": "v2-7ef655b0",
+    "street": "Westmoreland St"
+   },
+   {
+    "id": "K-050-B",
+    "block": "K-050",
+    "type": "chop_shop",
+    "tier": 5,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "Chop shop (auto-body garage)",
+    "crew": 9,
+    "loadout": "rifles - FALs and MP5s",
+    "objective": "Clear the bay, drop the shop boss (office), grab the VIN book (office)",
+    "entry": "office door (front) or the back door",
+    "note": "phase 2",
+    "arch": "auto-body garage",
+    "door": [
+     749.55,
+     -59.72,
+     -2.5257
+    ],
+    "wall": "wp_green",
+    "lay_ver": "v2-21c8625b",
+    "street": "Braddock St"
+   },
+   {
+    "id": "K-050-C",
+    "block": "K-050",
+    "type": "courier",
+    "tier": 5,
+    "live": true,
+    "district": "Harrowgate",
+    "car": [
+     720.39,
+     -45.2,
+     0.6159
+    ],
+    "out": [
+     -0.578,
+     -0.816
+    ],
+    "vehicle": "veh_van",
+    "building": "curbside hand-off",
+    "entry": "street approach - start shooting or get spotted",
+    "crew": 7,
+    "crew_arch": [
+     "heavy",
+     "rusher",
+     "rifleman",
+     "rifleman",
+     "rifleman",
+     "rifleman",
+     "rusher"
+    ],
+    "loadout": "FALs and MP5s",
+    "objective": "Drop the bag man + crew, grab the package from the trunk",
+    "street": "Braddock St"
+   },
+   {
+    "id": "K-050-D",
+    "block": "K-050",
+    "type": "trap_house",
+    "tier": 5,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "Rigged shotgun row home",
+    "crew": 8,
+    "loadout": "FALs and MP5s",
+    "objective": "Cut the tripwires, check the doors, clear the house, take the stash (midbed)",
+    "entry": "front door or the back door",
+    "note": "phase 2",
+    "arch": "shotgun",
+    "traps": {
+     "wires": 4,
+     "doors": 3,
+     "dogs": 3
+    },
+    "door": [
+     671.18,
+     80.11,
+     -0.9733
+    ],
+    "wall": "wp_rose",
+    "lay_ver": "v2-0fcaf5f4",
+    "street": "Westmoreland St"
+   }
+  ],
+  "K-051": [
+   {
+    "id": "K-051-A",
+    "block": "K-051",
+    "type": "hostage",
+    "tier": 4,
+    "live": true,
+    "district": "G St / Tioga",
+    "building": "Shotgun-hall row home",
+    "entry": "front door (breach + bang, or kick)",
+    "crew": 8,
+    "loadout": "MP5s + a FAL or two",
+    "objective": "Free the hostage in the kitchen within 150 s of the breach - don't hit the hostage",
+    "timer": 150,
+    "arch": "shotgun",
+    "hostage_model": "cit_commuter",
+    "door": [
+     426.24,
+     -523.88,
+     -0.1688
+    ],
+    "wall": "wp_cream",
+    "lay_ver": "v2-3edeb350",
+    "street": "Russell St"
+   },
+   {
+    "id": "K-051-B",
+    "block": "K-051",
+    "type": "bodega",
+    "tier": 4,
+    "live": true,
+    "district": "G St / Tioga",
+    "building": "Narrow bodega + flat upstairs",
+    "entry": "glass front door (breach + bang, or kick)",
+    "crew": 8,
+    "loadout": "MP5s + a FAL or two",
+    "objective": "Drop the store boss (apt) and take the register cash (apt)",
+    "arch": "narrow",
+    "door": [
+     369.62,
+     -533.53,
+     -0.1688
+    ],
+    "wall": "wp_green",
+    "lay_ver": "v2-07b99048",
+    "street": "Russell St"
+   },
+   {
+    "id": "K-051-C",
+    "block": "K-051",
+    "type": "pursuit",
+    "tier": 4,
+    "live": false,
+    "district": "G St / Tioga",
+    "building": "rooftop run",
+    "crew": 8,
+    "loadout": "MP5s + a FAL or two",
+    "objective": "Catch the lieutenant before he reaches his ride",
+    "entry": "he runs, you follow",
+    "note": "no clear escape route - design only"
+   }
+  ],
+  "K-052": [
+   {
+    "id": "K-052-A",
+    "block": "K-052",
+    "type": "courier",
+    "tier": 3,
+    "live": true,
+    "district": "G St / Tioga",
+    "car": [
+     432.09,
+     -423.97,
+     1.5017
+    ],
+    "out": [
+     -0.998,
+     -0.069
+    ],
+    "vehicle": "veh_suv",
+    "building": "idling at the corner",
+    "entry": "street approach - start shooting or get spotted",
+    "crew": 5,
+    "crew_arch": [
+     "heavy",
+     "rifleman",
+     "rifleman",
+     "rusher",
+     "pistol"
+    ],
+    "loadout": "mixed MP5s and Glocks",
+    "objective": "Drop the bag man + crew, grab the package from the trunk",
+    "street": "I St"
+   },
+   {
+    "id": "K-052-B",
+    "block": "K-052",
+    "type": "chop_shop",
+    "tier": 3,
+    "live": false,
+    "district": "G St / Tioga",
+    "building": "auto-body garage",
+    "crew": 7,
+    "loadout": "mixed MP5s and Glocks",
+    "objective": "Clear the bay, tag the stolen cars",
+    "entry": "roll-up gate or the side office door",
+    "note": "no free house front on this block - design only"
+   },
+   {
+    "id": "K-052-C",
+    "block": "K-052",
+    "type": "trap_house",
+    "tier": 3,
+    "live": false,
+    "district": "G St / Tioga",
+    "building": "boarded row house",
+    "crew": 7,
+    "loadout": "mixed MP5s and Glocks",
+    "objective": "Disarm the traps, clear the house",
+    "entry": "front door or a board-up window",
+    "note": "no free house front on this block - design only"
+   }
+  ],
+  "K-053": [
+   {
+    "id": "K-053-A",
+    "block": "K-053",
+    "type": "bodega",
+    "tier": 3,
+    "live": true,
+    "district": "G St / Tioga",
+    "building": "Corner deli, count room upstairs",
+    "entry": "glass front door (breach + bang, or kick)",
+    "crew": 6,
+    "loadout": "mixed MP5s and Glocks",
+    "objective": "Drop the store boss (count1) and take the register cash (count1)",
+    "arch": "corner",
+    "door": [
+     453.9,
+     -380.78,
+     -2.5223
+    ],
+    "wall": "wp_green",
+    "lay_ver": "v2-df3bdc7e",
+    "street": "Potter St"
+   },
+   {
+    "id": "K-053-B",
+    "block": "K-053",
+    "type": "stash_apt",
+    "tier": 3,
+    "live": true,
+    "district": "G St / Tioga",
+    "building": "Walk-up over a boarded store",
+    "crew": 6,
+    "loadout": "mixed MP5s and Glocks",
+    "objective": "Get to the stash (living) before they flush it - 72 s from the breach",
+    "entry": "buzzer door (front), back door or the fire escape",
+    "note": "phase 2",
+    "timer": 72,
+    "arch": "walkup",
+    "door": [
+     512.31,
+     -377.05,
+     0.6197
+    ],
+    "wall": "wp_cream",
+    "lay_ver": "v2-f2e21583",
+    "street": "Kensington Ave"
+   },
+   {
+    "id": "K-053-C",
+    "block": "K-053",
+    "type": "chop_shop",
+    "tier": 3,
+    "live": true,
+    "district": "G St / Tioga",
+    "building": "Chop shop (tire shop)",
+    "crew": 7,
+    "loadout": "rifles - mixed MP5s and Glocks",
+    "objective": "Clear the bay, drop the shop boss (office), grab the VIN book (office)",
+    "entry": "office door (front) or the back door",
+    "note": "phase 2",
+    "arch": "tire shop",
+    "door": [
+     518.82,
+     -427.05,
+     -2.5223
+    ],
+    "wall": "wp_green",
+    "lay_ver": "v2-b111accf",
+    "street": "Potter St"
+   }
+  ],
+  "K-054": [
+   {
+    "id": "K-054-A",
+    "block": "K-054",
+    "type": "courier",
+    "tier": 5,
+    "live": true,
+    "district": "Harrowgate",
+    "car": [
+     773.04,
+     -157.94,
+     0.5913
+    ],
+    "out": [
+     -0.557,
+     -0.83
+    ],
+    "vehicle": "veh_sedan",
+    "building": "idling at the corner",
+    "entry": "street approach - start shooting or get spotted",
+    "crew": 7,
+    "crew_arch": [
+     "heavy",
+     "rifleman",
+     "rusher",
+     "rifleman",
+     "rifleman",
+     "rifleman",
+     "rusher"
+    ],
+    "loadout": "FALs and MP5s",
+    "objective": "Drop the bag man + crew, grab the package from the trunk",
+    "street": "Emerald St"
+   },
+   {
+    "id": "K-054-B",
+    "block": "K-054",
+    "type": "chop_shop",
+    "tier": 5,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "Chop shop (auto-body garage)",
+    "crew": 9,
+    "loadout": "rifles - FALs and MP5s",
+    "objective": "Clear the bay, drop the shop boss (office), grab the VIN book (office)",
+    "entry": "office door (front) or the back door",
+    "note": "phase 2",
+    "arch": "auto-body garage",
+    "door": [
+     650.49,
+     -69.62,
+     -2.5503
+    ],
+    "wall": "wp_cream",
+    "lay_ver": "v2-1491269a",
+    "street": "Emerald St"
+   },
+   {
+    "id": "K-054-C",
+    "block": "K-054",
+    "type": "pursuit",
+    "tier": 5,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "alley run",
+    "crew": 5,
+    "loadout": "FALs and MP5s",
+    "objective": "Drop or tackle the lieutenant before he reaches his ride (113 m run)",
+    "entry": "he runs, you follow",
+    "note": "phase 2",
+    "door": [
+     762.44,
+     -144.79,
+     -2.5503
+    ],
+    "start": [
+     760.77,
+     -147.28
+    ],
+    "route": [
+     [
+      760.0,
+      -148.0
+     ],
+     [
+      674.0,
+      -92.0
+     ],
+     [
+      666.0,
+      -84.0
+     ]
+    ],
+    "route_len": 113.9,
+    "roof": null,
+    "ride": [
+     666.0,
+     -84.0,
+     -2.3562
+    ],
+    "crew_arch": [
+     "rifleman",
+     "rifleman",
+     "rusher",
+     "rifleman",
+     "rifleman"
+    ],
+    "street": "Emerald St"
+   },
+   {
+    "id": "K-054-D",
+    "block": "K-054",
+    "type": "hostage",
+    "tier": 5,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "Shotgun-hall row home",
+    "entry": "front door (breach + bang, or kick)",
+    "crew": 10,
+    "loadout": "FALs and MP5s",
+    "objective": "Free the hostage in the midbed within 135 s of the breach - don't hit the hostage",
+    "timer": 135,
+    "arch": "shotgun",
+    "hostage_model": "afl_puffer",
+    "door": [
+     784.08,
+     -101.69,
+     0.6091
+    ],
+    "wall": "wp_rose",
+    "lay_ver": "v2-6b62bef5",
+    "street": "Braddock St"
+   }
+  ],
+  "K-055": [
+   {
+    "id": "K-055-A",
+    "block": "K-055",
+    "type": "courier",
+    "tier": 4,
+    "live": true,
+    "district": "Harrowgate",
+    "car": [
+     722.88,
+     -141.21,
+     2.1651
+    ],
+    "out": [
+     0.829,
+     -0.56
+    ],
+    "vehicle": "veh_van",
+    "building": "curbside hand-off",
+    "entry": "street approach - start shooting or get spotted",
+    "crew": 6,
+    "crew_arch": [
+     "heavy",
+     "pistol",
+     "rifleman",
+     "rifleman",
+     "pistol",
+     "rifleman"
+    ],
+    "loadout": "MP5s + a FAL or two",
+    "objective": "Drop the bag man + crew, grab the package from the trunk",
+    "street": "Thayer St"
+   },
+   {
+    "id": "K-055-B",
+    "block": "K-055",
+    "type": "chop_shop",
+    "tier": 4,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "Chop shop (warehouse bay)",
+    "crew": 8,
+    "loadout": "rifles - MP5s + a FAL or two",
+    "objective": "Clear the bay, drop the shop boss (bay), grab the VIN book (office)",
+    "entry": "office door (front) or the back door",
+    "note": "phase 2",
+    "arch": "warehouse bay",
+    "door": [
+     674.31,
+     -125.25,
+     -0.9699
+    ],
+    "wall": "wp_rose",
+    "lay_ver": "v2-f605ff62",
+    "street": "Wensley St"
+   },
+   {
+    "id": "K-055-C",
+    "block": "K-055",
+    "type": "stash_apt",
+    "tier": 4,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "Walk-up over a boarded store",
+    "crew": 7,
+    "loadout": "MP5s + a FAL or two",
+    "objective": "Get to the stash (fbed) before they flush it - 66 s from the breach",
+    "entry": "buzzer door (front), back door or the fire escape",
+    "note": "phase 2",
+    "timer": 66,
+    "arch": "walkup",
+    "door": [
+     704.54,
+     -159.43,
+     2.1651
+    ],
+    "wall": "wp_green",
+    "lay_ver": "v2-2e2e026f",
+    "street": "Thayer St"
+   }
+  ],
+  "K-056": [
+   {
+    "id": "K-056-A",
+    "block": "K-056",
+    "type": "bodega",
+    "tier": 3,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "Deli with a cellar count room",
+    "entry": "glass front door (breach + bang, or kick)",
+    "crew": 6,
+    "loadout": "mixed MP5s and Glocks",
+    "objective": "Drop the store boss (vault) and take the register cash (vault)",
+    "arch": "basement",
+    "door": [
+     558.79,
+     -373.93,
+     2.1702
+    ],
+    "wall": "wp_cream",
+    "lay_ver": "v2-0f791b8e",
+    "street": "Thayer St"
+   },
+   {
+    "id": "K-056-B",
+    "block": "K-056",
+    "type": "stash_apt",
+    "tier": 3,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "Walk-up over a boarded store",
+    "crew": 6,
+    "loadout": "mixed MP5s and Glocks",
+    "objective": "Get to the stash (fbed) before they flush it - 72 s from the breach",
+    "entry": "buzzer door (front), back door or the fire escape",
+    "note": "phase 2",
+    "timer": 72,
+    "arch": "walkup",
+    "door": [
+     576.32,
+     -269.07,
+     -0.9757
+    ],
+    "wall": "wp_rose",
+    "lay_ver": "v2-5604eb4d",
+    "street": "Wensley St"
+   },
+   {
+    "id": "K-056-C",
+    "block": "K-056",
+    "type": "hostage",
+    "tier": 3,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "Two-storey corner house",
+    "entry": "front door (breach + bang, or kick)",
+    "crew": 7,
+    "loadout": "mixed MP5s and Glocks",
+    "objective": "Free the hostage in the bbed within 165 s of the breach - don't hit the hostage",
+    "timer": 165,
+    "arch": "corner",
+    "hostage_model": "cit_corner",
+    "door": [
+     531.87,
+     -364.89,
+     -2.524
+    ],
+    "wall": "wp_rose",
+    "lay_ver": "v2-e5d11995",
+    "street": "Kensington Ave"
+   }
+  ],
+  "K-057": [
+   {
+    "id": "K-057-A",
+    "block": "K-057",
+    "type": "courier",
+    "tier": 5,
+    "live": true,
+    "district": "G St / Tioga",
+    "car": [
+     349.15,
+     -580.86,
+     2.9723
+    ],
+    "out": [
+     -0.168,
+     0.986
+    ],
+    "vehicle": "veh_suv",
+    "building": "idling at the corner",
+    "entry": "street approach - start shooting or get spotted",
+    "crew": 7,
+    "crew_arch": [
+     "heavy",
+     "rusher",
+     "rusher",
+     "rifleman",
+     "rusher",
+     "rusher",
+     "rusher"
+    ],
+    "loadout": "FALs and MP5s",
+    "objective": "Drop the bag man + crew, grab the package from the trunk",
+    "street": "Schiller St"
+   },
+   {
+    "id": "K-057-B",
+    "block": "K-057",
+    "type": "hostage",
+    "tier": 5,
+    "live": true,
+    "district": "G St / Tioga",
+    "building": "Shotgun-hall row home",
+    "entry": "front door (breach + bang, or kick)",
+    "crew": 10,
+    "loadout": "FALs and MP5s",
+    "objective": "Free the hostage in the fbed within 135 s of the breach - don't hit the hostage",
+    "timer": 135,
+    "arch": "shotgun",
+    "hostage_model": "cit_commuter",
+    "door": [
+     422.7,
+     -574.36,
+     -0.1693
+    ],
+    "wall": "wp_rose",
+    "lay_ver": "v2-8bfc59d5",
+    "street": "Schiller St"
+   },
+   {
+    "id": "K-057-C",
+    "block": "K-057",
+    "type": "trap_house",
+    "tier": 5,
+    "live": true,
+    "district": "G St / Tioga",
+    "building": "Rigged trap house + cellar",
+    "crew": 8,
+    "loadout": "FALs and MP5s",
+    "objective": "Cut the tripwires, check the doors, clear the house, take the stash (bbed)",
+    "entry": "front door or the back door",
+    "note": "phase 2",
+    "arch": "trap",
+    "traps": {
+     "wires": 4,
+     "doors": 3,
+     "dogs": 3
+    },
+    "door": [
+     442.48,
+     -570.98,
+     -0.1693
+    ],
+    "wall": "wp_rose",
+    "lay_ver": "v2-80bf17ce",
+    "street": "Schiller St"
+   },
+   {
+    "id": "K-057-D",
+    "block": "K-057",
+    "type": "stash_apt",
+    "tier": 5,
+    "live": true,
+    "district": "G St / Tioga",
+    "building": "Walk-up over a boarded store",
+    "crew": 8,
+    "loadout": "FALs and MP5s",
+    "objective": "Get to the stash (kitchen) before they flush it - 60 s from the breach",
+    "entry": "buzzer door (front), back door or the fire escape",
+    "note": "phase 2",
+    "timer": 60,
+    "arch": "walkup",
+    "door": [
+     383.16,
+     -581.12,
+     -0.1693
+    ],
+    "wall": "wp_cream",
+    "lay_ver": "v2-d9711347",
+    "street": "Schiller St"
+   }
+  ],
+  "K-058": [
+   {
+    "id": "K-058-A",
+    "block": "K-058",
+    "type": "bodega",
+    "tier": 5,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "Narrow bodega + flat upstairs",
+    "entry": "glass front door (breach + bang, or kick)",
+    "crew": 9,
+    "loadout": "FALs and MP5s",
+    "objective": "Drop the store boss (stock) and take the register cash (stock)",
+    "arch": "narrow",
+    "door": [
+     709.77,
+     -260.13,
+     2.1627
+    ],
+    "wall": "wp_cream",
+    "lay_ver": "v2-27c57ad1",
+    "street": "Ontario St"
+   },
+   {
+    "id": "K-058-B",
+    "block": "K-058",
+    "type": "pursuit",
+    "tier": 5,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "under-the-El run",
+    "crew": 5,
+    "loadout": "FALs and MP5s",
+    "objective": "Drop or tackle the lieutenant before he reaches his ride (146 m run)",
+    "entry": "he runs, you follow",
+    "note": "phase 2",
+    "door": [
+     722.6,
+     -241.05,
+     2.1627
+    ],
+    "start": [
+     725.09,
+     -242.72
+    ],
+    "route": [
+     [
+      726.0,
+      -242.0
+     ],
+     [
+      740.0,
+      -232.0
+     ],
+     [
+      780.0,
+      -176.0
+     ],
+     [
+      790.0,
+      -174.0
+     ],
+     [
+      830.0,
+      -200.0
+     ],
+     [
+      832.0,
+      -202.0
+     ]
+    ],
+    "route_len": 146.8,
+    "roof": null,
+    "ride": [
+     832.0,
+     -202.0,
+     0.7854
+    ],
+    "crew_arch": [
+     "rusher",
+     "rifleman",
+     "rifleman",
+     "rifleman",
+     "rifleman"
+    ],
+    "street": "Ontario St"
+   },
+   {
+    "id": "K-058-C",
+    "block": "K-058",
+    "type": "trap_house",
+    "tier": 5,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "Rigged trap house + cellar",
+    "crew": 8,
+    "loadout": "FALs and MP5s",
+    "objective": "Cut the tripwires, check the doors, clear the house, take the stash (bbed)",
+    "entry": "front door or the back door",
+    "note": "phase 2",
+    "arch": "trap",
+    "traps": {
+     "wires": 4,
+     "doors": 3,
+     "dogs": 3
+    },
+    "door": [
+     715.14,
+     -168.99,
+     -0.971
+    ],
+    "wall": "wp_green",
+    "lay_ver": "v2-69a5911f",
+    "street": "Thayer St"
+   },
+   {
+    "id": "K-058-D",
+    "block": "K-058",
+    "type": "stash_apt",
+    "tier": 5,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "Walk-up over a boarded store",
+    "crew": 8,
+    "loadout": "FALs and MP5s",
+    "objective": "Get to the stash (living) before they flush it - 60 s from the breach",
+    "entry": "buzzer door (front), back door or the fire escape",
+    "note": "phase 2",
+    "timer": 60,
+    "arch": "walkup",
+    "door": [
+     750.82,
+     -199.08,
+     2.1627
+    ],
+    "wall": "wp_green",
+    "lay_ver": "v2-ddcc3aff",
+    "street": "Ontario St"
+   }
+  ],
+  "K-059": [
+   {
+    "id": "K-059-A",
+    "block": "K-059",
+    "type": "courier",
+    "tier": 4,
+    "live": true,
+    "district": "Harrowgate",
+    "car": [
+     644.27,
+     -365.91,
+     5.3157
+    ],
+    "out": [
+     0.823,
+     -0.567
+    ],
+    "vehicle": "veh_van",
+    "building": "curbside hand-off",
+    "entry": "street approach - start shooting or get spotted",
+    "crew": 6,
+    "crew_arch": [
+     "heavy",
+     "rifleman",
+     "pistol",
+     "rusher",
+     "rusher",
+     "pistol"
+    ],
+    "loadout": "MP5s + a FAL or two",
+    "objective": "Drop the bag man + crew, grab the package from the trunk",
+    "street": "Ontario St"
+   },
+   {
+    "id": "K-059-B",
+    "block": "K-059",
+    "type": "trap_house",
+    "tier": 4,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "Rigged trap house + cellar",
+    "crew": 7,
+    "loadout": "MP5s + a FAL or two",
+    "objective": "Cut the tripwires, check the doors, clear the house, take the stash (base)",
+    "entry": "front door or the back door",
+    "note": "phase 2",
+    "arch": "trap",
+    "traps": {
+     "wires": 3,
+     "doors": 2,
+     "dogs": 2
+    },
+    "door": [
+     624.34,
+     -384.26,
+     2.1741
+    ],
+    "wall": "wp_cream",
+    "lay_ver": "v2-b7ee4362",
+    "street": "Ontario St"
+   },
+   {
+    "id": "K-059-C",
+    "block": "K-059",
+    "type": "pursuit",
+    "tier": 4,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "alley run",
+    "crew": 4,
+    "loadout": "MP5s + a FAL or two",
+    "objective": "Drop or tackle the lieutenant before he reaches his ride (169 m run)",
+    "entry": "he runs, you follow",
+    "note": "phase 2",
+    "door": [
+     669.16,
+     -319.21,
+     2.1741
+    ],
+    "start": [
+     671.63,
+     -320.91
+    ],
+    "route": [
+     [
+      672.0,
+      -320.0
+     ],
+     [
+      688.0,
+      -306.0
+     ],
+     [
+      702.0,
+      -282.0
+     ],
+     [
+      696.0,
+      -270.0
+     ],
+     [
+      684.0,
+      -258.0
+     ],
+     [
+      668.0,
+      -242.0
+     ],
+     [
+      666.0,
+      -232.0
+     ],
+     [
+      700.0,
+      -186.0
+     ]
+    ],
+    "route_len": 169.5,
+    "roof": null,
+    "ride": [
+     700.0,
+     -186.0,
+     -0.9343
+    ],
+    "crew_arch": [
+     "rifleman",
+     "rifleman",
+     "rusher",
+     "rusher"
+    ],
+    "street": "Ontario St"
+   },
+   {
+    "id": "K-059-D",
+    "block": "K-059",
+    "type": "chop_shop",
+    "tier": 4,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "Chop shop (auto-body garage)",
+    "crew": 8,
+    "loadout": "rifles - MP5s + a FAL or two",
+    "objective": "Clear the bay, drop the shop boss (office), grab the VIN book (office)",
+    "entry": "office door (front) or the back door",
+    "note": "phase 2",
+    "arch": "auto-body garage",
+    "door": [
+     594.05,
+     -346.61,
+     -0.9725
+    ],
+    "wall": "wp_rose",
+    "lay_ver": "v2-89198fc4",
+    "street": "Thayer St"
+   }
+  ],
+  "K-060": [
+   {
+    "id": "K-060-A",
+    "block": "K-060",
+    "type": "hostage",
+    "tier": 4,
+    "live": true,
+    "district": "G St / Tioga",
+    "building": "Trap house with a cellar",
+    "entry": "front door (breach + bang, or kick)",
+    "crew": 8,
+    "loadout": "MP5s + a FAL or two",
+    "objective": "Free the hostage in the cell within 150 s of the breach - don't hit the hostage",
+    "timer": 150,
+    "arch": "trap",
+    "hostage_model": "afl_flannel",
+    "door": [
+     483.68,
+     -525.91,
+     2.9778
+    ],
+    "wall": "wp_green",
+    "lay_ver": "v2-951ca42e",
+    "street": "Estaugh St"
+   },
+   {
+    "id": "K-060-B",
+    "block": "K-060",
+    "type": "pursuit",
+    "tier": 4,
+    "live": false,
+    "district": "G St / Tioga",
+    "building": "under-the-El run",
+    "crew": 8,
+    "loadout": "MP5s + a FAL or two",
+    "objective": "Catch the lieutenant before he reaches his ride",
+    "entry": "he runs, you follow",
+    "note": "no clear escape route - design only"
+   },
+   {
+    "id": "K-060-C",
+    "block": "K-060",
+    "type": "chop_shop",
+    "tier": 4,
+    "live": true,
+    "district": "G St / Tioga",
+    "building": "Chop shop (tire shop)",
+    "crew": 8,
+    "loadout": "rifles - MP5s + a FAL or two",
+    "objective": "Clear the bay, drop the shop boss (bay), grab the VIN book (office)",
+    "entry": "office door (front) or the back door",
+    "note": "phase 2",
+    "arch": "tire shop",
+    "door": [
+     465.04,
+     -528.99,
+     2.9778
+    ],
+    "wall": "wp_cream",
+    "lay_ver": "v2-3262643e",
+    "street": "Estaugh St"
+   }
+  ],
+  "K-061": [
+   {
+    "id": "K-061-A",
+    "block": "K-061",
+    "type": "courier",
+    "tier": 5,
+    "live": true,
+    "district": "G St / Tioga",
+    "car": [
+     517.69,
+     -588.27,
+     1.4169
+    ],
+    "out": [
+     0.988,
+     0.153
+    ],
+    "vehicle": "veh_suv",
+    "building": "double-parked drop",
+    "entry": "street approach - start shooting or get spotted",
+    "crew": 7,
+    "crew_arch": [
+     "heavy",
+     "rusher",
+     "rifleman",
+     "rifleman",
+     "rifleman",
+     "rifleman",
+     "rusher"
+    ],
+    "loadout": "FALs and MP5s",
+    "objective": "Drop the bag man + crew, grab the package from the trunk",
+    "street": "Palmetto St"
+   },
+   {
+    "id": "K-061-B",
+    "block": "K-061",
+    "type": "pursuit",
+    "tier": 5,
+    "live": true,
+    "district": "G St / Tioga",
+    "building": "alley run",
+    "crew": 5,
+    "loadout": "FALs and MP5s",
+    "objective": "Drop or tackle the lieutenant before he reaches his ride (125 m run)",
+    "entry": "he runs, you follow",
+    "note": "phase 2",
+    "door": [
+     467.33,
+     -595.47,
+     -1.7414
+    ],
+    "start": [
+     464.37,
+     -595.98
+    ],
+    "route": [
+     [
+      464.0,
+      -596.0
+     ],
+     [
+      442.0,
+      -472.0
+     ]
+    ],
+    "route_len": 125.9,
+    "roof": null,
+    "ride": [
+     442.0,
+     -472.0,
+     -1.7464
+    ],
+    "crew_arch": [
+     "rifleman",
+     "rifleman",
+     "rifleman",
+     "rusher",
+     "rifleman"
+    ],
+    "street": "I St"
+   },
+   {
+    "id": "K-061-C",
+    "block": "K-061",
+    "type": "trap_house",
+    "tier": 5,
+    "live": true,
+    "district": "G St / Tioga",
+    "building": "Rigged trap house + cellar",
+    "crew": 8,
+    "loadout": "FALs and MP5s",
+    "objective": "Cut the tripwires, check the doors, clear the house, take the stash (bbed)",
+    "entry": "front door or the back door",
+    "note": "phase 2",
+    "arch": "trap",
+    "traps": {
+     "wires": 4,
+     "doors": 3,
+     "dogs": 3
+    },
+    "door": [
+     506.9,
+     -551.33,
+     1.4169
+    ],
+    "wall": "wp_green",
+    "lay_ver": "v2-2075b486",
+    "street": "Palmetto St"
+   },
+   {
+    "id": "K-061-D",
+    "block": "K-061",
+    "type": "stash_apt",
+    "tier": 5,
+    "live": true,
+    "district": "G St / Tioga",
+    "building": "Walk-up over a boarded store",
+    "crew": 8,
+    "loadout": "FALs and MP5s",
+    "objective": "Get to the stash (fbed) before they flush it - 60 s from the breach",
+    "entry": "buzzer door (front), back door or the fire escape",
+    "note": "phase 2",
+    "timer": 60,
+    "arch": "walkup",
+    "door": [
+     460.89,
+     -558.14,
+     -1.7414
+    ],
+    "wall": "wp_green",
+    "lay_ver": "v2-825a6472",
+    "street": "I St"
+   }
+  ],
+  "K-062": [
+   {
+    "id": "K-062-A",
+    "block": "K-062",
+    "type": "hostage",
+    "tier": 4,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "Trap house with a cellar",
+    "entry": "front door (breach + bang, or kick)",
+    "crew": 8,
+    "loadout": "MP5s + a FAL or two",
+    "objective": "Free the hostage in the bbed within 150 s of the breach - don't hit the hostage",
+    "timer": 150,
+    "arch": "trap",
+    "hostage_model": "cit_commuter",
+    "door": [
+     746.71,
+     -310.78,
+     2.1694
+    ],
+    "wall": "wp_rose",
+    "lay_ver": "v2-6d1dc1fb",
+    "street": "Russell St"
+   },
+   {
+    "id": "K-062-B",
+    "block": "K-062",
+    "type": "trap_house",
+    "tier": 4,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "Rigged shotgun row home",
+    "crew": 7,
+    "loadout": "MP5s + a FAL or two",
+    "objective": "Cut the tripwires, check the doors, clear the house, take the stash (bbed)",
+    "entry": "front door or the back door",
+    "note": "phase 2",
+    "arch": "shotgun",
+    "traps": {
+     "wires": 3,
+     "doors": 2,
+     "dogs": 2
+    },
+    "door": [
+     625.04,
+     -407.1,
+     -0.9673
+    ],
+    "wall": "wp_green",
+    "lay_ver": "v2-3a025ad6",
+    "street": "Ontario St"
+   },
+   {
+    "id": "K-062-C",
+    "block": "K-062",
+    "type": "pursuit",
+    "tier": 4,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "under-the-El run",
+    "crew": 4,
+    "loadout": "MP5s + a FAL or two",
+    "objective": "Drop or tackle the lieutenant before he reaches his ride (174 m run)",
+    "entry": "he runs, you follow",
+    "note": "phase 2",
+    "door": [
+     683.94,
+     -402.81,
+     2.1694
+    ],
+    "start": [
+     686.42,
+     -404.5
+    ],
+    "route": [
+     [
+      686.0,
+      -404.0
+     ],
+     [
+      684.0,
+      -422.0
+     ],
+     [
+      650.0,
+      -454.0
+     ],
+     [
+      642.0,
+      -452.0
+     ],
+     [
+      556.0,
+      -398.0
+     ]
+    ],
+    "route_len": 174.6,
+    "roof": null,
+    "ride": [
+     556.0,
+     -398.0,
+     -2.5809
+    ],
+    "crew_arch": [
+     "rifleman",
+     "rifleman",
+     "rusher",
+     "rifleman"
+    ],
+    "street": "Russell St"
+   }
+  ],
+  "K-063": [
+   {
+    "id": "K-063-A",
+    "block": "K-063",
+    "type": "rowhouse",
+    "tier": 5,
+    "live": true,
+    "district": "G St / Tioga",
+    "door": [
+     540.72,
+     -529.94,
+     -0.1642
+    ],
+    "building": "The original AF-5 row house",
+    "entry": "front door (breach charge + bang, or kick)",
+    "crew": 18,
+    "loadout": "FALs and MP5s",
+    "objective": "Clear the house, drop the HVT, secure the stash",
+    "street": "Estaugh St",
+    "note": "existing unique house (t92u layout)"
+   },
+   {
+    "id": "K-063-B",
+    "block": "K-063",
+    "type": "hostage",
+    "tier": 5,
+    "live": true,
+    "district": "G St / Tioga",
+    "building": "Two-storey corner house",
+    "entry": "front door (breach + bang, or kick)",
+    "crew": 10,
+    "loadout": "FALs and MP5s",
+    "objective": "Free the hostage in the kitchen within 135 s of the breach - don't hit the hostage",
+    "timer": 135,
+    "arch": "corner",
+    "hostage_model": "afl_flannel",
+    "door": [
+     553.21,
+     -560.76,
+     2.9687
+    ],
+    "wall": "wp_green",
+    "lay_ver": "v2-170fbd3b",
+    "street": "Palmetto St"
+   },
+   {
+    "id": "K-063-C",
+    "block": "K-063",
+    "type": "bodega",
+    "tier": 5,
+    "live": true,
+    "district": "G St / Tioga",
+    "building": "Corner deli, count room upstairs",
+    "entry": "glass front door (breach + bang, or kick)",
+    "crew": 9,
+    "loadout": "FALs and MP5s",
+    "objective": "Drop the store boss (office) and take the register cash (count1)",
+    "arch": "corner",
+    "door": [
+     604.25,
+     -519.41,
+     -0.1642
+    ],
+    "wall": "wp_green",
+    "lay_ver": "v2-f98c0b59",
+    "street": "Estaugh St"
+   },
+   {
+    "id": "K-063-D",
+    "block": "K-063",
+    "type": "pursuit",
+    "tier": 5,
+    "live": false,
+    "district": "G St / Tioga",
+    "building": "alley run",
+    "crew": 10,
+    "loadout": "FALs and MP5s",
+    "objective": "Catch the lieutenant before he reaches his ride",
+    "entry": "he runs, you follow",
+    "note": "no clear escape route - design only"
+   }
+  ],
+  "K-064": [
+   {
+    "id": "K-064-A",
+    "block": "K-064",
+    "type": "hostage",
+    "tier": 5,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "Shotgun-hall row home",
+    "entry": "front door (breach + bang, or kick)",
+    "crew": 10,
+    "loadout": "FALs and MP5s",
+    "objective": "Free the hostage in the bbed within 135 s of the breach - don't hit the hostage",
+    "timer": 135,
+    "arch": "shotgun",
+    "hostage_model": "cit_corner",
+    "door": [
+     885.97,
+     -159.55,
+     -2.4443
+    ],
+    "wall": "wp_green",
+    "lay_ver": "v2-f8400c30",
+    "street": "Braddock St"
+   },
+   {
+    "id": "K-064-B",
+    "block": "K-064",
+    "type": "courier",
+    "tier": 5,
+    "live": true,
+    "district": "Harrowgate",
+    "car": [
+     852.55,
+     -66.71,
+     -0.9806
+    ],
+    "out": [
+     -0.831,
+     0.557
+    ],
+    "vehicle": "veh_suv",
+    "building": "curbside hand-off",
+    "entry": "street approach - start shooting or get spotted",
+    "crew": 7,
+    "crew_arch": [
+     "heavy",
+     "rifleman",
+     "rifleman",
+     "rifleman",
+     "rifleman",
+     "rifleman",
+     "rifleman"
+    ],
+    "loadout": "FALs and MP5s",
+    "objective": "Drop the bag man + crew, grab the package from the trunk",
+    "street": "Ontario St"
+   },
+   {
+    "id": "K-064-C",
+    "block": "K-064",
+    "type": "pursuit",
+    "tier": 5,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "alley run",
+    "crew": 5,
+    "loadout": "FALs and MP5s",
+    "objective": "Drop or tackle the lieutenant before he reaches his ride (266 m run)",
+    "entry": "he runs, you follow",
+    "note": "phase 2",
+    "door": [
+     907.51,
+     -177.59,
+     -2.4443
+    ],
+    "start": [
+     905.58,
+     -179.89
+    ],
+    "route": [
+     [
+      906.0,
+      -180.0
+     ],
+     [
+      830.0,
+      -126.0
+     ],
+     [
+      820.0,
+      -122.0
+     ],
+     [
+      800.0,
+      -140.0
+     ],
+     [
+      752.0,
+      -216.0
+     ],
+     [
+      760.0,
+      -226.0
+     ],
+     [
+      786.0,
+      -246.0
+     ]
+    ],
+    "route_len": 266.4,
+    "roof": null,
+    "ride": [
+     786.0,
+     -246.0,
+     0.6557
+    ],
+    "crew_arch": [
+     "rifleman",
+     "rifleman",
+     "rifleman",
+     "rusher",
+     "rifleman"
+    ],
+    "street": "Braddock St"
+   },
+   {
+    "id": "K-064-D",
+    "block": "K-064",
+    "type": "chop_shop",
+    "tier": 5,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "Chop shop (warehouse bay)",
+    "crew": 9,
+    "loadout": "rifles - FALs and MP5s",
+    "objective": "Clear the bay, drop the shop boss (office), grab the VIN book (office)",
+    "entry": "office door (front) or the back door",
+    "note": "phase 2",
+    "arch": "warehouse bay",
+    "door": [
+     838.54,
+     -96.6,
+     -0.9806
+    ],
+    "wall": "wp_green",
+    "lay_ver": "v2-4b25324e",
+    "street": "Ontario St"
+   }
+  ],
+  "K-065": [
+   {
+    "id": "K-065-A",
+    "block": "K-065",
+    "type": "bodega",
+    "tier": 5,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "Corner deli, count room upstairs",
+    "entry": "glass front door (breach + bang, or kick)",
+    "crew": 9,
+    "loadout": "FALs and MP5s",
+    "objective": "Drop the store boss (office) and take the register cash (count1)",
+    "arch": "corner",
+    "door": [
+     731.28,
+     -357.46,
+     -0.9719
+    ],
+    "wall": "wp_green",
+    "lay_ver": "v2-51782c94",
+    "street": "Russell St"
+   },
+   {
+    "id": "K-065-B",
+    "block": "K-065",
+    "type": "pursuit",
+    "tier": 5,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "rooftop run",
+    "crew": 5,
+    "loadout": "FALs and MP5s",
+    "objective": "Drop or tackle the lieutenant before he reaches his ride (162 m run)",
+    "entry": "he runs, you follow",
+    "note": "phase 2",
+    "door": [
+     753.98,
+     -324.21,
+     -0.9719
+    ],
+    "start": [
+     751.5,
+     -322.52
+    ],
+    "route": [
+     [
+      752.0,
+      -322.0
+     ],
+     [
+      748.0,
+      -306.0
+     ],
+     [
+      724.0,
+      -284.0
+     ],
+     [
+      668.0,
+      -248.0
+     ],
+     [
+      656.0,
+      -250.0
+     ],
+     [
+      636.0,
+      -278.0
+     ]
+    ],
+    "route_len": 162.2,
+    "roof": {
+     "a": [
+      714.92,
+      -278.16
+     ],
+     "b": [
+      699.51,
+      -268.26
+     ],
+     "h": 3.2,
+     "w": 2.6,
+     "ramp": 7.0
+    },
+    "ride": [
+     636.0,
+     -278.0,
+     2.191
+    ],
+    "crew_arch": [
+     "rifleman",
+     "rifleman",
+     "rifleman",
+     "rifleman",
+     "rifleman"
+    ],
+    "street": "Russell St"
+   },
+   {
+    "id": "K-065-C",
+    "block": "K-065",
+    "type": "stash_apt",
+    "tier": 5,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "Walk-up over a boarded store",
+    "crew": 8,
+    "loadout": "FALs and MP5s",
+    "objective": "Get to the stash (fbed) before they flush it - 60 s from the breach",
+    "entry": "buzzer door (front), back door or the fire escape",
+    "note": "phase 2",
+    "timer": 60,
+    "arch": "walkup",
+    "door": [
+     721.2,
+     -372.24,
+     -0.9719
+    ],
+    "wall": "wp_green",
+    "lay_ver": "v2-999e2539",
+    "street": "Russell St"
+   },
+   {
+    "id": "K-065-D",
+    "block": "K-065",
+    "type": "hostage",
+    "tier": 5,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "Two-storey corner house",
+    "entry": "front door (breach + bang, or kick)",
+    "crew": 10,
+    "loadout": "FALs and MP5s",
+    "objective": "Free the hostage in the bbed within 135 s of the breach - don't hit the hostage",
+    "timer": 135,
+    "arch": "corner",
+    "hostage_model": "cit_commuter",
+    "door": [
+     776.34,
+     -327.61,
+     0.5951
+    ],
+    "wall": "wp_cream",
+    "lay_ver": "v2-4c9a6627",
+    "street": "Jasper St"
+   }
+  ],
+  "K-066": [
+   {
+    "id": "K-066-A",
+    "block": "K-066",
+    "type": "bodega",
+    "tier": 5,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "Narrow bodega + flat upstairs",
+    "entry": "glass front door (breach + bang, or kick)",
+    "crew": 9,
+    "loadout": "FALs and MP5s",
+    "objective": "Drop the store boss (apt) and take the register cash (apt)",
+    "arch": "narrow",
+    "door": [
+     941.98,
+     -267.07,
+     -2.545
+    ],
+    "wall": "wp_cream",
+    "lay_ver": "v2-e70a199f",
+    "street": "Emerald St"
+   },
+   {
+    "id": "K-066-B",
+    "block": "K-066",
+    "type": "chop_shop",
+    "tier": 5,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "Chop shop (auto-body garage)",
+    "crew": 9,
+    "loadout": "rifles - FALs and MP5s",
+    "objective": "Clear the bay, drop the shop boss (office), grab the VIN book (office)",
+    "entry": "office door (front) or the back door",
+    "note": "phase 2",
+    "arch": "auto-body garage",
+    "door": [
+     871.62,
+     -165.27,
+     0.7051
+    ],
+    "wall": "wp_green",
+    "lay_ver": "v2-7f3b2f6b",
+    "street": "Braddock St"
+   },
+   {
+    "id": "K-066-C",
+    "block": "K-066",
+    "type": "hostage",
+    "tier": 5,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "Two-storey corner house",
+    "entry": "front door (breach + bang, or kick)",
+    "crew": 10,
+    "loadout": "FALs and MP5s",
+    "objective": "Free the hostage in the fbed within 135 s of the breach - don't hit the hostage",
+    "timer": 135,
+    "arch": "corner",
+    "hostage_model": "afl_flannel",
+    "door": [
+     926.07,
+     -256.26,
+     -2.545
+    ],
+    "wall": "wp_green",
+    "lay_ver": "v2-4dcd73b6",
+    "street": "Emerald St"
+   },
+   {
+    "id": "K-066-D",
+    "block": "K-066",
+    "type": "pursuit",
+    "tier": 5,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "rooftop run",
+    "crew": 5,
+    "loadout": "FALs and MP5s",
+    "objective": "Drop or tackle the lieutenant before he reaches his ride (536 m run)",
+    "entry": "he runs, you follow",
+    "note": "phase 2",
+    "door": [
+     965.86,
+     -283.28,
+     -2.545
+    ],
+    "start": [
+     964.17,
+     -285.76
+    ],
+    "route": [
+     [
+      964.0,
+      -286.0
+     ],
+     [
+      790.0,
+      -174.0
+     ],
+     [
+      778.0,
+      -176.0
+     ],
+     [
+      716.0,
+      -268.0
+     ],
+     [
+      718.0,
+      -278.0
+     ],
+     [
+      880.0,
+      -388.0
+     ]
+    ],
+    "route_len": 536.1,
+    "roof": {
+     "a": [
+      852.01,
+      -368.99
+     ],
+     "b": [
+      871.77,
+      -382.41
+     ],
+     "h": 3.2,
+     "w": 2.6,
+     "ramp": 7.0
+    },
+    "ride": [
+     880.0,
+     -388.0,
+     0.5965
+    ],
+    "crew_arch": [
+     "rifleman",
+     "rifleman",
+     "rifleman",
+     "rifleman",
+     "rifleman"
+    ],
+    "street": "Emerald St"
+   }
+  ],
+  "K-067": [
+   {
+    "id": "K-067-A",
+    "block": "K-067",
+    "type": "courier",
+    "tier": 5,
+    "live": true,
+    "district": "Harrowgate",
+    "car": [
+     847.68,
+     -213.26,
+     0.5999
+    ],
+    "out": [
+     0.565,
+     0.825
+    ],
+    "vehicle": "veh_van",
+    "building": "curbside hand-off",
+    "entry": "street approach - start shooting or get spotted",
+    "crew": 7,
+    "crew_arch": [
+     "heavy",
+     "rifleman",
+     "rifleman",
+     "rifleman",
+     "rusher",
+     "rifleman",
+     "rusher"
+    ],
+    "loadout": "FALs and MP5s",
+    "objective": "Drop the bag man + crew, grab the package from the trunk",
+    "street": "Emerald St"
+   },
+   {
+    "id": "K-067-B",
+    "block": "K-067",
+    "type": "chop_shop",
+    "tier": 5,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "Chop shop (auto-body garage)",
+    "crew": 9,
+    "loadout": "rifles - FALs and MP5s",
+    "objective": "Clear the bay, drop the shop boss (office), grab the VIN book (office)",
+    "entry": "office door (front) or the back door",
+    "note": "phase 2",
+    "arch": "auto-body garage",
+    "door": [
+     793.98,
+     -244.81,
+     -2.5466
+    ],
+    "wall": "wp_rose",
+    "lay_ver": "v2-67035415",
+    "street": "Helen St"
+   },
+   {
+    "id": "K-067-C",
+    "block": "K-067",
+    "type": "trap_house",
+    "tier": 5,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "Rigged shotgun row home",
+    "crew": 8,
+    "loadout": "FALs and MP5s",
+    "objective": "Cut the tripwires, check the doors, clear the house, take the stash (midbed)",
+    "entry": "front door or the back door",
+    "note": "phase 2",
+    "arch": "shotgun",
+    "traps": {
+     "wires": 4,
+     "doors": 3,
+     "dogs": 3
+    },
+    "door": [
+     929.97,
+     -336.84,
+     -2.5466
+    ],
+    "wall": "wp_rose",
+    "lay_ver": "v2-b2018072",
+    "street": "Helen St"
+   },
+   {
+    "id": "K-067-D",
+    "block": "K-067",
+    "type": "pursuit",
+    "tier": 5,
+    "live": false,
+    "district": "Harrowgate",
+    "building": "under-the-El run",
+    "crew": 10,
+    "loadout": "FALs and MP5s",
+    "objective": "Catch the lieutenant before he reaches his ride",
+    "entry": "he runs, you follow",
+    "note": "no clear escape route - design only"
+   }
+  ],
+  "K-068": [
+   {
+    "id": "K-068-A",
+    "block": "K-068",
+    "type": "rowhouse",
+    "tier": 5,
+    "live": true,
+    "district": "Harrowgate",
+    "door": [
+     758.13,
+     -299.18,
+     -2.5526
+    ],
+    "building": "Hong Shing HQ",
+    "entry": "front door (breach charge + bang, or kick)",
+    "crew": 18,
+    "loadout": "FALs and MP5s",
+    "objective": "Clear the house, drop the HVT, secure the stash",
+    "street": "Jasper St",
+    "note": "existing unique house (t92u layout)"
+   },
+   {
+    "id": "K-068-B",
+    "block": "K-068",
+    "type": "hostage",
+    "tier": 5,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "Trap house with a cellar",
+    "entry": "front door (breach + bang, or kick)",
+    "crew": 10,
+    "loadout": "FALs and MP5s",
+    "objective": "Free the hostage in the bbed within 135 s of the breach - don't hit the hostage",
+    "timer": 135,
+    "arch": "trap",
+    "hostage_model": "afl_flannel",
+    "door": [
+     866.53,
+     -371.6,
+     -2.5526
+    ],
+    "wall": "wp_green",
+    "lay_ver": "v2-9b571714",
+    "street": "Jasper St"
+   },
+   {
+    "id": "K-068-C",
+    "block": "K-068",
+    "type": "stash_apt",
+    "tier": 5,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "Walk-up over a boarded store",
+    "crew": 8,
+    "loadout": "FALs and MP5s",
+    "objective": "Get to the stash (fbed) before they flush it - 60 s from the breach",
+    "entry": "buzzer door (front), back door or the fire escape",
+    "note": "phase 2",
+    "timer": 60,
+    "arch": "walkup",
+    "door": [
+     790.25,
+     -320.64,
+     -2.5526
+    ],
+    "wall": "wp_cream",
+    "lay_ver": "v2-5c712174",
+    "street": "Jasper St"
+   },
+   {
+    "id": "K-068-D",
+    "block": "K-068",
+    "type": "courier",
+    "tier": 5,
+    "live": true,
+    "district": "Harrowgate",
+    "car": [
+     820.52,
+     -271.91,
+     3.7338
+    ],
+    "out": [
+     0.558,
+     0.83
+    ],
+    "vehicle": "veh_sedan",
+    "building": "curbside hand-off",
+    "entry": "street approach - start shooting or get spotted",
+    "crew": 7,
+    "crew_arch": [
+     "heavy",
+     "rifleman",
+     "rifleman",
+     "rifleman",
+     "rusher",
+     "rifleman",
+     "rifleman"
+    ],
+    "loadout": "FALs and MP5s",
+    "objective": "Drop the bag man + crew, grab the package from the trunk",
+    "street": "Helen St"
+   }
+  ],
+  "K-069": [
+   {
+    "id": "K-069-A",
+    "block": "K-069",
+    "type": "courier",
+    "tier": 4,
+    "live": true,
+    "district": "G St / Tioga",
+    "car": [
+     704.88,
+     -506.19,
+     0.6176
+    ],
+    "out": [
+     0.579,
+     0.815
+    ],
+    "vehicle": "veh_sedan",
+    "building": "curbside hand-off",
+    "entry": "street approach - start shooting or get spotted",
+    "crew": 6,
+    "crew_arch": [
+     "heavy",
+     "rusher",
+     "pistol",
+     "rifleman",
+     "rifleman",
+     "rusher"
+    ],
+    "loadout": "MP5s + a FAL or two",
+    "objective": "Drop the bag man + crew, grab the package from the trunk",
+    "street": "Kensington Ave"
+   },
+   {
+    "id": "K-069-B",
+    "block": "K-069",
+    "type": "trap_house",
+    "tier": 4,
+    "live": true,
+    "district": "G St / Tioga",
+    "building": "Rigged shotgun row home",
+    "crew": 7,
+    "loadout": "MP5s + a FAL or two",
+    "objective": "Cut the tripwires, check the doors, clear the house, take the stash (kitchen)",
+    "entry": "front door or the back door",
+    "note": "phase 2",
+    "arch": "shotgun",
+    "traps": {
+     "wires": 3,
+     "doors": 2,
+     "dogs": 2
+    },
+    "door": [
+     621.92,
+     -502.64,
+     -1.745
+    ],
+    "wall": "wp_rose",
+    "lay_ver": "v2-26e633c6",
+    "street": "J St"
+   },
+   {
+    "id": "K-069-C",
+    "block": "K-069",
+    "type": "chop_shop",
+    "tier": 4,
+    "live": true,
+    "district": "G St / Tioga",
+    "building": "Chop shop (tire shop)",
+    "crew": 8,
+    "loadout": "rifles - MP5s + a FAL or two",
+    "objective": "Clear the bay, drop the shop boss (office), grab the VIN book (office)",
+    "entry": "office door (front) or the back door",
+    "note": "phase 2",
+    "arch": "tire shop",
+    "door": [
+     768.66,
+     -558.84,
+     0.6176
+    ],
+    "wall": "wp_green",
+    "lay_ver": "v2-6a513088",
+    "street": "Kensington Ave"
+   }
+  ],
+  "K-070": [
+   {
+    "id": "K-070-A",
+    "block": "K-070",
+    "type": "courier",
+    "tier": 5,
+    "live": true,
+    "district": "Harrowgate",
+    "car": [
+     767.87,
+     -398.54,
+     2.1743
+    ],
+    "out": [
+     -0.823,
+     0.568
+    ],
+    "vehicle": "veh_sedan",
+    "building": "idling at the corner",
+    "entry": "street approach - start shooting or get spotted",
+    "crew": 7,
+    "crew_arch": [
+     "heavy",
+     "rifleman",
+     "rifleman",
+     "rusher",
+     "rifleman",
+     "rifleman",
+     "rusher"
+    ],
+    "loadout": "FALs and MP5s",
+    "objective": "Drop the bag man + crew, grab the package from the trunk",
+    "street": "Schiller St"
+   },
+   {
+    "id": "K-070-B",
+    "block": "K-070",
+    "type": "chop_shop",
+    "tier": 5,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "Chop shop (warehouse bay)",
+    "crew": 9,
+    "loadout": "rifles - FALs and MP5s",
+    "objective": "Clear the bay, drop the shop boss (office), grab the VIN book (office)",
+    "entry": "office door (front) or the back door",
+    "note": "phase 2",
+    "arch": "warehouse bay",
+    "door": [
+     786.42,
+     -380.44,
+     -0.9673
+    ],
+    "wall": "wp_rose",
+    "lay_ver": "v2-bb02228a",
+    "street": "Schiller St"
+   },
+   {
+    "id": "K-070-C",
+    "block": "K-070",
+    "type": "trap_house",
+    "tier": 5,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "Rigged shotgun row home",
+    "crew": 8,
+    "loadout": "FALs and MP5s",
+    "objective": "Cut the tripwires, check the doors, clear the house, take the stash (midbed)",
+    "entry": "front door or the back door",
+    "note": "phase 2",
+    "arch": "shotgun",
+    "traps": {
+     "wires": 4,
+     "doors": 3,
+     "dogs": 3
+    },
+    "door": [
+     858.18,
+     -383.13,
+     0.5969
+    ],
+    "wall": "wp_green",
+    "lay_ver": "v2-e371f342",
+    "street": "Jasper St"
+   },
+   {
+    "id": "K-070-D",
+    "block": "K-070",
+    "type": "bodega",
+    "tier": 5,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "Deli with a cellar count room",
+    "entry": "glass front door (breach + bang, or kick)",
+    "crew": 9,
+    "loadout": "FALs and MP5s",
+    "objective": "Drop the store boss (vault) and take the register cash (vault)",
+    "arch": "basement",
+    "door": [
+     797.21,
+     -364.78,
+     -0.9673
+    ],
+    "wall": "wp_rose",
+    "lay_ver": "v2-53778d21",
+    "street": "Schiller St"
+   }
+  ],
+  "K-071": [
+   {
+    "id": "K-071-A",
+    "block": "K-071",
+    "type": "courier",
+    "tier": 5,
+    "live": true,
+    "district": "Harrowgate",
+    "car": [
+     973.91,
+     -192.44,
+     3.8328
+    ],
+    "out": [
+     0.637,
+     0.77
+    ],
+    "vehicle": "veh_sedan",
+    "building": "curbside hand-off",
+    "entry": "street approach - start shooting or get spotted",
+    "crew": 7,
+    "crew_arch": [
+     "heavy",
+     "rusher",
+     "rifleman",
+     "rifleman",
+     "rifleman",
+     "rifleman",
+     "rifleman"
+    ],
+    "loadout": "FALs and MP5s",
+    "objective": "Drop the bag man + crew, grab the package from the trunk",
+    "street": "Joyce St"
+   },
+   {
+    "id": "K-071-B",
+    "block": "K-071",
+    "type": "chop_shop",
+    "tier": 5,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "Chop shop (warehouse bay)",
+    "crew": 9,
+    "loadout": "rifles - FALs and MP5s",
+    "objective": "Clear the bay, drop the shop boss (bay), grab the VIN book (office)",
+    "entry": "office door (front) or the back door",
+    "note": "phase 2",
+    "arch": "warehouse bay",
+    "door": [
+     984.61,
+     -240.1,
+     -2.4755
+    ],
+    "wall": "wp_cream",
+    "lay_ver": "v2-3724de77",
+    "street": "Braddock St"
+   },
+   {
+    "id": "K-071-C",
+    "block": "K-071",
+    "type": "trap_house",
+    "tier": 5,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "Rigged corner house",
+    "crew": 8,
+    "loadout": "FALs and MP5s",
+    "objective": "Cut the tripwires, check the doors, clear the house, take the stash (bbed)",
+    "entry": "front door or the back door",
+    "note": "phase 2",
+    "arch": "corner",
+    "traps": {
+     "wires": 4,
+     "doors": 3,
+     "dogs": 3
+    },
+    "door": [
+     962.6,
+     -222.8,
+     -2.4755
+    ],
+    "wall": "wp_cream",
+    "lay_ver": "v2-bfaaf570",
+    "street": "Braddock St"
+   },
+   {
+    "id": "K-071-D",
+    "block": "K-071",
+    "type": "bodega",
+    "tier": 5,
+    "live": true,
+    "district": "Harrowgate",
+    "building": "Corner deli, count room upstairs",
+    "entry": "glass front door (breach + bang, or kick)",
+    "crew": 9,
+    "loadout": "FALs and MP5s",
+    "objective": "Drop the store boss (office) and take the register cash (count1)",
+    "arch": "corner",
+    "door": [
+     991.62,
+     -213.58,
+     0.6912
+    ],
+    "wall": "wp_cream",
+    "lay_ver": "v2-826b41e5",
+    "street": "Joyce St"
+   }
+  ],
+  "K-072": [
+   {
+    "id": "K-072-A",
+    "block": "K-072",
+    "type": "courier",
+    "tier": 5,
+    "live": true,
+    "district": "Harrowgate",
+    "car": [
+     969.91,
+     -147.14,
+     2.271
+    ],
+    "out": [
+     -0.765,
+     0.644
+    ],
+    "vehicle": "veh_sedan",
+    "building": "double-parked drop",
+    "entry": "street approach - start shooting or get spotted",
+    "crew": 7,
+    "crew_arch": [
+     "heavy",
+     "rifleman",
+     "rusher",
+     "rifleman",
+     "rusher",
+     "rifleman",
+     "rusher"
+    ],
+    "loadout": "FALs and MP5s",
+    "objective": "Drop the bag man + crew, grab the package from the trunk",
+    "street": "Schiller St"
+   },
+   {
+    "id": "K-072-B",
+    "block": "K-072",
+    "type": "trap_house",
+    "tier": 5,
+    "live": false,
+    "district": "Harrowgate",
+    "building": "boarded row house",
+    "crew": 10,
+    "loadout": "FALs and MP5s",
+    "objective": "Disarm the traps, clear the house",
+    "entry": "front door or a board-up window",
+    "note": "no free house front on this block - design only"
+   },
+   {
+    "id": "K-072-C",
+    "block": "K-072",
+    "type": "pursuit",
+    "tier": 5,
+    "live": false,
+    "district": "Harrowgate",
+    "building": "alley run",
+    "crew": 10,
+    "loadout": "FALs and MP5s",
+    "objective": "Catch the lieutenant before he reaches his ride",
+    "entry": "he runs, you follow",
+    "note": "no free corner on this block - design only"
+   },
+   {
+    "id": "K-072-D",
+    "block": "K-072",
+    "type": "hostage",
+    "tier": 5,
+    "live": false,
+    "district": "Harrowgate",
+    "note": "no free house front on this block - design only"
+   }
+  ]
+ }
+}

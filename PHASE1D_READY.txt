@@ -1,0 +1,5 @@
+PHASE 1D READY (2026-12-04 15:20 ET): residents and the Afflicted are ON by default; the user's voice pack plays by context with subtitles.
+Audio fix (t81u): press ESC, P or pad START in game, or pick SETTINGS on the title menu, for the Master/SFX/Music/Voice sliders, MUTE ALL and the
+output device. Settings are saved between sessions.
+PC: K&A 98.7 fps (p95 12.9 ms), dense fight 81.0 fps (p95 16.0 ms). 72/72 strongholds manned; collision audit clean; 0 script errors.
+Details: AF7_PROGRESS.md (1D + audio sections). Shots: uploads_ute_v2_assets/resident_*, afflicted_*, audio_*.png

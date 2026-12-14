@@ -1,0 +1,24 @@
+# --- local junk / Godot caches
+.godot/
+*.import
+*.tmp
+*.log
+__pycache__/
+*.pyc
+.vscode/
+.idea/
+
+# --- big local-only folders (evidence and archives, not source)
+shots/
+uploads_ute_v2_assets/
+backups/
+backups_1b2/
+backup_c14_scripts/
+
+# --- OS
+Thumbs.db
+desktop.ini
+
+# --- session logs
+shots_log.txt
+shots_err.txt

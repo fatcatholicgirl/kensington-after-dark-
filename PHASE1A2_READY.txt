@@ -1,0 +1,7 @@
+PHASE 1A.2 (Philly streets rework) READY - 2026-12-04 06:40 America/New_York
+Build: ute_game_a2e.zip deployed to E:\UnderTheEl_v2 (KENSINGTON.bat / desktop shortcut). Not started: 1B.
+Dimensions: residential road 8.0 m curb-to-curb, little streets 5.2 m, Kensington Ave 15 m (El columns 0.5 m off the curb, deck spans the Ave), sidewalk 2.3 m (Ave 3.0), curb 0.15 m, corner radius 3 m, crosswalk 3 m, rowhouse frontage 4.4-5.0 m, height 7.6/10.4 m, depth 11.5 m, rear alley 3.2 m, yard wall 1.9 m, stoop 3 x 0.18 m. Sources: PHILLY_STREETS.md.
+Collision audit (PC + box): clean - 0 visuals without collision, 0 colliders without visuals, 0 invisible walls.
+Bot walks: grid 5.6 km 0 nudges, El 1.77 km 0 nudges, curb+stoop climbs 40/40.
+PC FPS (HD 630): spawn 74.6, residential 67.4, corner store 65.2, K&A 70.3, walk grid 74.3, walk El 66.3 (avg; p95 15-17 ms).
+Shots: uploads_ute_v2_assets/phillystreet_01..05.png, phillystreet_compare.png

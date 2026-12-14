@@ -1,0 +1,38 @@
+UNDER THE EL v2 - WEAPONS (AF-4)   written last, 2026-12-03 (America/New_York)
+=================================================================================
+Three new low-poly PS2-style weapons, built by tools/build_guns_v2.py (rerun: python3 tools/build_guns_v2.py
+from the project root). Old guns untouched; backup of assets/guns before this pass: backups/guns_before_v2/.
+
+MODELS  (E:\UnderTheEl_v2\assets\guns\ , box mirror /workspace/ute_v2/assets/guns/)
+  fn_fal.glb     592 tris  FN FAL, wood stock/handguard/grip, 20-rd box mag, folded carry handle, slotted flash hider,
+                           gas block + front sight ears, left charging handle, rear aperture. OAL 1.09 m (true scale).
+  mp5.glb        616 tris  H&K MP5A3, retractable stock (rods + buttplate), curved 30-rd mag, slimline handguard,
+                           cocking tube + angled handle, tri-lug barrel, hooded front post, rear drum sight,
+                           polymer trigger group with paddle release. OAL 0.70 m (stock extended).
+  glock17.glb    260 tris  Glock 17, serrated slide, ejection port, dot front/notch rear sights, square guard,
+                           raked grip with finger grooves + stippling, accessory rail, beavertail, mag base.
+  mag_fal.glb 72 / mag_mp5.glb 40 / mag_glock.glb 36 tris   separate mags for reload animation.
+  guns2_atlas.png  256x256 shared atlas, one material per gun (1 draw call each), nearest filtering via assets.gd.
+  guns_v2.json     tri counts.
+  Each GLB has marker empties in the v1 convention (+Z muzzle, +Y up, origin = firing-hand grip):
+  muzzle, grip_L (support hand), eject, mag, sight  -> works with char_rig.gd hold(w, "rifle"/"pistol") unchanged.
+
+PREVIEWS  (/workspace/uploads/ute_v2_assets/)
+  weapons_turnaround_fn_fal.png   side R, side L, top, 3/4 front, 3/4 rear, Reid ready, ready close, aim, aim close
+  weapons_turnaround_mp5.png      same layout
+  weapons_turnaround_glock17.png  side R, side L, top, 3/4 front, 3/4 rear, Reid pistol aim + close
+  weapons_lineup.png              all three + mags, same ortho scale
+  weapons_atlas_x2.png            texture atlas (2x nearest)
+  wpn_*.png                       26 raw 640x480 renders (rendered on MJ0792J3, HD 630, Compatibility/ANGLE)
+  Re-render: E:\UnderTheEl_v2\SHOTS_WEAPONS.bat  (gallery.gd --shots=weapons; output to E:\UnderTheEl_v2\shots\wpn_*)
+
+HONEST GAPS
+  - Textures are hand-painted procedurally (no reference sheet was given for these three); side detail is planar on
+    the profile caps, so the left side is the mirror of the right (port/charging-handle paint shows on both sides).
+  - Hand fit uses the generic rifle/pistol IK in char_rig.gd: on the FAL the support hand sits a bit low on the
+    handguard and the stock is longer than the M4's, so cheek weld in rifle_aim is approximate; Glock grip hand
+    wraps the frame but fingers are not posed around the trigger. Per-weapon hand offsets come with gunplay work.
+  - No moving parts yet (bolt/charging handle/slide are part of the single mesh); slide-lock / bolt-carrier
+    animation would need them split into child nodes - planned for the reload pass.
+  - FAL wood still reads a little orange under the studio key light; it tones down under the night grade.
+  - Not yet wired into hud_green.gd icons (hud_icon_* still M4/MP5SD/870/AK/M9) - will add with gunplay.

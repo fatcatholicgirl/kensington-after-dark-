@@ -1,0 +1,17 @@
+{
+ "m4a1": 608,
+ "m4a1_sd": 768,
+ "m4a1_acog": 824,
+ "m9": 152,
+ "m9_sd": 192,
+ "shotgun_870": 236,
+ "ak47": 344,
+ "mp5sd": 412,
+ "mag_stanag": 48,
+ "mag_ak": 36,
+ "mag_m9": 12,
+ "casing_556": 72,
+ "shell_12g": 64,
+ "muzzle_flash_1": 16,
+ "muzzle_flash_2": 16
+}

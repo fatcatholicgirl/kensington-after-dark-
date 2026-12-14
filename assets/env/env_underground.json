@@ -1,0 +1,157 @@
+{
+ "ug_wall_plain": {
+  "tris": 74,
+  "group": "ug_walls",
+  "atlas": 512
+ },
+ "ug_wall_door": {
+  "tris": 124,
+  "group": "ug_walls",
+  "atlas": 512
+ },
+ "ug_wall_vent": {
+  "tris": 86,
+  "group": "ug_walls",
+  "atlas": 512
+ },
+ "ug_wall_panels": {
+  "tris": 158,
+  "group": "ug_walls",
+  "atlas": 512
+ },
+ "ug_wall_panel_box": {
+  "tris": 134,
+  "group": "ug_walls",
+  "atlas": 512
+ },
+ "ug_wall_tunnel": {
+  "tris": 30,
+  "group": "ug_walls",
+  "atlas": 512
+ },
+ "ug_pillar": {
+  "tris": 12,
+  "group": "ug_walls",
+  "atlas": 512
+ },
+ "ug_staircase": {
+  "tris": 368,
+  "group": "ug_structures",
+  "atlas": 256
+ },
+ "ug_catwalk": {
+  "tris": 300,
+  "group": "ug_structures",
+  "atlas": 256
+ },
+ "ug_fence": {
+  "tris": 56,
+  "group": "ug_structures",
+  "atlas": 256
+ },
+ "ug_fence_gate": {
+  "tris": 92,
+  "group": "ug_structures",
+  "atlas": 256
+ },
+ "ug_barrier_concrete": {
+  "tris": 32,
+  "group": "ug_props",
+  "atlas": 256
+ },
+ "ug_barrier_hazard": {
+  "tris": 32,
+  "group": "ug_props",
+  "atlas": 256
+ },
+ "ug_dumpster": {
+  "tris": 132,
+  "group": "ug_props",
+  "atlas": 256
+ },
+ "ug_crates": {
+  "tris": 36,
+  "group": "ug_props",
+  "atlas": 256
+ },
+ "ug_pipe_l": {
+  "tris": 280,
+  "group": "ug_props",
+  "atlas": 256
+ },
+ "ug_pipe_straight": {
+  "tris": 184,
+  "group": "ug_props",
+  "atlas": 256
+ },
+ "ug_tank": {
+  "tris": 112,
+  "group": "ug_props",
+  "atlas": 256
+ },
+ "ug_lockers": {
+  "tris": 12,
+  "group": "ug_props",
+  "atlas": 256
+ },
+ "ug_shelving": {
+  "tris": 156,
+  "group": "ug_props",
+  "atlas": 256
+ },
+ "ug_barrels": {
+  "tris": 72,
+  "group": "ug_props",
+  "atlas": 256
+ },
+ "ug_chair": {
+  "tris": 72,
+  "group": "ug_props",
+  "atlas": 256
+ },
+ "ug_light_fluorescent": {
+  "tris": 36,
+  "group": "ug_lights",
+  "atlas": 256
+ },
+ "ug_light_wall": {
+  "tris": 56,
+  "group": "ug_lights",
+  "atlas": 256
+ },
+ "ug_light_pendant": {
+  "tris": 64,
+  "group": "ug_lights",
+  "atlas": 256
+ },
+ "ug_exit_sign": {
+  "tris": 12,
+  "group": "ug_lights",
+  "atlas": 256
+ },
+ "ug_security_camera": {
+  "tris": 36,
+  "group": "ug_lights",
+  "atlas": 256
+ },
+ "ug_electrical_panel": {
+  "tris": 12,
+  "group": "ug_props",
+  "atlas": 256
+ },
+ "ug_vent_fan": {
+  "tris": 26,
+  "group": "ug_props",
+  "atlas": 256
+ },
+ "ug_vent_large": {
+  "tris": 12,
+  "group": "ug_props",
+  "atlas": 256
+ },
+ "ug_vent_small": {
+  "tris": 12,
+  "group": "ug_props",
+  "atlas": 256
+ }
+}

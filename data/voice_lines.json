@@ -1,0 +1,1408 @@
+{
+"voices": [
+"voice_01",
+"voice_02",
+"voice_03"
+],
+"cats": {
+"01_neighborhood_complaints": [
+{
+"id": 1,
+"text": "This place has really gone to shit since Obama.",
+"dur": {
+"voice_01": 2.68,
+"voice_02": 2.48,
+"voice_03": 2.56
+}
+},
+{
+"id": 2,
+"text": "We didn't even have to lock our doors when I was growing up. Now look at the place.",
+"dur": {
+"voice_01": 4.44,
+"voice_02": 4.08,
+"voice_03": 4.2
+}
+},
+{
+"id": 3,
+"text": "Thirty-five years I've lived on this block, and every year it gets worse.",
+"dur": {
+"voice_01": 4.04,
+"voice_02": 3.72,
+"voice_03": 3.84
+}
+},
+{
+"id": 4,
+"text": "Used to be a beautiful neighborhood. Believe it or not.",
+"dur": {
+"voice_01": 3.12,
+"voice_02": 2.88,
+"voice_03": 2.96
+}
+},
+{
+"id": 5,
+"text": "My mother would be rolling over in her grave if she saw this shit.",
+"dur": {
+"voice_01": 3.64,
+"voice_02": 3.36,
+"voice_03": 3.44
+}
+},
+{
+"id": 6,
+"text": "I paid off my mortgage just in time for the neighborhood to fall apart.",
+"dur": {
+"voice_01": 3.96,
+"voice_02": 3.64,
+"voice_03": 3.76
+}
+},
+{
+"id": 7,
+"text": "They opened another smoke shop. Just what we needed.",
+"dur": {
+"voice_01": 2.96,
+"voice_02": 2.76,
+"voice_03": 2.84
+}
+},
+{
+"id": 8,
+"text": "Remember when we actually had a neighborhood supermarket?",
+"dur": {
+"voice_01": 3.36,
+"voice_02": 3.12,
+"voice_03": 3.2
+}
+},
+{
+"id": 9,
+"text": "Every time I look out my window, there's some new bullshit going on.",
+"dur": {
+"voice_01": 3.76,
+"voice_02": 3.44,
+"voice_03": 3.56
+}
+},
+{
+"id": 10,
+"text": "I would've moved years ago, but who's gonna buy my friggin' house?",
+"dur": {
+"voice_01": 3.6,
+"voice_02": 3.32,
+"voice_03": 3.44
+}
+},
+{
+"id": 11,
+"text": "You couldn't pay me to walk down here after dark.",
+"dur": {
+"voice_01": 2.72,
+"voice_02": 2.52,
+"voice_03": 2.6
+}
+},
+{
+"id": 12,
+"text": "I got three security cameras and somebody still stole my grill.",
+"dur": {
+"voice_01": 3.6,
+"voice_02": 3.32,
+"voice_03": 3.4
+}
+},
+{
+"id": 13,
+"text": "I swear this neighborhood is a whole different planet.",
+"dur": {
+"voice_01": 3.12,
+"voice_02": 2.88,
+"voice_03": 2.96
+}
+},
+{
+"id": 14,
+"text": "I just wanna sit on my steps without being bothered.",
+"dur": {
+"voice_01": 2.96,
+"voice_02": 2.64,
+"voice_03": 2.8
+}
+},
+{
+"id": 15,
+"text": "My grandmother raised six kids on this block.",
+"dur": {
+"voice_01": 2.6,
+"voice_02": 2.4,
+"voice_03": 2.48
+}
+}
+],
+"02_philadelphia_slang_and_humor": [
+{
+"id": 16,
+"text": "Yo, whose jawn is this?",
+"dur": {
+"voice_01": 1.68,
+"voice_02": 1.64,
+"voice_03": 1.64
+}
+},
+{
+"id": 17,
+"text": "Youse better not be blocking my steps.",
+"dur": {
+"voice_01": 2.24,
+"voice_02": 2.04,
+"voice_03": 2.12
+}
+},
+{
+"id": 18,
+"text": "All I wanted was a cheesesteak. Now look what I gotta deal with.",
+"dur": {
+"voice_01": 3.52,
+"voice_02": 3.24,
+"voice_03": 3.36
+}
+},
+{
+"id": 19,
+"text": "You got a bottle of wooder?",
+"dur": {
+"voice_01": 1.76,
+"voice_02": 1.72,
+"voice_03": 1.72
+}
+},
+{
+"id": 20,
+"text": "Get a load of this friggin' guy.",
+"dur": {
+"voice_01": 1.84,
+"voice_02": 1.8,
+"voice_03": 1.8
+}
+},
+{
+"id": 21,
+"text": "This dude's a whole different kind of dickhead.",
+"dur": {
+"voice_01": 2.72,
+"voice_02": 2.52,
+"voice_03": 2.56
+}
+},
+{
+"id": 22,
+"text": "Yo, you good, or what?",
+"dur": {
+"voice_01": 1.64,
+"voice_02": 1.6,
+"voice_03": 1.6
+}
+},
+{
+"id": 23,
+"text": "Who the hell steals a trash can?",
+"dur": {
+"voice_01": 1.84,
+"voice_02": 1.8,
+"voice_03": 1.8
+}
+},
+{
+"id": 24,
+"text": "I ain't walking all the way down there for a hoagie.",
+"dur": {
+"voice_01": 2.88,
+"voice_02": 2.64,
+"voice_03": 2.72
+}
+},
+{
+"id": 25,
+"text": "My cousin knows a guy who can fix that jawn.",
+"dur": {
+"voice_01": 2.44,
+"voice_02": 2.28,
+"voice_03": 2.32
+}
+},
+{
+"id": 26,
+"text": "What are youse looking at?",
+"dur": {
+"voice_01": 1.76,
+"voice_02": 1.72,
+"voice_03": 1.72
+}
+},
+{
+"id": 27,
+"text": "Go Birds!",
+"dur": {
+"voice_01": 1.28,
+"voice_02": 1.24,
+"voice_03": 1.28
+}
+},
+{
+"id": 28,
+"text": "That jawn's been sitting there since Christmas.",
+"dur": {
+"voice_01": 2.76,
+"voice_02": 2.56,
+"voice_03": 2.64
+}
+},
+{
+"id": 29,
+"text": "You want something done right, you gotta do it your damn self.",
+"dur": {
+"voice_01": 3.44,
+"voice_02": 3.16,
+"voice_03": 3.28
+}
+},
+{
+"id": 30,
+"text": "Look at this absolute jabroni.",
+"dur": {
+"voice_01": 1.84,
+"voice_02": 1.8,
+"voice_03": 1.8
+}
+}
+],
+"03_political_complaints": [
+{
+"id": 31,
+"text": "Every election they promise they're gonna clean this place up. Still waiting.",
+"dur": {
+"voice_01": 4.36,
+"voice_02": 4.0,
+"voice_03": 4.12
+}
+},
+{
+"id": 32,
+"text": "Politicians only come around here when they need votes.",
+"dur": {
+"voice_01": 3.2,
+"voice_02": 2.96,
+"voice_03": 3.04
+}
+},
+{
+"id": 33,
+"text": "Where the hell are my tax dollars going?",
+"dur": {
+"voice_01": 2.32,
+"voice_02": 2.12,
+"voice_03": 2.2
+}
+},
+{
+"id": 34,
+"text": "I don't care who's president. I just want my street cleaned.",
+"dur": {
+"voice_01": 3.32,
+"voice_02": 3.04,
+"voice_03": 3.16
+}
+},
+{
+"id": 35,
+"text": "The mayor oughta come live down here for a week.",
+"dur": {
+"voice_01": 2.72,
+"voice_02": 2.48,
+"voice_03": 2.56
+}
+},
+{
+"id": 36,
+"text": "They got money for everything except fixing this neighborhood.",
+"dur": {
+"voice_01": 3.64,
+"voice_02": 3.36,
+"voice_03": 3.44
+}
+},
+{
+"id": 37,
+"text": "City Council couldn't organize a barbecue.",
+"dur": {
+"voice_01": 2.48,
+"voice_02": 2.32,
+"voice_03": 2.36
+}
+},
+{
+"id": 38,
+"text": "Republican, Democrat, whatever. None of 'em fixed my sidewalk.",
+"dur": {
+"voice_01": 3.52,
+"voice_02": 3.24,
+"voice_03": 3.32
+}
+},
+{
+"id": 39,
+"text": "My property taxes went up again. For what?",
+"dur": {
+"voice_01": 2.4,
+"voice_02": 2.2,
+"voice_03": 2.28
+}
+},
+{
+"id": 40,
+"text": "I called the city three months ago. You think anybody showed up?",
+"dur": {
+"voice_01": 3.56,
+"voice_02": 3.28,
+"voice_03": 3.4
+}
+},
+{
+"id": 41,
+"text": "They oughta put City Hall right here and see how fast things change.",
+"dur": {
+"voice_01": 3.8,
+"voice_02": 3.52,
+"voice_03": 3.6
+}
+},
+{
+"id": 42,
+"text": "My brother's been complaining about the government since Reagan.",
+"dur": {
+"voice_01": 3.72,
+"voice_02": 3.44,
+"voice_03": 3.52
+}
+}
+],
+"04_septa_and_transportation": [
+{
+"id": 43,
+"text": "SEPTA said ten minutes. That was forty minutes ago.",
+"dur": {
+"voice_01": 2.92,
+"voice_02": 2.68,
+"voice_03": 2.76
+}
+},
+{
+"id": 44,
+"text": "The El smells like somebody microwaved a gym sock.",
+"dur": {
+"voice_01": 2.88,
+"voice_02": 2.64,
+"voice_03": 2.72
+}
+},
+{
+"id": 45,
+"text": "I missed my train because some asshole was arguing with the conductor.",
+"dur": {
+"voice_01": 3.96,
+"voice_02": 3.68,
+"voice_03": 3.8
+}
+},
+{
+"id": 46,
+"text": "Every time that train goes by, my whole house shakes.",
+"dur": {
+"voice_01": 3.0,
+"voice_02": 2.76,
+"voice_03": 2.84
+}
+},
+{
+"id": 47,
+"text": "They raised the fare and somehow the service got worse.",
+"dur": {
+"voice_01": 3.12,
+"voice_02": 2.88,
+"voice_03": 3.0
+}
+},
+{
+"id": 48,
+"text": "I could walk to Center City faster than this damn bus.",
+"dur": {
+"voice_01": 3.04,
+"voice_02": 2.8,
+"voice_03": 2.88
+}
+},
+{
+"id": 49,
+"text": "Somebody stole the wheels off my car. In broad daylight!",
+"dur": {
+"voice_01": 3.16,
+"voice_02": 2.92,
+"voice_03": 3.0
+}
+},
+{
+"id": 50,
+"text": "I got a parking ticket while I was sitting in the car.",
+"dur": {
+"voice_01": 2.96,
+"voice_02": 2.76,
+"voice_03": 2.84
+}
+},
+{
+"id": 51,
+"text": "PPA doesn't miss a friggin' thing.",
+"dur": {
+"voice_01": 1.96,
+"voice_02": 1.84,
+"voice_03": 1.88
+}
+},
+{
+"id": 52,
+"text": "The city fixed that pothole last week. It's already back.",
+"dur": {
+"voice_01": 3.2,
+"voice_02": 2.96,
+"voice_03": 3.04
+}
+},
+{
+"id": 53,
+"text": "My suspension's been through more than I have.",
+"dur": {
+"voice_01": 2.64,
+"voice_02": 2.44,
+"voice_03": 2.52
+}
+},
+{
+"id": 54,
+"text": "I should've taken the bus. Actually, never mind.",
+"dur": {
+"voice_01": 2.72,
+"voice_02": 2.52,
+"voice_03": 2.56
+}
+}
+],
+"05_cartel_occupation_dialogue": [
+{
+"id": 55,
+"text": "Those guys took over the old corner store.",
+"dur": {
+"voice_01": 2.44,
+"voice_02": 2.24,
+"voice_03": 2.32
+}
+},
+{
+"id": 56,
+"text": "Used to get my breakfast sandwich in there every morning.",
+"dur": {
+"voice_01": 3.28,
+"voice_02": 3.0,
+"voice_03": 3.12
+}
+},
+{
+"id": 57,
+"text": "Nobody knows where these Black Lotus people came from.",
+"dur": {
+"voice_01": 3.12,
+"voice_02": 2.88,
+"voice_03": 2.96
+}
+},
+{
+"id": 58,
+"text": "I don't even recognize half the people on this block anymore.",
+"dur": {
+"voice_01": 3.44,
+"voice_02": 3.16,
+"voice_03": 3.25
+}
+},
+{
+"id": 59,
+"text": "They got that whole warehouse boarded up.",
+"dur": {
+"voice_01": 2.4,
+"voice_02": 2.24,
+"voice_03": 2.28
+}
+},
+{
+"id": 60,
+"text": "Ever since that Black Lotus crap showed up, everything's been different.",
+"dur": {
+"voice_01": 4.08,
+"voice_02": 3.76,
+"voice_03": 3.88
+}
+},
+{
+"id": 61,
+"text": "My nephew got mixed up with that stuff. Hasn't been himself since.",
+"dur": {
+"voice_01": 3.68,
+"voice_02": 3.36,
+"voice_03": 3.48
+}
+},
+{
+"id": 62,
+"text": "Somebody needs to shut that operation down.",
+"dur": {
+"voice_01": 2.52,
+"voice_02": 2.36,
+"voice_03": 2.4
+}
+},
+{
+"id": 63,
+"text": "I don't mess with those guys. I got a family.",
+"dur": {
+"voice_01": 2.44,
+"voice_02": 2.28,
+"voice_03": 2.32
+}
+},
+{
+"id": 64,
+"text": "They turned my favorite Chinese restaurant into some kind of headquarters.",
+"dur": {
+"voice_01": 4.28,
+"voice_02": 3.96,
+"voice_03": 4.08
+}
+},
+{
+"id": 65,
+"text": "I just keep my head down and mind my business.",
+"dur": {
+"voice_01": 2.56,
+"voice_02": 2.36,
+"voice_03": 2.44
+}
+},
+{
+"id": 66,
+"text": "You here to do something about these assholes?",
+"dur": {
+"voice_01": 2.68,
+"voice_02": 2.48,
+"voice_03": 2.56
+}
+},
+{
+"id": 67,
+"text": "About time somebody showed up.",
+"dur": {
+"voice_01": 1.84,
+"voice_02": 1.8,
+"voice_03": 1.8
+}
+},
+{
+"id": 68,
+"text": "The whole block's scared of those guys.",
+"dur": {
+"voice_01": 2.24,
+"voice_02": 2.08,
+"voice_03": 2.16
+}
+},
+{
+"id": 69,
+"text": "I just want my neighborhood back.",
+"dur": {
+"voice_01": 1.96,
+"voice_02": 1.84,
+"voice_03": 1.88
+}
+}
+],
+"06_reactions_to_afflicted_npcs": [
+{
+"id": 70,
+"text": "Poor bastard. He used to work with my brother.",
+"dur": {
+"voice_01": 2.6,
+"voice_02": 2.4,
+"voice_03": 2.48
+}
+},
+{
+"id": 71,
+"text": "That Black Lotus stuff is no joke.",
+"dur": {
+"voice_01": 1.96,
+"voice_02": 1.84,
+"voice_03": 1.88
+}
+},
+{
+"id": 72,
+"text": "She used to live two doors down from me.",
+"dur": {
+"voice_01": 2.24,
+"voice_02": 2.08,
+"voice_03": 2.16
+}
+},
+{
+"id": 73,
+"text": "Jesus Christ, somebody get that guy an ambulance.",
+"dur": {
+"voice_01": 2.84,
+"voice_02": 2.6,
+"voice_03": 2.68
+}
+},
+{
+"id": 74,
+"text": "He was perfectly fine a couple months ago.",
+"dur": {
+"voice_01": 2.44,
+"voice_02": 2.24,
+"voice_03": 2.32
+}
+},
+{
+"id": 75,
+"text": "I don't know what they put in that stuff, but it ain't right.",
+"dur": {
+"voice_01": 3.28,
+"voice_02": 3.0,
+"voice_03": 3.04
+}
+},
+{
+"id": 76,
+"text": "Yo, give that guy some space.",
+"dur": {
+"voice_01": 1.8,
+"voice_02": 1.76,
+"voice_03": 1.76
+}
+},
+{
+"id": 77,
+"text": "He's been standing there talking to a mailbox for twenty minutes.",
+"dur": {
+"voice_01": 3.68,
+"voice_02": 3.4,
+"voice_03": 3.52
+}
+},
+{
+"id": 78,
+"text": "Somebody oughta check if she's okay.",
+"dur": {
+"voice_01": 2.12,
+"voice_02": 1.96,
+"voice_03": 2.0
+}
+},
+{
+"id": 79,
+"text": "I hope they figure out how to help these people.",
+"dur": {
+"voice_01": 2.72,
+"voice_02": 2.48,
+"voice_03": 2.56
+}
+},
+{
+"id": 80,
+"text": "That guy just tried to fight a parking meter.",
+"dur": {
+"voice_01": 2.56,
+"voice_02": 2.36,
+"voice_03": 2.44
+}
+},
+{
+"id": 81,
+"text": "My cousin went through the same thing. He's doing better now.",
+"dur": {
+"voice_01": 3.4,
+"voice_02": 3.12,
+"voice_03": 3.24
+}
+}
+],
+"07_reactions_to_the_player": [
+{
+"id": 82,
+"text": "You some kinda federal agent or something?",
+"dur": {
+"voice_01": 2.48,
+"voice_02": 2.28,
+"voice_03": 2.36
+}
+},
+{
+"id": 83,
+"text": "What are you, Robocop?",
+"dur": {
+"voice_01": 1.64,
+"voice_02": 1.6,
+"voice_03": 1.64
+}
+},
+{
+"id": 84,
+"text": "You lost, sweetheart?",
+"dur": {
+"voice_01": 1.64,
+"voice_02": 1.6,
+"voice_03": 1.64
+}
+},
+{
+"id": 85,
+"text": "You don't look like you're from around here.",
+"dur": {
+"voice_01": 2.48,
+"voice_02": 2.28,
+"voice_03": 2.36
+}
+},
+{
+"id": 86,
+"text": "That's one hell of an outfit.",
+"dur": {
+"voice_01": 1.8,
+"voice_02": 1.76,
+"voice_03": 1.76
+}
+},
+{
+"id": 87,
+"text": "You got a permit for that thing?",
+"dur": {
+"voice_01": 1.84,
+"voice_02": 1.8,
+"voice_03": 1.8
+}
+},
+{
+"id": 88,
+"text": "Whatever you're doing, don't scratch my car.",
+"dur": {
+"voice_01": 2.52,
+"voice_02": 2.32,
+"voice_03": 2.4
+}
+},
+{
+"id": 89,
+"text": "If you're gonna start trouble, do it away from my house.",
+"dur": {
+"voice_01": 3.08,
+"voice_02": 2.77,
+"voice_03": 2.92
+}
+},
+{
+"id": 90,
+"text": "You need directions or something?",
+"dur": {
+"voice_01": 2.0,
+"voice_02": 1.88,
+"voice_03": 1.92
+}
+},
+{
+"id": 91,
+"text": "You look like you're having a worse day than me.",
+"dur": {
+"voice_01": 2.68,
+"voice_02": 2.48,
+"voice_03": 2.56
+}
+},
+{
+"id": 92,
+"text": "Hey, while you're here, somebody stole my bike.",
+"dur": {
+"voice_01": 2.64,
+"voice_02": 2.44,
+"voice_03": 2.52
+}
+},
+{
+"id": 93,
+"text": "You with the city? Nah, you look too busy.",
+"dur": {
+"voice_01": 2.32,
+"voice_02": 2.12,
+"voice_03": 2.2
+}
+},
+{
+"id": 94,
+"text": "You look like one of those people from a video game.",
+"dur": {
+"voice_01": 2.92,
+"voice_02": 2.68,
+"voice_03": 2.76
+}
+},
+{
+"id": 95,
+"text": "Don't mind me. I'm just getting my coffee.",
+"dur": {
+"voice_01": 2.32,
+"voice_02": 2.16,
+"voice_03": 2.24
+}
+},
+{
+"id": 96,
+"text": "Good luck with whatever the hell you're doing.",
+"dur": {
+"voice_01": 2.64,
+"voice_02": 2.44,
+"voice_03": 2.52
+}
+}
+],
+"08_combat_reactions": [
+{
+"id": 97,
+"text": "Jesus Christ! Not again!",
+"dur": {
+"voice_01": 1.72,
+"voice_02": 1.68,
+"voice_03": 1.68
+}
+},
+{
+"id": 98,
+"text": "Youse are outta your friggin' minds!",
+"dur": {
+"voice_01": 2.12,
+"voice_02": 1.96,
+"voice_03": 2.0
+}
+},
+{
+"id": 99,
+"text": "I'm going inside!",
+"dur": {
+"voice_01": 1.52,
+"voice_02": 1.48,
+"voice_03": 1.52
+}
+},
+{
+"id": 100,
+"text": "That's it! I'm moving to Jersey!",
+"dur": {
+"voice_01": 1.84,
+"voice_02": 1.8,
+"voice_03": 1.8
+}
+},
+{
+"id": 101,
+"text": "Hey! That's my car!",
+"dur": {
+"voice_01": 1.56,
+"voice_02": 1.52,
+"voice_03": 1.52
+}
+},
+{
+"id": 102,
+"text": "Get away from my damn house!",
+"dur": {
+"voice_01": 1.76,
+"voice_02": 1.72,
+"voice_03": 1.76
+}
+},
+{
+"id": 103,
+"text": "I just got that window replaced!",
+"dur": {
+"voice_01": 1.92,
+"voice_02": 1.8,
+"voice_03": 1.84
+}
+},
+{
+"id": 104,
+"text": "Somebody call 911!",
+"dur": {
+"voice_01": 1.76,
+"voice_02": 1.72,
+"voice_03": 1.76
+}
+},
+{
+"id": 105,
+"text": "Are you friggin' kidding me?",
+"dur": {
+"voice_01": 1.8,
+"voice_02": 1.76,
+"voice_03": 1.76
+}
+},
+{
+"id": 106,
+"text": "I ain't getting involved in this shit!",
+"dur": {
+"voice_01": 2.2,
+"voice_02": 2.04,
+"voice_03": 2.08
+}
+},
+{
+"id": 107,
+"text": "My wife's gonna kill me if I don't get home!",
+"dur": {
+"voice_01": 2.4,
+"voice_02": 2.2,
+"voice_03": 2.28
+}
+},
+{
+"id": 108,
+"text": "Not the Wawa bag!",
+"dur": {
+"voice_01": 1.52,
+"voice_02": 1.48,
+"voice_03": 1.52
+}
+},
+{
+"id": 109,
+"text": "Everybody get inside!",
+"dur": {
+"voice_01": 1.68,
+"voice_02": 1.64,
+"voice_03": 1.64
+}
+},
+{
+"id": 110,
+"text": "What the hell is happening out here?",
+"dur": {
+"voice_01": 2.12,
+"voice_02": 1.96,
+"voice_03": 2.0
+}
+},
+{
+"id": 111,
+"text": "I knew I should've stayed home today.",
+"dur": {
+"voice_01": 2.12,
+"voice_02": 1.96,
+"voice_03": 2.04
+}
+}
+],
+"09_eagles_and_philadelphia_sports": [
+{
+"id": 112,
+"text": "If the Eagles lose Sunday, don't even talk to me.",
+"dur": {
+"voice_01": 2.72,
+"voice_02": 2.48,
+"voice_03": 2.56
+}
+},
+{
+"id": 113,
+"text": "Go Birds, baby!",
+"dur": {
+"voice_01": 1.48,
+"voice_02": 1.44,
+"voice_03": 1.44
+}
+},
+{
+"id": 114,
+"text": "My blood pressure's been screwed up since football season started.",
+"dur": {
+"voice_01": 3.8,
+"voice_02": 3.48,
+"voice_03": 3.6
+}
+},
+{
+"id": 115,
+"text": "I named my dog after Brian Dawkins.",
+"dur": {
+"voice_01": 2.04,
+"voice_02": 1.88,
+"voice_03": 1.96
+}
+},
+{
+"id": 116,
+"text": "I don't trust anybody wearing a Cowboys jersey.",
+"dur": {
+"voice_01": 2.72,
+"voice_02": 2.52,
+"voice_03": 2.56
+}
+},
+{
+"id": 117,
+"text": "The Phillies better not disappoint me again.",
+"dur": {
+"voice_01": 2.6,
+"voice_02": 2.4,
+"voice_03": 2.48
+}
+},
+{
+"id": 118,
+"text": "I got enough problems without watching the Sixers.",
+"dur": {
+"voice_01": 2.92,
+"voice_02": 2.72,
+"voice_03": 2.8
+}
+},
+{
+"id": 119,
+"text": "My son moved to Dallas. We don't talk about it.",
+"dur": {
+"voice_01": 2.56,
+"voice_02": 2.36,
+"voice_03": 2.44
+}
+},
+{
+"id": 120,
+"text": "The Eagles winning is the only thing keeping this city together.",
+"dur": {
+"voice_01": 3.64,
+"voice_02": 3.36,
+"voice_03": 3.48
+}
+},
+{
+"id": 121,
+"text": "You could hear my neighbor screaming from three blocks away.",
+"dur": {
+"voice_01": 3.44,
+"voice_02": 3.2,
+"voice_03": 3.28
+}
+},
+{
+"id": 122,
+"text": "I missed my own anniversary watching the Birds.",
+"dur": {
+"voice_01": 2.72,
+"voice_02": 2.52,
+"voice_03": 2.6
+}
+},
+{
+"id": 123,
+"text": "My wife says it's just a game. Can you believe that shit?",
+"dur": {
+"voice_01": 3.12,
+"voice_02": 2.88,
+"voice_03": 2.96
+}
+}
+],
+"10_random_everyday_conversations": [
+{
+"id": 124,
+"text": "My landlord raised the rent and the ceiling still leaks.",
+"dur": {
+"voice_01": 3.2,
+"voice_02": 2.96,
+"voice_03": 3.04
+}
+},
+{
+"id": 125,
+"text": "My brother-in-law owes me eighty bucks.",
+"dur": {
+"voice_01": 2.28,
+"voice_02": 2.12,
+"voice_03": 2.16
+}
+},
+{
+"id": 126,
+"text": "I got work at six tomorrow. This is ridiculous.",
+"dur": {
+"voice_01": 2.64,
+"voice_02": 2.44,
+"voice_03": 2.52
+}
+},
+{
+"id": 127,
+"text": "My mechanic said it was the transmission. It's always the friggin' transmission.",
+"dur": {
+"voice_01": 4.52,
+"voice_02": 4.16,
+"voice_03": 4.28
+}
+},
+{
+"id": 128,
+"text": "My wife sent me out for milk two hours ago.",
+"dur": {
+"voice_01": 2.4,
+"voice_02": 2.2,
+"voice_03": 2.28
+}
+},
+{
+"id": 129,
+"text": "I ain't paying nine dollars for a hoagie.",
+"dur": {
+"voice_01": 2.32,
+"voice_02": 2.16,
+"voice_03": 2.24
+}
+},
+{
+"id": 130,
+"text": "Remember when Tastykakes were cheap?",
+"dur": {
+"voice_01": 2.2,
+"voice_02": 2.04,
+"voice_03": 2.08
+}
+},
+{
+"id": 131,
+"text": "I gotta stop drinking coffee after eight.",
+"dur": {
+"voice_01": 2.4,
+"voice_02": 2.24,
+"voice_03": 2.28
+}
+},
+{
+"id": 132,
+"text": "My neighbor's dog hasn't shut up since Tuesday.",
+"dur": {
+"voice_01": 2.68,
+"voice_02": 2.48,
+"voice_03": 2.56
+}
+},
+{
+"id": 133,
+"text": "My cousin's opening a pizza shop. Third business this year.",
+"dur": {
+"voice_01": 3.32,
+"voice_02": 3.08,
+"voice_03": 3.16
+}
+},
+{
+"id": 134,
+"text": "I got a freezer full of scrapple.",
+"dur": {
+"voice_01": 1.92,
+"voice_02": 1.84,
+"voice_03": 1.84
+}
+},
+{
+"id": 135,
+"text": "I can't believe how much cigarettes cost now.",
+"dur": {
+"voice_01": 2.6,
+"voice_02": 2.4,
+"voice_03": 2.44
+}
+},
+{
+"id": 136,
+"text": "My knees tell me it's gonna rain.",
+"dur": {
+"voice_01": 1.88,
+"voice_02": 1.8,
+"voice_03": 1.84
+}
+},
+{
+"id": 137,
+"text": "Somebody keeps stealing my Amazon packages.",
+"dur": {
+"voice_01": 2.6,
+"voice_02": 2.4,
+"voice_03": 2.48
+}
+},
+{
+"id": 138,
+"text": "I'm too old for this shit.",
+"dur": {
+"voice_01": 1.72,
+"voice_02": 1.68,
+"voice_03": 1.68
+}
+}
+],
+"11_immediately_after_block_liberation": [
+{
+"id": 139,
+"text": "Holy shit, you actually did it!",
+"dur": {
+"voice_01": 1.84,
+"voice_02": 1.8,
+"voice_03": 1.8
+}
+},
+{
+"id": 140,
+"text": "They're gone? All of 'em?",
+"dur": {
+"voice_01": 1.68,
+"voice_02": 1.64,
+"voice_03": 1.68
+}
+},
+{
+"id": 141,
+"text": "I can finally open my damn windows.",
+"dur": {
+"voice_01": 2.04,
+"voice_02": 1.88,
+"voice_03": 1.96
+}
+},
+{
+"id": 142,
+"text": "You're doing a better job than the city.",
+"dur": {
+"voice_01": 2.28,
+"voice_02": 2.08,
+"voice_03": 2.16
+}
+},
+{
+"id": 143,
+"text": "First time I've seen this block quiet in months.",
+"dur": {
+"voice_01": 2.72,
+"voice_02": 2.52,
+"voice_03": 2.6
+}
+},
+{
+"id": 144,
+"text": "Yo, everybody! It's over!",
+"dur": {
+"voice_01": 1.72,
+"voice_02": 1.68,
+"voice_03": 1.68
+}
+},
+{
+"id": 145,
+"text": "I gotta call my sister and tell her.",
+"dur": {
+"voice_01": 2.04,
+"voice_02": 1.88,
+"voice_03": 1.96
+}
+},
+{
+"id": 146,
+"text": "Thank God somebody finally did something.",
+"dur": {
+"voice_01": 2.48,
+"voice_02": 2.28,
+"voice_03": 2.36
+}
+},
+{
+"id": 147,
+"text": "You want a bottle of wooder? Something to eat?",
+"dur": {
+"voice_01": 2.6,
+"voice_02": 2.4,
+"voice_03": 2.45
+}
+},
+{
+"id": 148,
+"text": "Come here, sweetheart. Lemme give you a hug.",
+"dur": {
+"voice_01": 2.48,
+"voice_02": 2.28,
+"voice_03": 2.36
+}
+},
+{
+"id": 149,
+"text": "I haven't seen my neighbors this happy in years.",
+"dur": {
+"voice_01": 2.72,
+"voice_02": 2.52,
+"voice_03": 2.6
+}
+},
+{
+"id": 150,
+"text": "You got no idea what this means to us.",
+"dur": {
+"voice_01": 2.12,
+"voice_02": 1.96,
+"voice_03": 2.04
+}
+},
+{
+"id": 151,
+"text": "You cleared the block? Good. Now do something about the parking.",
+"dur": {
+"voice_01": 3.6,
+"voice_02": 3.32,
+"voice_03": 3.4
+}
+},
+{
+"id": 152,
+"text": "Somebody get this lady a cheesesteak!",
+"dur": {
+"voice_01": 2.2,
+"voice_02": 2.04,
+"voice_03": 2.12
+}
+},
+{
+"id": 153,
+"text": "I might actually sleep tonight.",
+"dur": {
+"voice_01": 1.88,
+"voice_02": 1.8,
+"voice_03": 1.84
+}
+}
+]
+}
+}

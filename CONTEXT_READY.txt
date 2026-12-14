@@ -1,0 +1,4 @@
+CONTEXT READY - 2026-12-04 08:24 America/New_York
+CONTEXT.md (full project context, script-generated inventory via tools/make_context_inventory.py) + CHAT_LOG.md (191 messages)
+Box: /workspace/ute_v2  Uploads: /workspace/uploads/ute_v2_assets  PC: E:\UnderTheEl_v2 and E:\UnderTheEl_v2\uploads_ute_v2_assets
+1A.3 marked in progress; its section is updated when 1A.3 finishes.

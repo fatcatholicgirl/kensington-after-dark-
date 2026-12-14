@@ -1,0 +1,5 @@
+PHASE 1A READY - KENSINGTON: AFTER DARK open world - 2026-12-04 05:36 EST
+Launch: Desktop "Kensington After Dark" -> E:\UnderTheEl_v2\KENSINGTON.bat (fullscreen, title menu). PLAY.bat / RAID.bat unchanged and working.
+Perf (HD 630, novsync): walking 92.8 fps avg / p99 14.0 ms; densest spot (Allegheny) 87.4 fps avg / p99 14.4 ms; ~175-187 draw calls.
+Smoke: PLAY, RAID, KENSINGTON and the shortcut all launch, 0 SCRIPT ERROR. Build: ute_game_af7.zip.
+Controls, world facts and gaps: PHASE1A_NOTES.md. Phases 1B/1C/1D not started.

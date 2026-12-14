@@ -1,0 +1,152 @@
+UNDER THE EL v2 - ENVIRONMENT + HUD READY  (written 2026-12-03 ~4:07 PM EST)
+Project: E:\UnderTheEl_v2 (mirrored from box /workspace/ute_v2). Godot 4.7.2 Compatibility, 640x480 internal, nearest filtering.
+
+HOW TO VIEW
+  SHOTS_ENV.bat     -> renders every group contact sheet, per-asset front/3-4 shots, street + wet + underground composites, target mimics into shots\
+  SHOTS_TARGET.bat  -> just the two target-shot mimics (shot 1 / shot 4 framing) with the green HUD
+  Assets: assets\env\*.glb (each with *_atlas.png), tiling textures assets\env\tile_*.png, HUD assets assets\hud\
+  Builders: tools\build_env_street.py, tools\build_env_rowhouse.py, tools\build_env_underground.py, tools\envlib.py, tools\compare_env.py
+  HUD: scripts\hud.gd (sheet LIFE/minimap/ammo mock), scripts\hud_green.gd (target-shot green HUD)
+
+METHOD
+  Faces are perspective-rectified (homography) crops of the sheets packed into per-asset 256/512 atlases with a baked
+  ground-AO gradient; hidden faces use the sheets' own texture-sample swatches as tiling materials; railings/fences/decals/
+  grass/rubble are alpha-mask cards cut from the sheet background. Relief (cornices, brackets, sills, stoops, iron railings,
+  awnings, fire escape, El girders/bents) is real low-poly geometry. No gameplay/collision built.
+
+== STREET SHEET (sheet_env_street.jpg): 27 assets ==
+  bld_rowhouse               248 tris  atlas 512px  [buildings]
+  bld_shop                    52 tris  atlas 512px  [buildings]
+  bld_warehouse              158 tris  atlas 512px  [buildings]
+  el_section                 936 tris  atlas 512px  [buildings]
+  prop_phone_booth            48 tris  atlas 256px  [props]
+  prop_mailbox               100 tris  atlas 256px  [props]
+  prop_news_box               24 tris  atlas 256px  [props]
+  prop_trash_can              72 tris  atlas 256px  [props]
+  prop_trash_bags            240 tris  atlas 256px  [props]
+  prop_pallet                144 tris  atlas 256px  [props]
+  prop_barrel                 98 tris  atlas 256px  [props]
+  prop_dumpster_green        132 tris  atlas 256px  [props]
+  prop_dumpster_red          132 tris  atlas 256px  [props]
+  fence_chainlink            186 tris  atlas 256px  [fences]
+  fence_gate                 174 tris  atlas 256px  [fences]
+  barrier_jersey_yellow       32 tris  atlas 256px  [fences]
+  barrier_concrete            32 tris  atlas 256px  [fences]
+  det_elec_box                56 tris  atlas 256px  [props]
+  det_meter_boxes             84 tris  atlas 256px  [props]
+  det_ac_unit                 36 tris  atlas 256px  [props]
+  veh_van                    280 tris  atlas 512px  [vehicles]
+  veh_suv                    280 tris  atlas 512px  [vehicles]
+  veh_sedan                  280 tris  atlas 512px  [vehicles]
+  veh_police                 292 tris  atlas 512px  [vehicles]
+  rubble_concrete             72 tris  atlas 512px  [terrain]
+  rubble_wood                 72 tris  atlas 512px  [terrain]
+  grass_tufts                 12 tris  atlas 512px  [vegetation]
+
+== KENSINGTON ROWHOUSE SHEET (sheet_env_rowhouses.jpg): 57 assets ==
+  rh_row3                   1040 tris  atlas 512px  [buildings]
+  rh_narrow                  396 tris  atlas 512px  [buildings]
+  rh_abandoned               396 tris  atlas 512px  [buildings]
+  rh_corner                  970 tris  atlas 512px  [buildings]
+  rh_rear_wall                50 tris  atlas 512px  [buildings]
+  rh_stoop                   184 tris  atlas 256px  [modules]
+  rh_cellar_door              48 tris  atlas 256px  [modules]
+  rh_bay_window               30 tris  atlas 256px  [modules]
+  rh_parapet_bracket          22 tris  atlas 256px  [modules]
+  rh_parapet_flat             22 tris  atlas 256px  [modules]
+  rh_parapet_stepped          22 tris  atlas 256px  [modules]
+  rh_door_1                   36 tris  atlas 256px  [modules]
+  rh_door_2                   36 tris  atlas 256px  [modules]
+  rh_door_3                   36 tris  atlas 256px  [modules]
+  rh_door_4                   36 tris  atlas 256px  [modules]
+  rh_window_1                 12 tris  atlas 256px  [modules]
+  rh_window_2                 12 tris  atlas 256px  [modules]
+  rh_window_3                 24 tris  atlas 256px  [modules]
+  rh_window_4                 12 tris  atlas 256px  [modules]
+  rh_window_5                 12 tris  atlas 256px  [modules]
+  rh_awning_1                 18 tris  atlas 256px  [modules]
+  rh_awning_2                 18 tris  atlas 256px  [modules]
+  rh_awning_3                 18 tris  atlas 256px  [modules]
+  rh_fire_escape             236 tris  atlas 256px  [modules]
+  rh_railing_1                 4 tris  atlas 256px  [modules]
+  rh_railing_2                 4 tris  atlas 256px  [modules]
+  rh_railing_3                 4 tris  atlas 256px  [modules]
+  rh_fence_wood               28 tris  atlas 256px  [modules]
+  rh_gate_wood                12 tris  atlas 256px  [modules]
+  rh_utility_details          96 tris  atlas 256px  [props]
+  rh_mailbox_wall             12 tris  atlas 256px  [props]
+  rh_mailbox_usps            100 tris  atlas 256px  [props]
+  rh_street_signs             40 tris  atlas 256px  [props]
+  rh_utility_pole            306 tris  atlas 256px  [props]
+  rh_street_lamp             100 tris  atlas 256px  [props]
+  rh_sedan                   280 tris  atlas 512px  [vehicles]
+  rh_dumpster                132 tris  atlas 256px  [props]
+  rh_recycle_bin              72 tris  atlas 256px  [props]
+  rh_trash_can                60 tris  atlas 256px  [props]
+  rh_trash_bag               100 tris  atlas 256px  [props]
+  rh_pallets                 112 tris  atlas 256px  [props]
+  rh_crate_wood               12 tris  atlas 256px  [props]
+  rh_milk_crate               24 tris  atlas 256px  [props]
+  rh_barrier_jersey           32 tris  atlas 256px  [fences]
+  rh_barrier_concrete         32 tris  atlas 256px  [fences]
+  rh_traffic_cone             28 tris  atlas 256px  [props]
+  rh_manhole                   2 tris  atlas 256px  [surfaces]
+  rh_storm_drain               2 tris  atlas 256px  [surfaces]
+  rh_curb                     12 tris  atlas 256px  [surfaces]
+  rh_sidewalk_slab            12 tris  atlas 256px  [surfaces]
+  rh_grass                    12 tris  atlas 512px  [vegetation]
+  rh_decal_graffiti_1          2 tris  atlas 256px  [decals]
+  rh_decal_graffiti_2          2 tris  atlas 256px  [decals]
+  rh_decal_kensington          2 tris  atlas 256px  [decals]
+  rh_poster_missing            2 tris  atlas 256px  [decals]
+  rh_poster_eviction           2 tris  atlas 256px  [decals]
+  rh_poster_torn               2 tris  atlas 256px  [decals]
+
+== UNDERGROUND SHEET (sheet_env_underground.jpg): 31 assets ==
+  ug_wall_plain               74 tris  atlas 512px  [ug_walls]
+  ug_wall_door               124 tris  atlas 512px  [ug_walls]
+  ug_wall_vent                86 tris  atlas 512px  [ug_walls]
+  ug_wall_panels             158 tris  atlas 512px  [ug_walls]
+  ug_wall_panel_box          134 tris  atlas 512px  [ug_walls]
+  ug_wall_tunnel              30 tris  atlas 512px  [ug_walls]
+  ug_pillar                   12 tris  atlas 512px  [ug_walls]
+  ug_staircase               368 tris  atlas 256px  [ug_structures]
+  ug_catwalk                 300 tris  atlas 256px  [ug_structures]
+  ug_fence                    56 tris  atlas 256px  [ug_structures]
+  ug_fence_gate               92 tris  atlas 256px  [ug_structures]
+  ug_barrier_concrete         32 tris  atlas 256px  [ug_props]
+  ug_barrier_hazard           32 tris  atlas 256px  [ug_props]
+  ug_dumpster                132 tris  atlas 256px  [ug_props]
+  ug_crates                   36 tris  atlas 256px  [ug_props]
+  ug_pipe_l                  280 tris  atlas 256px  [ug_props]
+  ug_pipe_straight           184 tris  atlas 256px  [ug_props]
+  ug_tank                    112 tris  atlas 256px  [ug_props]
+  ug_lockers                  12 tris  atlas 256px  [ug_props]
+  ug_shelving                156 tris  atlas 256px  [ug_props]
+  ug_barrels                  72 tris  atlas 256px  [ug_props]
+  ug_chair                    72 tris  atlas 256px  [ug_props]
+  ug_light_fluorescent        36 tris  atlas 256px  [ug_lights]
+  ug_light_wall               56 tris  atlas 256px  [ug_lights]
+  ug_light_pendant            64 tris  atlas 256px  [ug_lights]
+  ug_exit_sign                12 tris  atlas 256px  [ug_lights]
+  ug_security_camera          36 tris  atlas 256px  [ug_lights]
+  ug_electrical_panel         12 tris  atlas 256px  [ug_props]
+  ug_vent_fan                 26 tris  atlas 256px  [ug_props]
+  ug_vent_large               12 tris  atlas 256px  [ug_props]
+  ug_vent_small               12 tris  atlas 256px  [ug_props]
+
+HONEST GAPS
+  - Vehicles are side-silhouette extrusions of 3/4-view sheet art: the profile is right but bodies are slab-sided, glass is
+    painted, the SUV texture is very dark and the sedans read boxy up close.
+  - Facade windows are flat texture (no recess); sills/lintels on the narrow/abandoned/corner houses were placed by eye
+    and sit a little off some windows. Corner house rear 1/3 and all backs are tiled brick, not sheet art.
+  - Props shot in 3/4 on the sheet (dumpsters, barriers, crates, tank, bins) carry both visible faces on one front texture.
+  - Street-sheet wall modules (4 m) are 74-160 tris - under the sheet's 200-1500 "modular" target; tunnel module is
+    a framed opening + 8 m corridor. Lockers / vents / electrical panel are 12-tri boxes. Chair is crude.
+  - Wet look = low-roughness specular + alpha puddle decals (no SSR in Compatibility); reflections are highlights, not mirrors.
+  - Lit windows, clotheslines and street trees from the target shots are NOT built yet; porch lights are emissive boxes + omnis.
+  - Target mimics: framing/colour grade/HUD match closely; our facades are less contrasty than the targets and the scene
+    is slightly foggier. Female protagonist ignored as instructed (Reid/Choi/Miller/K&A guard used).
+  - HUD weapon icons are silhouettes rendered from our gun GLBs; portraits are from our v3 face renders (soft, ~40x48 px).
+  - Character face/shoulder/hand improvements (optional item) NOT done this pass.
+  - Performance not profiled on HD 630 yet (shots render correctly there via ANGLE; FPS unmeasured).

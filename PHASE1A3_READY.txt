@@ -1,0 +1,10 @@
+PHASE 1A.3 (map cut + Kensington grime + street banner/compass) READY - 2026-12-04 08:40 America/New_York
+Play: Desktop "Kensington After Dark" / E:\UnderTheEl_v2\KENSINGTON.bat (PLAY.bat / RAID.bat also verified). Not started: 1B.
+Bounds (real OSM streets, about 0.8-1.0x scale, 0.71 km2): Clearfield St (S), Tioga St (N), G St (W), Frankford Ave (E). 72 blocks, tiers 15/14/15/14/14, 4 districts. El 977 m inside the map. Stations: Allegheny (inside), Tioga (N edge).
+Edges: facade ring, plus 40 dead-end street stubs with police barricades and backed-up cars. No invisible walls. Save v3 (kad_save_v3.json).
+Grime: 20% abandoned/boarded fronts (more in high tiers), 237 vacant lots with chain-link, 1075 graffiti tags, 1049 window AC units, storefronts (laundromat, Chinese takeout, beer deli, check cashing, food market, wireless, barber, for lease, shutters), 5508 litter/crack/pothole/puddle decals (no needles), wires + sneakers, mismatched awnings, sodium lamps (58 of 291 dead), dark rusty El with light shafts and steam, dim varied windows.
+HUD: GTA-style street/intersection banner (~3 s, plus block id/district/tier), street label + heading under the minimap, N/E/S/W compass on the minimap, N arrow + border names on the territory map (M).
+Audit (box + PC): clean, 0 invisible walls, 0 walk-through, 0 SCRIPT ERROR. Walks: El 965 m 0 nudges; grid 2695 m 313/313 with 6 nudges (route points inside obstacles); curb 39/40.
+PC FPS (HD 630, novsync, CPU at 100% from other processes): K&A densest spot 80.9 avg / p95 14.6 ms. Other spots 65-76 avg, p95 15.3-17.9 ms (over 16.7 at residential/walks under that load).
+Shots: uploads_ute_v2_assets\kensington_01..06, kensington_07_hud, kensington_compare. Context: CONTEXT.md, CHAT_LOG.md.
+Gaps: p95 over budget off-K&A while the PC is loaded (an unknown cmd.exe PID 5860 uses about 4 cores: please check it); grid walk 6 nudges; curb 1/40; approximate district names; no park; Tioga station on the edge; Frankford looks narrow; noisy crosswalk paint; flat storefront glass; no pigeons.

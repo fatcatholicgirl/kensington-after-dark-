@@ -1,0 +1,137 @@
+{
+ "bld_rowhouse": {
+  "tris": 248,
+  "group": "buildings",
+  "atlas": 512
+ },
+ "bld_shop": {
+  "tris": 52,
+  "group": "buildings",
+  "atlas": 512
+ },
+ "bld_warehouse": {
+  "tris": 158,
+  "group": "buildings",
+  "atlas": 512
+ },
+ "el_section": {
+  "tris": 936,
+  "group": "buildings",
+  "atlas": 512
+ },
+ "prop_phone_booth": {
+  "tris": 48,
+  "group": "props",
+  "atlas": 256
+ },
+ "prop_mailbox": {
+  "tris": 100,
+  "group": "props",
+  "atlas": 256
+ },
+ "prop_news_box": {
+  "tris": 24,
+  "group": "props",
+  "atlas": 256
+ },
+ "prop_trash_can": {
+  "tris": 72,
+  "group": "props",
+  "atlas": 256
+ },
+ "prop_trash_bags": {
+  "tris": 240,
+  "group": "props",
+  "atlas": 256
+ },
+ "prop_pallet": {
+  "tris": 144,
+  "group": "props",
+  "atlas": 256
+ },
+ "prop_barrel": {
+  "tris": 98,
+  "group": "props",
+  "atlas": 256
+ },
+ "prop_dumpster_green": {
+  "tris": 132,
+  "group": "props",
+  "atlas": 256
+ },
+ "prop_dumpster_red": {
+  "tris": 132,
+  "group": "props",
+  "atlas": 256
+ },
+ "fence_chainlink": {
+  "tris": 186,
+  "group": "fences",
+  "atlas": 256
+ },
+ "fence_gate": {
+  "tris": 174,
+  "group": "fences",
+  "atlas": 256
+ },
+ "barrier_jersey_yellow": {
+  "tris": 32,
+  "group": "fences",
+  "atlas": 256
+ },
+ "barrier_concrete": {
+  "tris": 32,
+  "group": "fences",
+  "atlas": 256
+ },
+ "det_elec_box": {
+  "tris": 56,
+  "group": "props",
+  "atlas": 256
+ },
+ "det_meter_boxes": {
+  "tris": 84,
+  "group": "props",
+  "atlas": 256
+ },
+ "det_ac_unit": {
+  "tris": 36,
+  "group": "props",
+  "atlas": 256
+ },
+ "veh_van": {
+  "tris": 280,
+  "group": "vehicles",
+  "atlas": 512
+ },
+ "veh_suv": {
+  "tris": 280,
+  "group": "vehicles",
+  "atlas": 512
+ },
+ "veh_sedan": {
+  "tris": 280,
+  "group": "vehicles",
+  "atlas": 512
+ },
+ "veh_police": {
+  "tris": 292,
+  "group": "vehicles",
+  "atlas": 512
+ },
+ "rubble_concrete": {
+  "tris": 72,
+  "group": "terrain",
+  "atlas": 512
+ },
+ "rubble_wood": {
+  "tris": 72,
+  "group": "terrain",
+  "atlas": 512
+ },
+ "grass_tufts": {
+  "tris": 12,
+  "group": "vegetation",
+  "atlas": 512
+ }
+}
