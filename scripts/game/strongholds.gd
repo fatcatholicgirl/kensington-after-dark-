@@ -20,6 +20,7 @@ const MAX_AWAKE := 2          # crews running full AI at once (HD 630 CPU budget
 const R_WAKE := 45.0         # an un-alarmed crew further than this is paused (no AI / physics / anim)
 # 7 design-doc classes -> 3 sheet looks (reference/sheet_enemy_faction.jpg)
 const ROLE := {
+	"sniper": ["hst_boss", "fn_fal", "sniper"],
 	"lookout": ["hst_dealer", "glock17", "pistol"], "dealer": ["hst_dealer", "glock17", "pistol"],
 	"gunman": ["hst_enforcer", "mp5", "rifleman"], "enforcer": ["hst_enforcer", "mp5", "rusher"],
 	"lieutenant": ["hst_boss", "fn_fal", "heavy"], "commander": ["hst_boss", "fn_fal", "heavy"]}
@@ -53,6 +54,7 @@ func setup(world, level) -> void:
 	F = d.faction
 	list = d.strongholds
 	for s in list:
+		_add_sniper(s)
 		by_id[s.id] = s
 		st[s.id] = {"vis": null, "props": null, "guards": [], "manned": false, "alarm": false, "pups": [], "dead_idx": {}, "ground": []}
 	for k in ["sign", "flag", "duffel"]:
@@ -66,6 +68,23 @@ func setup(world, level) -> void:
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED if k == "flag" else BaseMaterial3D.CULL_BACK
 		mats[k] = m
 	_tmpl_start()
+
+# Keep the extra guard last so existing guard indices remain stable.
+func _add_sniper(s) -> void:
+	var roof: Array = s.front
+	if s.lot:
+		var center := Vector2(roof[0], roof[1])
+		var nearest := 25.0
+		roof = []
+		for chunk in w.chunks.values():
+			for h in chunk.get("houses", []):
+				var distance := center.distance_to(Vector2(h[0], h[1]))
+				if distance < nearest:
+					nearest = distance
+					roof = h
+		if roof.is_empty(): return
+	var inset := Vector2(sin(roof[2]), cos(roof[2])) * 0.85
+	s.guards.append(["sniper", roof[0] - inset.x, roof[1] - inset.y, roof[4], roof[2]])
 
 func cleared(id: String) -> bool:
 	var s = w.blocks.status.get(id, "occupied")
@@ -120,6 +139,9 @@ func _ground(s) -> Array:
 	if e.ground.is_empty():
 		var ss = L.get_world_3d().direct_space_state
 		for q in s.guards:
+			if q[0] == "sniper":
+				e.ground.append(q[3])
+				continue
 			var hit: Dictionary = ss.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(q[1], 3.0, q[2]), Vector3(q[1], -1.0, q[2]), 1))
 			e.ground.append(hit.position.y if not hit.is_empty() else 0.15)
 	return e.ground
@@ -205,6 +227,7 @@ func _pup_show(s, d: float) -> void:
 		var ac = _pup_get(r[0], r[1] if d < R_GUNLESS else "")    # past 100 m: no gun (cheapest LOD)
 		ac.global_position = Vector3(q[1], gy[i], q[2])
 		ac.rotation.y = atan2(f.x, f.z) + rng.randf_range(-0.9, 0.9)
+		if q[0] == "sniper": ac.rotation.y = q[4]
 		e.pups.append(ac); n_pup += 1
 	e.pup_far = d >= R_GUNLESS
 
@@ -237,6 +260,17 @@ func _spawn_one(id: String, i: int) -> void:
 	var yaw := atan2(face.x, face.z) + randf_range(-0.6, 0.6)
 	if i < e.pups.size() and e.pups[i] != null: yaw = e.pups[i].rotation.y
 	var gy: Array = _ground(s)
+	if q[0] == "sniper":
+		# Check streamed collision at activation, including rebuilt raid houses.
+		var feet := Vector3(q[1], q[3], q[2])
+		var ray := PhysicsRayQueryParameters3D.create(feet + Vector3.UP * 2.0, feet - Vector3.UP * 0.6, 1)
+		var hit: Dictionary = L.get_world_3d().direct_space_state.intersect_ray(ray)
+		if hit.is_empty() or absf(hit.position.y - feet.y) > 0.6:
+			e.dead_idx[i] = true
+			_pup_hide(id, i)
+			return
+		gy[i] = hit.position.y
+		yaw = q[4]
 	var n = L.spawn_npc(r[0], r[1], "enemy", r[2], Vector3(q[1], gy[i] + 0.05, q[2]), yaw)
 	_stats(n, q[0])
 	n.set_meta("sh", id); n.set_meta("gi", i); n.set_meta("t0", w.play_time)
@@ -248,6 +282,8 @@ func _spawn_one(id: String, i: int) -> void:
 ## sheet stats: dealer HP100/AR10/SPD110, enforcer HP150/AR50/SPD100, boss HP200/AR100/SPD80
 func _stats(n, role: String) -> void:
 	match role:
+		"sniper":
+			n.hp = 100.0; n.armor = 10.0; n.vision = 45.0; n.react = 0.9
 		"lookout", "dealer":
 			n.hp = 100.0; n.armor = 10.0; n.speed_mul = 1.1
 			if role == "lookout": n.vision = 36.0
