@@ -48,6 +48,21 @@ def tri_add(mat, tris, col=False, key=None):
         flat = [round(v, 3) for p in t for v in p]
         if mat: c['tris'].setdefault(mat, []).extend(flat)
         if col: c['col'].extend(flat)
+
+def curb_ramp(a0, b0, b1, a1):
+    # A block-long triangle only 35 cm wide can give the player conflicting
+    # floor normals against a parked car. Split both edges at the same intervals
+    # so the ramp stays continuous and streams with the nearby street.
+    length = max(math.dist(a0, b0), math.dist(a1, b1))
+    count = max(1, math.ceil(length / 3.0))
+    low, high = a0, a1
+    for i in range(1, count + 1):
+        t = i / count
+        next_low = tuple(a + (b - a) * t for a, b in zip(a0, b0))
+        next_high = tuple(a + (b - a) * t for a, b in zip(a1, b1))
+        tri_add(None, [(low, next_low, next_high), (low, next_high, high)], col=True)
+        low, high = next_low, next_high
+
 def yaw_of(nx, nz): return math.atan2(nx, nz)          # local +z -> (nx, nz)
 def polys(g):
     if g is None or g.is_empty: return []
@@ -350,7 +365,7 @@ for b in blocks:
             a, b2 = oc[i], oc[i + 1]
             ia = inner.exterior.interpolate(inner.exterior.project(Point(a))); ib = inner.exterior.interpolate(inner.exterior.project(Point(b2)))
             A0 = (a[0], 0.0, a[1]); B0 = (b2[0], 0.0, b2[1]); A1 = (ia.x, CURB_H, ia.y); B1 = (ib.x, CURB_H, ib.y)
-            tri_add(None, [(A0, B0, B1), (A0, B1, A1)], col=True)
+            curb_ramp(A0, B0, B1, A1)
         if F is None or F.area < 30: continue
         Fs = F.simplify(1.2)
         if kind in ('rowhouse', 'commercial', 'industrial'): IMPF.append(F)
@@ -480,10 +495,26 @@ tri_add('sidewalk', cap_tris(annulus, CURB_H))
 ft, _ = ring_walls(Polygon(PLAY2.exterior), 0.0, CURB_H, 12.0); tri_add('curb', ft)
 tri_add(None, cap_tris(ring_out.difference(PLAY2.buffer(0.3, join_style=2)), CURB_H), col=True)
 oc = list(PLAY2.buffer(-0.05, join_style=2).exterior.coords); inr = PLAY2.buffer(0.3, join_style=2).exterior
+def border_top(i):
+    # Nearest-point projection at a corner can land on the adjoining street,
+    # collapsing that end of the ramp. Prefer the matching sidewalk corner
+    # when it maintains the 35 cm offset from both street edges.
+    p = oc[i]
+    corner = min(inr.coords, key=lambda v: math.dist(p, v))
+    if math.dist(p, corner) < 0.7:
+        dx, dz = corner[0] - p[0], corner[1] - p[1]
+        def offset(q):
+            return abs((q[0] - p[0]) * dz - (q[1] - p[1]) * dx) / math.dist(p, q)
+        if all(abs(offset(q) - 0.35) < 0.01 for q in (oc[i - 1] if i else oc[-2], oc[i + 1])):
+            return Point(corner)
+    return inr.interpolate(inr.project(Point(p)))
+
+tops = [border_top(i) for i in range(len(oc) - 1)]
+tops.append(tops[0])
 for i in range(len(oc) - 1):
     a, b2 = oc[i], oc[i + 1]
-    ia = inr.interpolate(inr.project(Point(a))); ib = inr.interpolate(inr.project(Point(b2)))
-    tri_add(None, [((a[0], 0, a[1]), (b2[0], 0, b2[1]), (ib.x, CURB_H, ib.y)), ((a[0], 0, a[1]), (ib.x, CURB_H, ib.y), (ia.x, CURB_H, ia.y))], col=True)
+    ia, ib = tops[i], tops[i + 1]
+    curb_ramp((a[0], 0, a[1]), (b2[0], 0, b2[1]), (ib.x, CURB_H, ib.y), (ia.x, CURB_H, ia.y))
 rf = list(ring_front.simplify(1.0).exterior.coords)
 ring_occ = []
 for i in range(len(rf) - 1):
