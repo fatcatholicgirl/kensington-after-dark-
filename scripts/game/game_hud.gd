@@ -204,6 +204,21 @@ func _mis_icon(ci: CanvasItem, ty: String, q: Vector2, r: float, done: bool) -> 
 		"pursuit":       # red dot (the corner lamp)
 			ci.draw_circle(q, r * 1.25, bk)
 			ci.draw_circle(q, r * 0.85, LIB_COL if done else Color(1.0, 0.18, 0.12))
+		"intel":
+			ci.draw_rect(Rect2(q - Vector2(r * 0.9, r * 1.15), Vector2(r * 1.8, r * 2.2)), bk)
+			ci.draw_rect(Rect2(q - Vector2(r * 0.6, r * 0.85), Vector2(r * 1.2, r * 1.6)), LIB_COL if done else Color(0.95, 0.85, 0.45))
+		"sabotage":
+			ci.draw_circle(q, r * 1.15, bk)
+			ci.draw_circle(q, r * 0.75, LIB_COL if done else Color(0.9, 0.15, 0.08))
+		"hvt":
+			ci.draw_circle(q, r * 1.2, bk)
+			ci.draw_rect(Rect2(q - Vector2(r * 0.18, r * 0.85), Vector2(r * 0.36, r * 1.7)), LIB_COL if done else Color(0.95, 0.78, 0.2))
+		"escort":
+			ci.draw_circle(q + Vector2(-r * 0.35, 0), r * 0.7, bk)
+			ci.draw_circle(q + Vector2(r * 0.4, 0), r * 0.7, LIB_COL if done else Color(0.35, 0.55, 1.0))
+		"defend":
+			ci.draw_rect(Rect2(q - Vector2(r * 1.2, r * 0.55), Vector2(r * 2.4, r * 1.1)), bk)
+			ci.draw_rect(Rect2(q - Vector2(r * 0.9, r * 0.35), Vector2(r * 1.8, r * 0.7)), LIB_COL if done else Color(0.55, 0.42, 0.22))
 		_:
 			ci.draw_colored_polygon(PackedVector2Array([q + Vector2(0, -r * 1.4), q + Vector2(r * 1.3, r * 1.0), q + Vector2(-r * 1.3, r * 1.0)]), bk)
 			ci.draw_colored_polygon(PackedVector2Array([q + Vector2(0, -r * 0.95), q + Vector2(r * 0.85, r * 0.65), q + Vector2(-r * 0.85, r * 0.65)]), LIB_COL if done else Color(1.0, 0.5, 0.08))

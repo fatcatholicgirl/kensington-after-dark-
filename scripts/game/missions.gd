@@ -15,8 +15,8 @@ const R_SHOW := 140.0
 const R_SPAWN := 55.0       # courier: crew rolls up when the nearest player is this close
 const R_DROP := 115.0       # courier: crew released when every player is further than this (dead stay dead)
 const JOIN_R := 40.0        # co-op: both players within this of the door / car to start
-const LIVE := ["bodega", "hostage", "courier", "stash_apt", "chop_shop", "trap_house", "pursuit"]
-const INDOOR := ["bodega", "hostage", "stash_apt", "chop_shop", "trap_house"]      # t109u: these run in the raid scene
+const LIVE := ["bodega", "hostage", "courier", "stash_apt", "chop_shop", "trap_house", "pursuit", "intel", "sabotage", "hvt", "escort", "defend"]
+const INDOOR := ["bodega", "hostage", "stash_apt", "chop_shop", "trap_house", "intel", "sabotage", "hvt", "escort", "defend"]      # these run in the raid scene
 const KIT := {1: ["hst_dealer", "glock17"], 2: ["hst_dealer", "glock17"], 3: ["hst_enforcer", "mp5"], 4: ["hst_enforcer", "mp5"], 5: ["hst_enforcer", "fn_fal"]}
 var w
 var L
@@ -213,6 +213,21 @@ static func _deco2(par: Node3D, ty: String, M: Dictionary, done: bool, rng: floa
 			_box(par, Vector3(sx, 1.5, 0.06), Vector3(1.1, 1.5, 0.05), M.ply, rng)
 			_quad(par, Vector3(sx, 1.5, 0.1), Vector2(1.0, 1.0), M.xmark, 0.0, 0.0, rng)
 		_quad(par, Vector3(0, 2.55, 0.1), Vector2(0.7, 0.7), M.xmark, 0.0, 0.0, rng)
+	elif ty == "intel":
+		_quad(par, Vector3(0, 2.7, 0.08), Vector2(1.6, 0.46), M.rent, 0.0, 0.0, rng)
+		_box(par, Vector3(0.9, 1.4, 0.08), Vector3(0.34, 0.42, 0.04), M.box, rng)
+	elif ty == "sabotage":
+		_box(par, Vector3(1.5, 0.45, 0.4), Vector3(0.55, 0.7, 0.55), M.red, rng)
+		_quad(par, Vector3(0, 2.65, 0.08), Vector2(0.8, 0.8), M.xmark, 0.0, 0.0, rng)
+	elif ty == "hvt":
+		_box(par, Vector3(0, 2.7, 0.08), Vector3(0.28, 0.28, 0.06), M.amber, rng)
+		_quad(par, Vector3(1.7, 2.2, 0.08), Vector2(0.7, 0.7), M.xmark, 0.0, 0.0, rng)
+	elif ty == "escort" and not done:
+		_quad(par, Vector3(0, 1.15, 0.9), Vector2(2.2, 0.12), M.tape, 0.0, 0.1, rng)
+		_box(par, Vector3(-1.3, 0.7, 0.5), Vector3(0.16, 1.3, 0.16), M.blue, rng)
+	elif ty == "defend":
+		_box(par, Vector3(-1.3, 0.45, 0.7), Vector3(0.7, 0.7, 0.45), M.ply, rng)
+		_box(par, Vector3(1.35, 0.45, 0.7), Vector3(0.7, 0.7, 0.45), M.ply, rng)
 
 ## t109u: which ways in a mission house has (front always; back door + fire escape when the layout has them)
 const ENTRY_NAME := {"front": "FRONT DOOR", "back": "BACK DOOR (ALLEY)", "fire": "FIRE ESCAPE (2ND FLOOR)"}
@@ -248,7 +263,9 @@ func door_pos(m) -> Vector3:
 	return Vector3(m.car[0], 0, m.car[1])
 func kind_name(ty: String) -> String:
 	return {"bodega": "BODEGA BUST", "hostage": "HOSTAGE RESCUE", "courier": "COURIER STOP", "stash_apt": "STASH APARTMENT",
-		"chop_shop": "CHOP SHOP", "trap_house": "TRAP HOUSE", "pursuit": "LIEUTENANT RUN"}.get(ty, ty.to_upper())
+		"chop_shop": "CHOP SHOP", "trap_house": "TRAP HOUSE", "pursuit": "LIEUTENANT RUN",
+		"intel": "EVIDENCE GRAB", "sabotage": "STASH SABOTAGE", "hvt": "HVT TAKEDOWN",
+		"escort": "ESCORT", "defend": "HOLD THE CORNER"}.get(ty, ty.to_upper())
 
 func crew_left(id: String) -> int:
 	return max(0, int(by_id[id].crew) - state[id].dead.size())
@@ -382,7 +399,8 @@ func hint(p: Vector3) -> String:
 		if d < bd: bd = d; best = m
 	if best == null: return ""
 	var mk: String = {"bodega": "DELI SIGN", "hostage": "BLUE LIGHTS", "courier": "AMBER HAZARDS", "stash_apt": "ROOMS FOR RENT",
-		"chop_shop": "AUTO BODY GATE", "trap_house": "BOARDED + RED X", "pursuit": "RED LAMP ON THE CORNER"}.get(String(best.type), "")
+		"chop_shop": "AUTO BODY GATE", "trap_house": "BOARDED + RED X", "pursuit": "RED LAMP ON THE CORNER",
+		"intel": "CASE FILE", "sabotage": "RED DRUM", "hvt": "GOLD MARK", "escort": "BLUE RIBBON", "defend": "SANDBAGS"}.get(String(best.type), "")
 	var left := crew_left(best.id)
 	if best.type == "courier" and cur == best.id: left = _alive()
 	if best.type == "courier" and remote.has(best.id): left = int(remote[best.id])

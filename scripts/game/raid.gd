@@ -583,7 +583,7 @@ func use(p: Vector3) -> void:
 		if mtype == "stash_apt" and _room_alive(LAY.stash_room) > 0:
 			_say("CLEAR THE ROOM FIRST - %d STILL IN THERE" % _room_alive(LAY.stash_room), 1.6)
 			return
-		if mtype == "hostage":
+		if mtype == "hostage" or mtype == "escort":
 			if hostage == null or hostage.dead: return
 			var left := _room_alive(room_of(stash_pos))
 			if left > 0:
@@ -593,8 +593,12 @@ func use(p: Vector3) -> void:
 			hos_t = -1.0
 			hostage.set_meta("freed", true)
 			L.audio.play("ui", 0)
-			_say("HOSTAGE FREE - YOU'RE GOOD, STAY DOWN", 2.5)
-			L.hud.objective = "Hostage is safe. Finish the crew." if hvt and not hvt.dead else "Hostage is safe."
+			if mtype == "escort":
+				_say("STAY ON ME - WE'RE WALKING OUT", 2.2)
+				L.hud.objective = "Escort is with you. Clear a path to the street."
+			else:
+				_say("HOSTAGE FREE - YOU'RE GOOD, STAY DOWN", 2.5)
+				L.hud.objective = "Hostage is safe. Finish the crew." if hvt and not hvt.dead else "Hostage is safe."
 			_check_done()
 			return
 		secured = true
@@ -603,6 +607,9 @@ func use(p: Vector3) -> void:
 		if mtype == "bodega": _say("REGISTER CASH SECURED" if (hvt and not hvt.dead) == false else "CASH SECURED - STORE BOSS STILL ACTIVE", 2.5)
 		elif mtype == "chop_shop": _say("VIN BOOK BAGGED - THAT'S HALF THE STOLEN CARS IN THE CITY" if (hvt and not hvt.dead) == false else "VIN BOOK BAGGED - SHOP BOSS STILL ACTIVE", 2.5)
 		elif mtype == "stash_apt": _say("STASH BAGGED BEFORE THE FLUSH - JAWN'S EVIDENCE NOW" if (hvt and not hvt.dead) == false else "STASH BAGGED - CREW BOSS STILL ACTIVE", 2.5)
+		elif mtype == "intel": _say("CASE FILE BAGGED", 2.2)
+		elif mtype == "sabotage": _say("CHARGE IS HOT - MOVE", 2.2)
+		elif mtype == "defend": _say("POST IS OURS - HERE THEY COME", 2.2)
 		else: _say("EVIDENCE SECURED" if (hvt and not hvt.dead) == false else "STASH SECURED - HVT STILL ACTIVE", 2.5)
 		_check_done()
 		return
@@ -678,6 +685,16 @@ func _enter(how: String) -> void:
 		L.hud.objective = "Check every doorway. Cut the wires [G], clear the house, take the stash (%s)." % _where(LAY.stash_room)
 	elif mtype == "bodega":
 		L.hud.objective = "Clear the store. Drop the boss (%s), take the register cash (%s)." % [_where(LAY.hvt_room), _where(LAY.stash_room)]
+	elif mtype == "intel":
+		L.hud.objective = "Find the case file in the %s and bag it [G]." % _where(LAY.stash_room)
+	elif mtype == "sabotage":
+		L.hud.objective = "Rig the stash in the %s [G], then fight out." % _where(LAY.stash_room)
+	elif mtype == "hvt":
+		L.hud.objective = "Drop the target in the %s, then fight out to the street." % _where(LAY.hvt_room)
+	elif mtype == "escort":
+		L.hud.objective = "Reach the escort in the %s [G] and walk them out." % _where(LAY.stash_room)
+	elif mtype == "defend":
+		L.hud.objective = "Secure the post in the %s [G], then hold through the retake." % _where(LAY.stash_room)
 	elif not LAY.is_empty():
 		L.hud.objective = "Clear the house. Find the stash (%s) + HVT (%s)." % [_where(LAY.stash_room), _where(LAY.hvt_room)]
 	else:
@@ -1812,6 +1829,15 @@ func tick(dt: float) -> void:
 	elif not netc and phase == 2 and hvt and hvt.dead and not secured and mtype == "" and L.hud.objective.begins_with("Clear"):
 		L.hud.objective = "HVT down. Secure the stash in the %s [G]." % (_where(LAY.stash_room) if not LAY.is_empty() else "basement")
 		_say("HVT DOWN", 1.6)
+	if mtype == "escort" and secured and hostage and is_instance_valid(hostage) and not hostage.dead:
+		var belt: Vector3 = pl.global_position + Vector3(0.65, 0, 0.35)
+		hostage.global_position = hostage.global_position.lerp(belt, 0.5)
+		hostage.reset_physics_interpolation()
+	if not netc and mtype == "hvt" and phase == 2 and hvt and hvt.dead and not secured:
+		secured = true
+		_say("HVT IS DOWN - GET OUT", 2.0)
+		L.hud.objective = "Target down. Fight back out to the street."
+		_check_done()
 	# prompt: roof access wins over the stash grab once the counterattack starts
 	var roof_prompt := _roof_prompt(lp(pl))
 	var prompt := ""
@@ -1949,7 +1975,10 @@ func on_npc_dead(n) -> void:
 		if not failed and phase < 3 and not extracting: _fail("hit")
 		return
 	if n == hvt:
-		_say({"hostage": "HOSTAGE TAKER DOWN", "bodega": "STORE BOSS DOWN", "chop_shop": "SHOP BOSS DOWN", "stash_apt": "CREW BOSS DOWN", "trap_house": "TRAP BOSS DOWN"}.get(mtype, "HVT DOWN"), 1.6)
+		_say({"hostage": "HOSTAGE TAKER DOWN", "bodega": "STORE BOSS DOWN", "chop_shop": "SHOP BOSS DOWN", "stash_apt": "CREW BOSS DOWN", "trap_house": "TRAP BOSS DOWN", "hvt": "TARGET DOWN"}.get(mtype, "HVT DOWN"), 1.6)
+		if mtype == "hvt" and not secured:
+			secured = true
+			L.hud.objective = "Target down. Fight back out to the street."
 	_check_done()
 
 func mission_title() -> String:
@@ -2421,7 +2450,7 @@ func _spawn_lay() -> void:
 			hvt = n
 			var hp: float = [220.0, 240.0, 260.0, 280.0, 300.0][clampi(tier, 1, 5) - 1]
 			hvt.hp = hp; hvt.max_hp = hp
-	if mtype == "hostage":
+	if mtype == "hostage" or mtype == "escort":
 		# kneeling where the stash table would stand (that footprint is guaranteed free + reachable)
 		hostage = L.spawn_npc(String(cfg.get("hostage_model", "cit_commuter")), "glock17", "hostage", "hostage", G(stash_pos + Vector3(0, 0.02, 0)), PI + fyaw)
 		hostage.gun.visible = false

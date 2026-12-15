@@ -141,7 +141,7 @@ def fit(door, W0, D0):
         return W0, D0, False
     return Wf, Df, good
 
-def compile_one(S0, door, log):
+def compile_one(S0, door, log, mutate=None):
     W0, D0 = S0["W"], S0["D"]
     Wf, Df, good = fit(door, W0, D0)
     tries = []
@@ -153,6 +153,7 @@ def compile_one(S0, door, log):
                 if (wn, dn, cqb) in tries: continue
                 tries.append((wn, dn, cqb))
                 S = spacious(S0, wn, dn, cqb)
+                if mutate: S = mutate(S)
                 BL.CREW = [len(S["guards"])] * 5
                 try:
                     lay = BL.build(copy.deepcopy(S))
@@ -162,6 +163,7 @@ def compile_one(S0, door, log):
                     last = str(e)
     for cqb in (2, 1, 0):         # last resort: the house keeps its size
         S = spacious(S0, W0, D0, cqb)
+        if mutate: S = mutate(S)
         BL.CREW = [len(S["guards"])] * 5
         try:
             lay = BL.build(copy.deepcopy(S))
