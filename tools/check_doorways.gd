@@ -24,6 +24,7 @@ func run() -> void:
 	world = level.world
 	player = level.player
 	player.set_physics_process(false)
+	player.set_process(false)
 	player.collision_mask = 1
 	for mate in level.squad:
 		mate.set_physics_process(false)
@@ -72,10 +73,20 @@ func walk(r, id: String, sign_z: float) -> void:
 		return
 	player.global_position = floor_hit.position + Vector3.UP * 0.02
 	player.velocity = Vector3.ZERO
+	player.acc_s = Vector3.ZERO
+	player._leave_cover()
+	var heading: Vector3 = r.GD(Vector3(0, 0, sign_z))
+	player.yaw = atan2(-heading.x, -heading.z)
+	player.input_enabled = true
+	Input.action_press("fwd")
 	for i in 105:
-		player.velocity = r.GD(Vector3(0, minf(player.velocity.y, 0.0) - .42, 3.5*sign_z))
-		player.move_and_slide()
-		if r.lp(player).z * sign_z > 1.4: return
+		player._physics_process_x(1.0 / 60.0)
+		if player.in_cover:
+			failures.append(id + " caught at door")
+			break
+		if r.lp(player).z * sign_z > 1.4: break
+	Input.action_release("fwd")
+	if r.lp(player).z * sign_z > 1.4: return
 	var desc := ""
 	for i in player.get_slide_collision_count():
 		var hit = player.get_slide_collision(i)

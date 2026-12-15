@@ -55,6 +55,8 @@ func check_curb(p, car: Vector3, side: int) -> void:
 	Input.action_press("back")
 	for i in 24: await physics_frame
 	var contact: Vector3 = p.global_position
+	if not p.in_cover or p.cover_n.dot(-road.z) < 0.95:
+		failures.append(label + " missing automatic car cover")
 	if absf((edge - contact).dot(road.z) - p.shape.shape.radius) > 0.06:
 		failures.append(label + " missing vehicle contact")
 	var strafe := "right" if side > 0 else "left"
@@ -68,5 +70,5 @@ func check_curb(p, car: Vector3, side: int) -> void:
 	Input.action_press("fwd")
 	for i in 16: await physics_frame
 	Input.action_release("fwd")
-	if (end - p.global_position).dot(road.z) < 0.5 or p.global_position.y < 0.13:
+	if p.in_cover or (end - p.global_position).dot(road.z) < 0.5 or p.global_position.y < 0.13:
 		failures.append(label + " unable to step back onto sidewalk")

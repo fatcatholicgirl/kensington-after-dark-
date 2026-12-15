@@ -14,6 +14,9 @@ const RUN := 4.7
 const SPRINT := 6.6
 const WALK_ADS := 2.6
 const CROUCH := 2.3
+const COVER_PROBE := 0.66
+const COVER_GAP := 0.37
+const COVER_SPEED := 2.75
 const DECEL := 52.0
 # Ground velocity eases up to speed, with a shorter response on braking and turns.
 const RUN_RESPONSE := 27.0
@@ -78,7 +81,14 @@ var cover_rid := RID()          # the body we took cover on
 var cover_point := Vector3.ZERO # the face we are tucked against
 var cover_peek := 0.0
 var cover_enter_t := -1.0
-var cover_goal := Vector3.ZERO
+var cover_press_t := 0.0
+var cover_cooldown := 0.0
+var cover_ignore := Vector3.ZERO
+var cover_override := 0.0
+var cover_lift := 0.0
+var cover_turn := Vector3.ZERO
+var cover_turn_t := 0.0
+var cover_follow := Vector3.ZERO
 var melee_cd := 0.0
 var noise_t := 0.0
 var shape: CollisionShape3D
@@ -146,6 +156,7 @@ func gun():
 ## t130u: snap the body to face where the camera looks (yaw is the camera yaw; the body faces yaw + PI). Call after any
 ## code sets yaw directly (spawn, save load, teleport hooks, co-op join, raid stack-up) so nobody starts out backwards.
 func snap_face() -> void:
+	if in_cover or cover_enter_t >= 0.0: _leave_cover()
 	rotation.y = 0.0
 	body_yaw = wrapf(yaw + PI, -PI, PI)
 	body_yaw_v = 0.0
@@ -208,7 +219,9 @@ func _unhandled_input(ev: InputEvent) -> void:
 	if ev.is_action_pressed("jump"): buf_jump = clock
 	if ev.is_action_pressed("crouch"): press_crouch()
 	if ev.is_action_pressed("cover"): press_cover()
-	if ev.is_action_pressed("shoulder"): shoulder = -shoulder
+	if ev.is_action_pressed("shoulder"):
+		if in_cover: cover_override = -_cover_shoulder()
+		else: shoulder = -shoulder
 	if ev is InputEventKey and ev.pressed and ev.keycode == KEY_F7:
 		aim_accel = not aim_accel
 		level.hud.say("AIM ACCELERATION " + ("ON" if aim_accel else "OFF"), 1.0)
@@ -285,33 +298,203 @@ func press_melee() -> void:
 	actor.cancel_reload()
 	actor.start_melee()
 
+# Use the live collision surfaces, including streamed cars and raid furniture.
+# All positions passed to these probes are at foot level.
+func _cover_face(at: Vector3, dir: Vector3, reach: float) -> Dictionary:
+	var start := at + Vector3.UP * COVER_PROBE
+	var hit := _ray(start, start + dir * reach, 1)
+	if not hit or not hit.collider is StaticBody3D or hit.collider.is_in_group(&"cover_excluded"):
+		return {}
+	var n: Vector3 = hit.normal
+	if absf(n.y) > 0.25: return {}
+	hit.normal = Vector3(n.x, 0.0, n.z).normalized()
+	return hit
+
+# The player needs a body-width section of wall. A post, thin door jamb or
+# glancing contact with the far end of a wall should not catch a passing player.
+func _cover_candidate(dir: Vector3, reach: float) -> Dictionary:
+	var hit := _cover_face(global_position, dir, reach)
+	if not hit or dir.dot(hit.normal) > -0.55: return {}
+	var n: Vector3 = hit.normal
+	var tangent := n.cross(Vector3.UP)
+	var base: Vector3 = hit.position - Vector3.UP * COVER_PROBE + n * COVER_GAP
+	for offset in [0.44, -0.44]:
+		var side := _cover_face(base + tangent * offset, -n, COVER_GAP + 0.1)
+		if side and n.dot(side.normal) > 0.94:
+			return hit
+	return {}
+
 func press_cover() -> void:
 	if in_cover or cover_enter_t >= 0.0:
+		cover_ignore = cover_n
 		_leave_cover()
 		return
-	var fwd = _flat_fwd()
-	if mv.length() > 0.2:
-		fwd = _move_dir_world()
-	var from = global_position + Vector3(0, 0.6, 0)
-	var r = _ray(from, from + fwd * 2.2, 1)
-	if r and abs(r.normal.y) < 0.4:
-		cover_n = Vector3(r.normal.x, 0, r.normal.z).normalized()
-		cover_point = r.position
-		cover_rid = r.rid
-		var hi = _ray(global_position + Vector3(0, 1.5, 0), global_position + Vector3(0, 1.5, 0) + fwd * 2.4, 1)
-		cover_low = not hi
-		cover_goal = Vector3(r.position.x, global_position.y, r.position.z) + cover_n * 0.42
-		cover_enter_t = 0.0
-		if actor.sprint > 0.5 and velocity.length() > 5.0:
-			_start_slide()
+	if dead or vault_t >= 0.0 or slide_t >= 0.0: return
+	var dir := _move_dir_world() if mv.length() > 0.2 else _flat_fwd()
+	var hit := _cover_candidate(dir, 2.2)
+	if not hit: return
+	cover_n = hit.normal
+	cover_point = hit.position
+	cover_enter_t = 0.0
+	cover_ignore = Vector3.ZERO
 
 func _leave_cover() -> void:
 	in_cover = false
 	cover_enter_t = -1.0
+	cover_press_t = 0.0
+	cover_cooldown = 0.16
+	cover_n = Vector3.ZERO
 	cover_rid = RID()
 	cover_point = Vector3.ZERO
+	cover_low = false
+	cover_peek = 0.0
+	cover_override = 0.0
+	cover_turn = Vector3.ZERO
+	cover_follow = Vector3.ZERO
 	actor.blind = 0
-	actor.lean = 0.0
+
+func _cover_shoulder() -> float:
+	if in_cover and absf(lean_in) > 0.2: return signf(lean_in)
+	if cover_override != 0.0: return cover_override
+	# Keep the view steady while simply passing an edge.
+	if cover_peek != 0.0 and (want_aim or ads > 0.1): return cover_peek
+	return shoulder
+
+func _crouch_weight() -> float:
+	if in_cover and cover_low:
+		return 0.0 if actor.blind == 1 else 1.0 - smoothstep(0.0, 0.65, ads)
+	return 1.0 if crouched else 0.0
+
+func _open_edge(side: Vector3) -> bool:
+	var chest := global_position + Vector3.UP * 1.32
+	var corner := chest + side * 0.74
+	return not _ray(chest, corner, 1) and not _ray(corner, corner - cover_n * 0.92, 1)
+
+func _track_cover(hit: Dictionary) -> void:
+	cover_n = hit.normal
+	cover_point = hit.position
+	cover_rid = hit.rid
+	in_cover = true
+	cover_enter_t = -1.0
+	cover_press_t = 0.0
+	var gap := (global_position - cover_point).dot(cover_n)
+	var high := cover_point + cover_n * gap + Vector3.UP * (1.45 - COVER_PROBE)
+	cover_low = not _ray(high, high - cover_n * (gap + 0.22), 1)
+	cover_peek = 0.0
+	# Only lean when looking towards the face and beside a real opening.
+	if cover_low or _flat_fwd().dot(cover_n) > -0.2: return
+	var preferred := cover_override if cover_override != 0.0 else shoulder
+	var side := Vector3.UP.cross(cover_n) * preferred
+	if _open_edge(side):
+		cover_peek = preferred
+	elif cover_override == 0.0 and _open_edge(-side):
+		cover_peek = -preferred
+
+# A convex corner requires pressure both along and into the old face. Only
+# round a deep return, so a normal strafe or a thin doorway always lets go.
+func _begin_cover_turn(out: Vector3) -> bool:
+	var gap := (global_position - cover_point).dot(cover_n)
+	var start := global_position - cover_n * (gap + 0.48) + out * 0.6
+	var side := _cover_face(start, -out, 0.84)
+	if not side or out.dot(side.normal) < 0.96: return false
+	var delta: Vector3 = side.position - cover_point
+	if absf(delta.dot(out)) > 0.14: return false
+	var near := _cover_face(start + cover_n * 0.38, -out, 0.84)
+	if not near or out.dot(near.normal) < 0.96: return false
+	cover_point += out * delta.dot(out)
+	cover_turn = out
+	cover_turn_t = 0.0
+	cover_peek = 0.0
+	return true
+
+# Follow a quarter circle with ordinary swept character movement. Never
+# teleport around an obstruction, and give control back on release/reversal.
+func _turn_velocity(wish: Vector3, dt: float) -> Vector3:
+	cover_turn_t += dt
+	var radial := global_position - cover_point
+	radial.y = 0.0
+	if (cover_turn_t > 0.65 or radial.length() > 0.85
+			or wish.dot(cover_n) > -0.18 or wish.dot(cover_turn) < -0.18):
+		_leave_cover()
+		return Vector3.ZERO
+	if radial.dot(cover_n) <= 0.0:
+		var next := _cover_face(global_position, -cover_turn, 0.72)
+		if not next or cover_turn.dot(next.normal) < 0.94:
+			_leave_cover()
+			return Vector3.ZERO
+		var forward := -cover_n
+		cover_follow = wish.normalized()
+		cover_turn = Vector3.ZERO
+		_track_cover(next)
+		return forward * COVER_SPEED * wish.length()
+	var dir := radial.normalized()
+	var tangent := cover_turn * dir.dot(cover_n) - cover_n * dir.dot(cover_turn)
+	return tangent * COVER_SPEED * wish.length() + dir * (COVER_GAP - radial.length()) * 12.0
+
+func _cover_velocity(wish: Vector3, dt: float, grounded: bool, jumping: bool) -> Vector3:
+	cover_cooldown = maxf(0.0, cover_cooldown - dt)
+	var dir := wish.normalized()
+	if dir.dot(cover_ignore) > -0.35: cover_ignore = Vector3.ZERO
+	if not grounded or jumping or slide_t >= 0.0 or (want_sprint and wish.length() > 0.1):
+		if in_cover or cover_enter_t >= 0.0: _leave_cover()
+		cover_press_t = 0.0
+		return Vector3.ZERO
+	if not in_cover and cover_enter_t < 0.0:
+		# Scripted routes use explicit cover commands. A human must keep pressing
+		# toward a nearby face for several ticks, even when already aiming.
+		if bot != null or not input_enabled or cover_cooldown > 0.0 or wish.length() < 0.24:
+			cover_press_t = 0.0
+			return Vector3.ZERO
+		var candidate := _cover_candidate(dir, 0.78)
+		if not candidate or cover_ignore.dot(candidate.normal) > 0.9:
+			cover_press_t = 0.0
+			return Vector3.ZERO
+		cover_press_t += dt
+		if cover_press_t < 0.05: return Vector3.ZERO
+		cover_n = candidate.normal
+	if cover_turn != Vector3.ZERO: return _turn_velocity(wish, dt)
+	# A held diagonal continues down the new wall until the stick changes.
+	if cover_follow != Vector3.ZERO and dir.dot(cover_follow) < 0.97:
+		cover_follow = Vector3.ZERO
+	if cover_follow == Vector3.ZERO and dir.dot(cover_n) > 0.38:
+		_leave_cover()
+		return Vector3.ZERO
+	if cover_enter_t >= 0.0:
+		cover_enter_t += dt
+		var to := cover_point + cover_n * COVER_GAP - global_position
+		to.y = 0.0
+		var approach := _cover_face(global_position, (to - cover_n * COVER_GAP).normalized(), 2.35)
+		if cover_enter_t > 0.8 or not approach or cover_n.dot(approach.normal) < 0.94:
+			_leave_cover()
+			return Vector3.ZERO
+		if to.length() > 0.12: return (to * 8.0).limit_length(5.5)
+	var tangent := cover_n.cross(Vector3.UP)
+	var along := wish.dot(tangent)
+	var out := tangent * signf(along)
+	var face := _cover_face(global_position, -cover_n, 0.74)
+	# Bridge the narrow seams between neighbouring panels, never a doorway.
+	if not face and in_cover and absf(along) > 0.1:
+		var adjacent := _cover_face(global_position + out * 0.12, -cover_n, 0.74)
+		if adjacent and absf(cover_n.dot(adjacent.position - cover_point)) < 0.09:
+			face = adjacent
+	if not face or cover_n.dot(face.normal) < 0.88:
+		if in_cover and absf(along) > 0.32 and wish.dot(cover_n) < -0.32 and _begin_cover_turn(out):
+			return _turn_velocity(wish, dt)
+		_leave_cover()
+		return Vector3.ZERO
+	# At an inside corner follow the stronger input. Equal diagonal pressure
+	# must not flip between the two faces every tick.
+	if absf(along) > maxf(0.35, -wish.dot(cover_n) + 0.12):
+		var side := _cover_candidate(out, 0.5)
+		if side and out.dot(side.normal) < -0.95:
+			face = side
+			cover_follow = Vector3.ZERO
+	_track_cover(face)
+	tangent = cover_n.cross(Vector3.UP)
+	along = clampf(wish.dot(tangent) * 1.35, -wish.length(), wish.length())
+	var gap := (global_position - cover_point).dot(cover_n)
+	var speed := 1.85 if want_aim or crouched else COVER_SPEED
+	return tangent * along * speed + cover_n * clampf((COVER_GAP - gap) * 12.0, -3.0, 1.2)
 
 ## Lean (Z/X or an aimed corner peek) or an aimed stand-up over low cover.
 ## Blind fire stays behind the lip, so it can still strike the cover.
@@ -636,6 +819,7 @@ func _physics_process_x(dt: float) -> void:
 	# Sample before the sweep, even when several physics ticks share a render frame.
 	if bot == null: _poll_movement()
 	if dead:
+		if in_cover or cover_enter_t >= 0.0: _leave_cover()
 		velocity.x = move_toward(velocity.x, 0, DECEL * dt)
 		velocity.z = move_toward(velocity.z, 0, DECEL * dt)
 		velocity.y -= GRAVITY * dt
@@ -646,7 +830,9 @@ func _physics_process_x(dt: float) -> void:
 		return
 	var on_floor = is_on_floor()
 	coyote = 0.12 if on_floor else coyote - dt
-	var wish = _move_dir_world() * min(1.0, mv.length())
+	var wish := _move_dir_world() * minf(1.0, mv.length())
+	var jumping := buf_jump >= 0.0 and clock - buf_jump < 0.15
+	var cover_motion := _cover_velocity(wish, dt, on_floor, jumping)
 	var sprinting: bool = (want_sprint and mv.y > 0.3 and not want_aim and ads < 0.2
 		and not crouched and not want_fire and clock - last_shot > 0.25
 		and not in_cover and absf(lean_in) < 0.3)
@@ -657,32 +843,7 @@ func _physics_process_x(dt: float) -> void:
 	speed *= float(gun().d.move_mult) if not sprinting else 1.0
 	if absf(lean_in) > 0.3: speed *= 0.55       # t161u: leaning = slow, careful steps
 	if actor.reloading(): speed = min(speed, RUN)
-	# cover: slide along the wall, stop at its edges
-	if cover_enter_t >= 0.0:
-		cover_enter_t += dt
-		var to = cover_goal - global_position; to.y = 0
-		if to.length() < 0.08 or cover_enter_t > 0.8:
-			in_cover = true
-			cover_enter_t = -1.0
-			# snap-in: shoulder thump against the wall, tiny camera jolt, cloth/impact sound
-			actor.hit(actor.global_transform.basis.inverse() * (-cover_n), 0.55)
-			shake = min(shake + 0.2, 1.0)
-			level.audio.play("impact", -12, 0.1)
-		else:
-			wish = to.normalized()
-			speed = clamp(to.length() * 7.0, 1.4, 5.5)   # ease into the wall
-	elif in_cover:
-		var t = cover_n.cross(Vector3.UP)
-		var along = wish.dot(t)
-		if wish.dot(cover_n) > 0.75 or sprinting:
-			_leave_cover()
-		else:
-			var probe = global_position + t * sign(along) * 0.45 + Vector3(0, 0.6, 0)
-			if abs(along) > 0.1 and not _ray(probe, probe - cover_n * 0.9, 1):
-				along = 0.0
-			wish = t * along
-			speed = 2.2
-	var target = wish * speed
+	var target: Vector3 = cover_motion if in_cover or cover_enter_t >= 0.0 else wish * speed
 	var hv = Vector3(velocity.x, 0, velocity.z)
 	if slide_t >= 0.0:
 		slide_t += dt
@@ -698,7 +859,7 @@ func _physics_process_x(dt: float) -> void:
 	if on_floor:
 		velocity.y = min(velocity.y, 0.0)
 	velocity.y -= GRAVITY * dt
-	if buf_jump >= 0.0 and clock - buf_jump < 0.15:
+	if jumping:
 		if _try_vault():
 			buf_jump = -1.0
 			return
@@ -710,7 +871,7 @@ func _physics_process_x(dt: float) -> void:
 	move_and_slide()
 	# crouch capsule
 	var cs = shape.shape as CapsuleShape3D
-	var hgt = 1.2 if (crouched or (in_cover and cover_low)) else 1.8
+	var hgt := lerpf(1.8, 1.2, _crouch_weight())
 	cs.height = move_toward(cs.height, hgt, dt * 6.0)
 	shape.position.y = cs.height * 0.5
 	actor.sprint_target = 1.0 if sprinting else 0.0
@@ -846,7 +1007,11 @@ func _process_x(dt: float) -> void:
 	if actor.sprint_target > 0.5 and hv.length() > 1.0:
 		target_yaw = atan2(hv.x, hv.z)
 	elif in_cover and not combat:
-		target_yaw = atan2(cover_n.x, cover_n.z) + (0.0)
+		# Stay facing a low barrier as the knees rise. On tall cover, turn the
+		# back to the wall and follow the curve before reaching the next face.
+		var facing := global_position - cover_point if cover_turn != Vector3.ZERO else cover_n
+		if cover_low: facing = -facing
+		target_yaw = atan2(facing.x, facing.z)
 	elif hv.length() > 0.6 or combat:
 		target_yaw = cam_face
 	elif abs(wrapf(cam_face - body_yaw, -PI, PI)) > deg_to_rad(70):
@@ -865,7 +1030,7 @@ func _process_x(dt: float) -> void:
 	var peeking = in_cover and (ads > 0.1)
 	if in_cover and want_fire and ads < 0.1:
 		actor.blind = 1 if cover_low else 2
-	var lean_t = -shoulder * 0.8 * ads if (peeking and not cover_low) else 0.0
+	var lean_t := -cover_peek * 0.8 * ads if peeking else 0.0
 	if absf(lean_in) > 0.2 and not dead and vault_t < 0.0 and slide_t < 0.0:
 		lean_t = -signf(lean_in)           # t161u: manual lean wins (actor: +1 = left)
 	lean_s = lerpf(lean_s, lean_t, 1.0 - exp(-dt * 12.0))
@@ -874,9 +1039,7 @@ func _process_x(dt: float) -> void:
 	# animation inputs
 	actor.vel_local = actor.global_transform.basis.inverse() * hv
 	actor.grounded = is_on_floor() or vault_t >= 0.0
-	var crouch_w = 1.0 if crouched else 0.0
-	if in_cover and cover_low: crouch_w = 0.0 if (peeking or actor.blind == 1) else 1.0
-	actor.crouch_target = crouch_w
+	actor.crouch_target = _crouch_weight()
 	actor.slide_target = 1.0 if slide_t >= 0.0 else 0.0
 	actor.raise_target = 1.0 if (ads > 0.0 or clock - last_shot < 0.9 or want_fire or actor.blind > 0) else 0.0
 	if actor.reloading(): actor.raise_target = 0.35
@@ -903,7 +1066,7 @@ func _camera(dt: float) -> void:
 	var p = pitch + deg_to_rad(rec_vis.x)
 	var y = yaw + deg_to_rad(rec_vis.y)
 	var basis = Basis(Vector3.UP, y) * Basis(Vector3.RIGHT, p)
-	var sw = spring(shoulder_vis, shoulder_v, shoulder, 19.0, dt)
+	var sw = spring(shoulder_vis, shoulder_v, _cover_shoulder(), 19.0, dt)
 	shoulder_vis = sw.x; shoulder_v = sw.y
 	ads_e = smoothstep(0.0, 1.0, ads)
 	var side = basis.x * shoulder_vis * lerpf(0.62, 0.74, ads_e)
@@ -918,8 +1081,8 @@ func _camera(dt: float) -> void:
 		# Far enough past the corner that the view and the muzzle clear the same edge.
 		side += basis.x * (-lean_s) * 0.9
 		basis = basis * Basis(Vector3.BACK, lean_s * 0.09)
-	if in_cover and cover_low and ads > 0.35:
-		pivot.y += 0.45 * ads
+	cover_lift = lerpf(cover_lift, 0.45 * ads_e if in_cover and cover_low else 0.0, 1.0 - exp(-dt * 17.0))
+	pivot.y += cover_lift
 	var want = pivot + side + basis.z * dist + Vector3(0, lerpf(0.08, 0.02, ads_e), 0)
 	# camera collision: sphere-cast pivot -> shoulder -> camera, pull in instantly, ease back out
 	var space = get_world_3d().direct_space_state

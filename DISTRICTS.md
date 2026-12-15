@@ -4,6 +4,21 @@ Open World has 206 jobs across 72 blocks. The 145 indoor missions and
 10 row houses each have their own room arrangement. Street entrances,
 mission IDs and previous first clears carry over. No station bosses are included.
 
+## Moving in cover
+
+Walk into a wall, parked car or barricade to take cover. Let go to
+stay there. Move sideways to follow the surface. At an outside corner,
+keep pressing diagonally into the wall to round it, or move straight
+past the edge to leave cover. Pull away or sprint to break contact.
+
+Aim to rise above low cover or peek around an open edge. Release aim
+to tuck back in. The camera returns to your usual shoulder when you
+leave. E or a right stick click changes shoulders. Hold Z or X, or
+D-pad Left or Right, for manual lean.
+
+Q or LB still lets you move into cover from a few steps away. Press
+it again to cancel or release. Space or A vaults a low obstacle.
+
 ## Five jobs to try
 
 Use G or D-pad Up at the glowing marker. M opens the territory map.

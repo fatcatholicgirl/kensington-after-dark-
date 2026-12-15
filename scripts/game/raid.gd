@@ -396,6 +396,7 @@ func door(name: String, hinge: Vector3, base_ry: float, glb: String, room: Strin
 	var sb = StaticBody3D.new()
 	var cs = CollisionShape3D.new(); var bs := BoxShape3D.new(); bs.size = Vector3(w - 0.02, 2.04, 0.07)
 	cs.shape = bs; cs.position = Vector3(w * 0.5, 1.025, 0); sb.add_child(cs)
+	sb.add_to_group(&"cover_excluded")  # A swinging leaf is never a stable wall.
 	piv.add_child(sb)
 	var d = {"name": name, "piv": piv, "base": base_ry, "ang": 0.0, "target": 0.0, "speed": 2.4, "open": false, "room": room, "blown": false, "swing": swing, "w": w}
 	if start_open:
