@@ -2,6 +2,7 @@
 ## Fixed 60 Hz physics with interpolation for movement; aiming/firing are processed straight from input
 ## events (not on the next physics tick) for minimum input-to-shot latency.
 extends CharacterBody3D
+const FRAG = preload("res://scripts/game/frag.gd")
 const PROF = preload("res://scripts/game/prof.gd")
 
 const ACTOR = preload("res://scripts/game/actor.gd")
@@ -30,7 +31,7 @@ var level = null
 var cam: Camera3D
 var actor
 var guns: Array = []
-var frags := 1
+var frags := FRAG.CAPACITY
 var gi := 0
 var pending_gi := -1
 
@@ -128,7 +129,7 @@ func _ready() -> void:
 	actor.anim_event.connect(_on_anim)
 	for wid in DB.ORDER:
 		var w = WEAPON.new()
-		w.setup(wid)
+		w.setup(wid, true)
 		guns.append(w)
 	actor.equip(guns[0])
 	actor.stow(guns[1], "back2")
@@ -147,6 +148,42 @@ func snap_face() -> void:
 	body_yaw = wrapf(yaw + PI, -PI, PI)
 	body_yaw_v = 0.0
 	if actor: actor.rotation.y = body_yaw
+
+## First clear landing in the list. Used by roof ladders and the raid roof hatch.
+func _climb_landing(spots: Array) -> Vector3:
+	var space = get_world_3d().direct_space_state
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = shape.shape
+	q.exclude = [get_rid()]
+	q.collision_mask = 1 | 2
+	for candidate in spots:
+		var feet: Vector3 = candidate
+		var ray := PhysicsRayQueryParameters3D.create(feet + Vector3.UP * 0.45, feet - Vector3.UP * 0.95, 1)
+		var floor_hit: Dictionary = space.intersect_ray(ray)
+		if floor_hit.is_empty() or floor_hit.normal.y < 0.75: continue
+		feet = floor_hit.position + Vector3.UP * 0.04
+		q.transform = Transform3D(Basis.IDENTITY, feet + shape.position)
+		if space.intersect_shape(q, 1).is_empty(): return feet
+	return Vector3.INF
+
+func climb_to(spots: Array, face: float, tilt: float) -> bool:
+	var spot := _climb_landing(spots)
+	if spot == Vector3.INF:
+		level.hud.say("LANDING BLOCKED", 1.2)
+		return false
+	_leave_cover()
+	vault_t = -1.0
+	slide_t = -1.0
+	velocity = Vector3.ZERO
+	acc_s = Vector3.ZERO
+	global_position = spot
+	yaw = face
+	pitch = tilt
+	snap_face()
+	reset_physics_interpolation()
+	piv_s = Vector3.ZERO
+	level.audio.play("door_creak", -4.0)
+	return true
 
 # ------------------------------------------------------------------ input
 func _unhandled_input(ev: InputEvent) -> void:
@@ -354,11 +391,14 @@ func _shoot() -> void:
 	var mz: Vector3 = g.muzzle_pos()
 	if trace.hit:
 		_apply_hit(trace.hit, trace.direction, d)
-	level.fx.tracer(mz, aimp, 0.05)
 	if level.net and level.net.role != "": level.net.local_shot(mz, aimp, d.sfx)     # t96u co-op
-	g.show_flash()
-	level.fx.flash_light(mz, 1.3)
-	level.audio.play(d.sfx + "_shot", 0.0, 0.05)
+	if g.suppressed:
+		level.audio.play(d.sfx + "_quiet", -9.0, 0.05)
+	else:
+		level.fx.tracer(mz, aimp, 0.05)
+		g.show_flash()
+		level.fx.flash_light(mz, 1.3)
+		level.audio.play(d.sfx + "_shot", 0.0, 0.05)
 	if g.eject:
 		level.fx.casing(g.eject.global_position, actor.global_transform.basis * Vector3(-2.2, 1.6, -0.4) + velocity, g.id == "fn_fal")
 	# recoil: most of the kick returns (Fortnite-style), a little stays (pattern climbs slightly)
@@ -376,7 +416,7 @@ func _shoot() -> void:
 	if lat_pending >= 0:
 		lat_samples.append(Time.get_ticks_usec() - lat_pending)   # input -> shot issued (frame time added by main.gd)
 		lat_pending = -1
-	level.notify_shot(global_position, 45.0, self)
+	if not g.suppressed: level.notify_shot(global_position, 45.0, self)
 
 func _apply_hit(hit: Dictionary, dir: Vector3, d: Dictionary) -> void:
 	var col = hit.collider
@@ -389,7 +429,7 @@ func _apply_hit(hit: Dictionary, dir: Vector3, d: Dictionary) -> void:
 		var dmg = float(d.dmg) * fall * (float(d.head) if head else 1.0)
 		if npc.dead:
 			return
-		var killed: bool = npc.take_damage(dmg, dir, head, self)
+		var killed: bool = npc.take_damage(dmg, dir, head, self, false, d.sfx in DB.SUPPRESSED_SFX)
 		level.fx.puff(hit.position, "blood", -dir)
 		if npc.team == "enemy" or npc.is_dummy:
 			stats.hits += 1

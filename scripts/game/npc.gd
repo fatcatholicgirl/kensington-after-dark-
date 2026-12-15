@@ -133,7 +133,7 @@ func chest() -> Vector3:
 	return global_position + Vector3(0, 1.3 - 0.4 * actor.crouch, 0)
 
 # ------------------------------------------------------------------ damage
-func take_damage(dmg: float, dir: Vector3, head: bool, from, melee := false) -> bool:
+func take_damage(dmg: float, dir: Vector3, head: bool, from, melee := false, quiet := false) -> bool:
 	if dead:
 		return false
 	if team == "hostage":       # t108u: Hong Shing rounds don't count (they want him alive), ours do
@@ -156,8 +156,8 @@ func take_damage(dmg: float, dir: Vector3, head: bool, from, melee := false) -> 
 		killer_team = "squad" if (from and from != level.player and "team" in from and from.team == "squad") else "player"
 		_die(dir, head)
 		return true
-	# getting shot makes you aware instantly, and you know where it came from
-	if from:
+	# A suppressed hit does not give the shooter away. Seeing them still does.
+	if from and not quiet:
 		_spot(from, 0.15)
 	return false
 
@@ -811,7 +811,7 @@ func _choose_goal() -> void:
 	# A defender visible through the door can already be within stopping
 	# distance. Finish crossing the threshold before normal combat spacing.
 	if push_entry and raid:
-		if level.raid.lp(self).z > -0.6 and level.raid.LP(tp).z < 0.0:
+		if level.raid.lp(self).z > -0.6 and (level.raid.LP(tp).z < 0.0 or level.raid.on_roof(level.raid.LP(tp))):
 			goal = level.raid.G(Vector3(-1.6, 0, -1.2))
 			repath = 0.25
 			return

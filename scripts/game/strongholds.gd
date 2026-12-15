@@ -67,6 +67,11 @@ func setup(world, level) -> void:
 		m.roughness = 0.9
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED if k == "flag" else BaseMaterial3D.CULL_BACK
 		mats[k] = m
+	var ladder_mat := StandardMaterial3D.new()
+	ladder_mat.albedo_color = Color("eab440")
+	ladder_mat.emission_enabled = true
+	ladder_mat.emission = Color("744920")
+	mats.ladder = ladder_mat
 	_tmpl_start()
 
 # Keep the extra guard last so existing guard indices remain stable.
@@ -85,7 +90,13 @@ func _add_sniper(s) -> void:
 		if roof.is_empty(): return
 	# Leave room for the 0.30 m capsule, with the torso visible from street level.
 	var inset := Vector2(sin(roof[2]), cos(roof[2])) * 0.42
-	s.guards.append(["sniper", roof[0] - inset.x, roof[1] - inset.y, roof[4], roof[2]])
+	var front := Vector3(sin(roof[2]), 0, cos(roof[2]))
+	s.ladder = Vector3(roof[0], roof[4], roof[1]) + front * 0.26
+	s.ladder_yaw = roof[2]
+	var across := Vector2(cos(roof[2]), -sin(roof[2])) * minf(3.0, roof[3] * 0.31)
+	for side in [-1, 1]:
+		var point: Vector2 = Vector2(roof[0], roof[1]) - inset + across * side
+		s.guards.append(["sniper", point.x, point.y, roof[4], roof[2]])
 
 func cleared(id: String) -> bool:
 	var s = w.blocks.status.get(id, "occupied")
@@ -107,14 +118,63 @@ func _quad(parent: Node3D, mat: Material, size: Vector2, pos: Vector3, f: Vector
 	mi.look_at(pos - f, Vector3.UP)      # quad faces +z -> turn its front out of the facade
 	mi.visibility_range_end = R_SHOW + 10.0
 
+func _show_ladder(parent: Node3D, ladder: Vector3, yaw: float) -> void:
+	var mesh := BoxMesh.new()
+	mesh.material = mats.ladder
+	var bars := MultiMesh.new()
+	bars.transform_format = MultiMesh.TRANSFORM_3D
+	bars.mesh = mesh
+	var count := floori((ladder.y - 0.7) / 0.34)
+	bars.instance_count = count + 2
+	for i in 2:
+		var size := Vector3(0.06, ladder.y - 0.16, 0.075)
+		bars.set_instance_transform(i, Transform3D(Basis.from_scale(size), Vector3(0.62 * i - 0.31, -ladder.y * 0.5 + 0.38, 0)))
+	for i in count:
+		bars.set_instance_transform(i + 2, Transform3D(Basis.from_scale(Vector3(0.6, 0.05, 0.06)), Vector3(0, -0.07 - 0.34 * i, 0)))
+	var rail := MultiMeshInstance3D.new()
+	rail.multimesh = bars
+	rail.name = "RoofLadder"
+	rail.visibility_range_end = R_PROPS
+	parent.add_child(rail)
+	rail.global_position = ladder
+	rail.rotation.y = yaw
+
+func ladder_tick() -> void:
+	var pl = L.player
+	if L.raid or L.finished or pl.dead or pl.bot or not pl.input_enabled or L.hud.prompt != "": return
+	for s in list:
+		if not s.has("ladder"): continue
+		var delta: Vector3 = pl.global_position - s.ladder
+		if delta.x * delta.x + delta.z * delta.z > 2.5 * 2.5: continue
+		var up: bool = pl.global_position.y < 1.6
+		if not up and absf(delta.y) > 0.85: continue
+		L.hud.prompt = "[G] CLIMB TO ROOF" if up else "[G] CLIMB DOWN"
+		if Input.is_action_just_pressed("use"): _use_ladder(s, up)
+		return
+
+func _use_ladder(s, up: bool) -> void:
+	var spots := []
+	var basis := Basis(Vector3.UP, s.ladder_yaw)
+	var origin: Vector3 = s.ladder
+	if not up: origin.y = 0.3
+	for z in ([-0.8, -1.7] if up else [1.0, 1.6, 2.0]):
+		for x in [0.0, -0.85, 0.85]:
+			spots.append(origin + basis * Vector3(x, 0, z))
+	L.player.climb_to(spots, s.ladder_yaw + PI, -0.4 if up else 0.0)
+
 func _show(s) -> Node3D:
 	var n := Node3D.new(); L.add_child(n)
+	if s.has("ladder"): _show_ladder(n, s.ladder, s.ladder_yaw)
 	var a: Array = _front(s)
 	var o: Vector3 = a[0]; var f: Vector3 = a[1]; var sd: Vector3 = a[2]
 	var lot: bool = s.get("lot", false)
-	var hgt: float = 2.1 if lot else 3.3
-	_quad(n, mats.sign, Vector2(3.6, 0.9), o + f * 0.12 + Vector3(0, hgt, 0), f)
-	if not lot:
+	if lot:
+		_quad(n, mats.sign, Vector2(3.6, 0.9), o + f * 0.12 + Vector3.UP * 2.1, f)
+	else:
+		# Shift the sign off the yellow ladder at the facade centre.
+		var width := minf(2.4, s.front[3] * 0.5 - 0.54)
+		var sign_pos: Vector3 = o + f * 0.12 + Vector3.UP * 3.3 - sd * (0.46 + width * 0.5)
+		_quad(n, mats.sign, Vector2(width, width * 0.25), sign_pos, f)
 		for sx in [-1.0, 1.0]:
 			_quad(n, mats.flag, Vector2(0.7, 1.4), o + f * 0.1 + sd * (sx * 1.9) + Vector3(0, 5.2, 0), f)
 	# 三合會 duffel = the stash (loot); low box, no collision (it is picked up)
@@ -572,7 +632,9 @@ func tick(dt: float, p: Vector3) -> void:
 			if x[0] == id: n_alive += 1
 		if n_alive == 0:
 			var s = by_id[id]
-			if _dist(p2, s.stash) < 1.8:
+			var bag := Vector2(s.stash[0], s.stash[1])
+			# A player on the roof is not standing on the duffel.
+			if w.foci.any(func(pos): return pos.y < 1.6 and Vector2(pos.x, pos.z).distance_to(bag) < 1.8):
 				_liberate(id)
 			elif not e.get("told", false):
 				e.told = true

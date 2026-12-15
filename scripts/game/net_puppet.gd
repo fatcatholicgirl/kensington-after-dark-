@@ -3,6 +3,7 @@
 ## State arrives at 30 Hz (net.gd x_pstate) and is played back 100 ms late with interpolation.
 ## Host NPCs target it like the local player (level.players_list) and hurt it through net.hurt_peer.
 extends CharacterBody3D
+const FRAG = preload("res://scripts/game/frag.gd")
 const ACTOR = preload("res://scripts/game/actor.gd")
 const WEAPON = preload("res://scripts/game/weapon.gd")
 const DB = preload("res://scripts/game/weapons_db.gd")
@@ -17,7 +18,7 @@ var pname := ""
 var actor
 var guns: Array = []
 var gi := 0
-var frags := 1
+var frags := FRAG.CAPACITY
 var frag_ready := 0.0
 var dead := false
 var crouched := false
@@ -49,7 +50,7 @@ func setup(lv, id: int, nm: String, pos: Vector3) -> void:
 	actor.footstep.connect(func(_s): level.audio.play3d("step_%d" % (randi() % 3), global_position, -10.0, 0.1))
 	for wid in DB.ORDER:
 		var w = WEAPON.new()
-		w.setup(wid)
+		w.setup(wid, true)
 		guns.append(w)
 	actor.equip(guns[0])
 	actor.stow(guns[1], "back2")
@@ -83,8 +84,8 @@ func push(d: PackedFloat32Array) -> void:
 func muzzle() -> Vector3:
 	return guns[gi].muzzle_pos()
 
-func show_shot() -> void:
-	guns[gi].show_flash()
+func show_shot(quiet: bool) -> void:
+	if not quiet: guns[gi].show_flash()
 	actor.kick(0.9)
 
 ## host NPC hit this puppet -> the real player lives on the other machine
@@ -114,7 +115,7 @@ func _process(dt: float) -> void:
 	velocity = Vector3(lerpf(A[6], B[6], u), lerpf(A[7], B[7], u), lerpf(A[8], B[8], u))
 	var flags := int(B[16])
 	# The host keeps its own count for validating remote throws.
-	if level.net.is_client(): frags = 1 if flags & 256 else 0
+	if level.net.is_client(): frags = (flags >> 8) & 7
 	crouched = flags & 2 != 0
 	in_cover = flags & 4 != 0
 	vault_t = 0.0 if flags & 8 != 0 else -1.0
@@ -147,7 +148,7 @@ func _process(dt: float) -> void:
 		label.modulate = Color(0.9, 0.25, 0.2)
 		label.text = pname + "  (DOWN)"
 	elif not dd and dead:
-		if level.net.is_host() and hp >= 99.0: frags = 1   # full respawn only
+		if level.net.is_host() and hp >= 99.0: frags = FRAG.CAPACITY   # full respawn only
 		dead = false
 		actor.dead = false; actor.frozen = false
 		actor.model.rotation = Vector3.ZERO; actor.model.position = Vector3.ZERO

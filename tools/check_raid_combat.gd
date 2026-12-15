@@ -74,10 +74,22 @@ func check_cover() -> void:
 
 func check_roof(s) -> bool:
 	var sh = world.strong
-	var q = s.guards[-1]
-	if q[0] != "sniper": return false
-	sh._spawn_one(s.id, s.guards.size() - 1)
-	if sh.st[s.id].guards.is_empty(): return false
+	var idx: Array = []
+	for i in s.guards.size():
+		if s.guards[i][0] == "sniper": idx.append(i)
+	if idx.size() != 2 or not s.has("ladder"): return false
+	if sh.st[s.id].vis == null: sh.st[s.id].vis = sh._show(s)
+	if sh.st[s.id].vis.get_node_or_null("RoofLadder") == null: return false
+	for i in idx:
+		if not await _kill_sniper(s, i): return false
+	return true
+
+func _kill_sniper(s, i: int) -> bool:
+	var sh = world.strong
+	var q: Array = s.guards[i]
+	var before: int = sh.st[s.id].guards.size()
+	sh._spawn_one(s.id, i)
+	if sh.st[s.id].guards.size() == before: return false
 	var npc = sh.st[s.id].guards[-1]
 	await physics_frame
 	npc._update_hitboxes()
@@ -101,7 +113,7 @@ func check_roof(s) -> bool:
 			if player._ray(eye, player.cam.global_position, 1): continue
 			var trace = player._shot_trace(dir, dir)
 			if trace.blocked or not trace.hit or trace.hit.collider != npc.body_box: continue
-			for i in 8:
+			for _hit in 8:
 				player._apply_hit(trace.hit, trace.direction, player.gun().d)
 				if npc.dead: return true
 	return false
@@ -128,12 +140,16 @@ func check_house(id: String) -> void:
 		await physics_frame
 		return
 	var entered := false
-	for t in 300:
+	for t in 900:
 		await physics_frame
-		raid.tick(1.0 / 60)
-		if raid.wave_index > 0 and raid.lp(raid.guards[before]).z < 0.0: entered = true
-		if entered and raid.wave_index == 3: break
-	if not entered or raid.guards.size() != before + 3: failures.append("wave " + id)
+		raid.tick(1.0 / 60.0)
+		if raid.wave_index > 0 and raid.guards.size() > before and raid.lp(raid.guards[before]).z < 0.0: entered = true
+		if entered: break
+	var spins := 0
+	while raid.extracting and raid.wave_index < raid.counter_total and spins < 90:
+		raid._counter_tick(0.7)
+		spins += 1
+	if not entered or raid.guards.size() != before + raid.counter_total: failures.append("wave " + id)
 	if raid.wave_index: raid.guards[-1].take_damage(300.0, Vector3.FORWARD, false, player)
 	if raid.dead_idx() != dead or not raid.extracting or provider.is_cleared(id): failures.append("persistence " + id)
 	player.global_position = raid.G(Vector3(-1.6, 0, 4))

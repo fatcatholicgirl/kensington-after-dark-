@@ -7,13 +7,14 @@
 ## CLI (after --):  --host[=port]  --join=ip[:port]  --name=NAME  --coopbot[=hold]  --netquit=s (client leaves)
 ##                  --hostquit=s (host quits)  --exit_on_menu (client quits when kicked back to the menu)  --netlog
 extends Node
+const FRAG = preload("res://scripts/game/frag.gd")
 const PUPPET = preload("res://scripts/game/net_puppet.gd")
 const GHOST = preload("res://scripts/game/net_ghost.gd")
 const CIV = preload("res://scripts/game/civ.gd")
 const DB = preload("res://scripts/game/weapons_db.gd")
 const RAID = preload("res://scripts/game/raid.gd")
 const PORT := 24565
-const VER := "kad-coop-6"      # targeted sniper sighting warnings
+const VER := "kad-coop-7"      # five-frag stock (bits 8-10) and suppressed shots; was kad-coop-6 sniper cues
 const NAMES := ["Jawn Wick", "Youngbol", "Wooder Ice", "Hoagie Mike", "Jimmies Joe", "Kenzo Bol", "Frankford Fran",
 	"Septa Steve", "Wit' Whiz Wes", "Tastykake Tay", "Down the Shore Sal", "Broad St. Bully", "Gritty Gary", "Water Ice Wanda",
 	"Allegheny Al", "Somerset Sam", "Cheesesteak Chuck", "Fishtown Frankie"]
@@ -378,7 +379,7 @@ func _pack_player(pl) -> PackedFloat32Array:
 	if a.reloading(): flags |= 32
 	if pl.ads > 0.5: flags |= 64
 	if pl.is_on_floor(): flags |= 128
-	if pl.frags > 0: flags |= 256
+	flags |= clampi(pl.frags, 0, FRAG.CAPACITY) << 8
 	var p: Vector3 = pl.global_position
 	return PackedFloat32Array([p.x, p.y, p.z, pl.yaw, pl.body_yaw, pl.pitch, pl.velocity.x, pl.velocity.y, pl.velocity.z,
 		a.crouch_target, a.raise_target, a.sprint_target, a.slide_target, a.aim_pitch, float(pl.gi), pl.hp, float(flags), float(a.blind), a.lean, float(scene_code())])
@@ -592,7 +593,7 @@ func h_frag_burst(id: int, pos: Vector3, hits: Array) -> void:
 func local_shot(mz: Vector3, end: Vector3, sfx: String) -> void:
 	if _has_link(): x_shot.rpc(mz, end, sfx)
 
-@rpc("any_peer", "call_remote", "unreliable", 1)
+@rpc("any_peer", "call_remote", "reliable", 1)
 func x_shot(mz: Vector3, end: Vector3, sfx: String) -> void:
 	var L = main.level
 	if L == null or L.fx == null: return
@@ -601,11 +602,14 @@ func x_shot(mz: Vector3, end: Vector3, sfx: String) -> void:
 	if role == "client": id = 1
 	var pp = puppets.get(id)
 	if pp != null and is_instance_valid(pp):
-		pp.show_shot()
+		pp.show_shot(sfx in DB.SUPPRESSED_SFX)
 		mz = pp.muzzle()
-		if role == "host": L.notify_shot(pp.global_position, 45.0, pp)    # guards hear the partner's gun, residents scatter
-	L.fx.tracer(mz, end, 0.05)
-	L.audio.play3d(sfx + "_shot", mz, -1.0, 0.05)
+	if sfx in DB.SUPPRESSED_SFX:
+		L.audio.play3d(sfx + "_quiet", mz, -10.0, 0.05)
+	else:
+		if role == "host" and is_instance_valid(pp): L.notify_shot(pp.global_position, 45.0, pp)    # guards hear the partner's gun, residents scatter
+		L.fx.tracer(mz, end, 0.05)
+		L.audio.play3d(sfx + "_shot", mz, -1.0, 0.05)
 
 ## host NPC fired (npc.gd _fire_at): the client sees it if it's near
 func npc_shot(n, mz: Vector3, end: Vector3, sfx: String) -> void:
@@ -635,11 +639,11 @@ func h_npcshot(id: int, mz: Vector3, end: Vector3, sfx: String) -> void:
 		if (mz + seg * tt).distance_to(cp) < 3.0: L.audio.play3d("whiz", mz + seg * tt, -4.0, 0.15)
 
 ## client: a ghost was hit locally -> claim it, the host decides
-func claim_hit(id: int, dmg: float, dir: Vector3, head: bool, melee: bool) -> void:
-	if role == "client" and peer: c_hit.rpc_id(1, id, dmg, dir, head, melee)
+func claim_hit(id: int, dmg: float, dir: Vector3, head: bool, melee: bool, quiet: bool) -> void:
+	if role == "client" and peer: c_hit.rpc_id(1, id, dmg, dir, head, melee, quiet)
 
 @rpc("any_peer", "call_remote", "reliable", 0)
-func c_hit(id: int, dmg: float, dir: Vector3, head: bool, melee: bool) -> void:
+func c_hit(id: int, dmg: float, dir: Vector3, head: bool, melee: bool, quiet: bool) -> void:
 	if role != "host": return
 	var sid := multiplayer.get_remote_sender_id()
 	var pp = puppets.get(sid)
@@ -662,7 +666,7 @@ func c_hit(id: int, dmg: float, dir: Vector3, head: bool, melee: bool) -> void:
 		st.hit_rej += 1
 		if main.args.has("netlog"): print("NETHIT_REJECT id=%d why=%s" % [id, why])
 		return
-	var killed: bool = n.take_damage(dmg, dir.normalized(), head, pp, melee)
+	var killed: bool = n.take_damage(dmg, dir.normalized(), head, pp, melee, quiet)
 	main.level.fx.puff(n.global_position + Vector3(0, 1.62 if head else 1.1, 0), "blood", -dir.normalized())
 	st.hit_ok += 1
 	if killed: st.kills += 1
@@ -809,7 +813,7 @@ static func revive(pl, to: Vector3, resupply := true) -> void:
 	pl.global_position = to
 	pl.reset_physics_interpolation()
 	if not resupply: return
-	pl.frags = 1
+	pl.frags = FRAG.CAPACITY
 	for g in pl.guns:            # a respawn is a full resupply (a revive is not)
 		g.reserve = maxi(g.reserve, int(g.d.reserve))
 		g.ammo = int(g.d.mag)
@@ -1036,7 +1040,7 @@ func c_pk(id: int) -> void:
 	for pk in L.pickups:
 		if pk[3] != id: continue
 		if pp != null and is_instance_valid(pp) and not pp.dead and pp.has_data and (pk[1] as Vector3).distance_to(pp.global_position) < 3.5:
-			if pk[2] == "ammo_crate": pp.frags = 1
+			if pk[2] == "ammo_crate": pp.frags = FRAG.CAPACITY
 			L.remove_pickup(id)
 			st.pk_ok += 1
 			h_pkok.rpc_id(sid, id, pk[2])

@@ -249,6 +249,7 @@ func _draw_x() -> void:
 	draw_line(icon + Vector2(0, -10), icon + Vector2(9, -7), frag_color, 2.0)
 	_txt(fr.position + Vector2(40, 21), str(player.frags), 15, frag_color, true)
 	_txt(fr.position + Vector2(29, 37), "FRAG [H]", 10, frag_color, true)
+	if g.suppressed: _txt(wr.position + Vector2(47, -19), "SUPPRESSED", 11, FILL)
 	var mag: int = int(g.d.mag)
 	var tw: float = min(8.6, 104.0 / mag)
 	for i in mag:
@@ -392,7 +393,7 @@ func _draw_street_banner(W: float, H: float) -> void:
 	var sz := 20
 	var w: float = font.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x
 	var x1: float = W - 16.0 + slide
-	var y: float = H - 92.0
+	var y: float = H - 110.0
 	# soft dark plate + gold underline, right aligned (GTA style)
 	draw_rect(Rect2(x1 - w - 22, y - 22, w + 26, 40), Color(0, 0, 0, 0.42 * a))
 	draw_rect(Rect2(x1 - w - 22, y + 4, w + 26, 2), Color(0.95, 0.78, 0.3, 0.9 * a))

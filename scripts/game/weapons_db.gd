@@ -3,6 +3,10 @@
 ## light camera kick that mostly returns, fast reloads, big hit feedback. Damage vs 100 HP enemies.
 extends RefCounted
 
+## Player magazines are larger than the NPC guns. MP5 and Glock fire suppressed.
+const PLAYER_MAG := {"fn_fal": 35, "mp5": 50, "glock17": 27}
+const SUPPRESSED_SFX := ["mp5", "glock"]
+
 const W := {
 	"fn_fal": {
 		"name": "FN FAL", "slot": 0, "kind": "rifle", "auto": true, "rpm": 480.0,

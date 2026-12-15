@@ -109,14 +109,15 @@ func _wake(src) -> void:
 	bark_t = 0.9
 	print("DOGWAKE at=(%.1f,%.1f)" % [global_position.x, global_position.z])
 
-func take_damage(dmg: float, dir: Vector3, head: bool, from, melee := false) -> bool:
+func take_damage(dmg: float, dir: Vector3, head: bool, from, melee := false, quiet := false) -> bool:
 	if dead: return false
 	hp -= dmg
 	if hp <= 0.0:
 		killer_team = "squad" if (from and from != level.player and "team" in from and from.team == "squad") else "player"
 		_die(dir, head)
 		return true
-	_wake(from if from != null else level.player)
+	if not quiet:
+		_wake(from if from != null else level.player)
 	return false
 
 func _die(dir: Vector3, _head: bool) -> void:

@@ -453,7 +453,7 @@ func remove_pickup(id: int) -> void:
 func throw_frag(who, dir: Vector3) -> void:
 	next_frag += 1
 	var start: Vector3 = who.global_position + Vector3.UP * (1.05 if who.crouched else 1.48)
-	var motion := dir.normalized() * 13.5 + Vector3.UP * 4.5
+	var motion: Vector3 = dir.normalized() * 24.0 + Vector3.UP * 5.5 + who.velocity.limit_length(8.0) * 0.75
 	spawn_frag(who, next_frag, start, motion, false)
 	if net and net.is_host(): net.frag_thrown(next_frag, start, motion, who == player)
 
@@ -464,7 +464,7 @@ func spawn_frag(who, id: int, start: Vector3, motion: Vector3, replica: bool) ->
 	frag.launch(self, who, id, start, motion, replica)
 
 func give_ammo(full: bool) -> void:
-	if full: player.frags = 1
+	if full: player.frags = FRAG.CAPACITY
 	for g in player.guns:
 		g.reserve = min(g.reserve + (int(g.d.mag) * (2 if full else 1)), int(g.d.reserve) * 2)
 	audio.play("ui", -2)

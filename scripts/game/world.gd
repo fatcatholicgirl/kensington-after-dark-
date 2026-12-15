@@ -967,6 +967,7 @@ func tick(dt: float) -> void:
 		if raids: raids.tick(dt, focus)      # t98u: the client sees the red doors + can call the stack-up
 		if missions: missions.tick(dt, focus)
 		if pop: pop.tick(dt, focus)
+		strong.ladder_tick()
 		if patrols: patrols.tick()
 		var hl: String = strong.hud_line()
 		if hl == "" and raids: hl = raids.hint(focus)

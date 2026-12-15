@@ -47,6 +47,19 @@ func _ready() -> void:
 			"charge", "slide_rack", "hk_slap", "switch", "hitmarker", "headshot", "kill", "hit_body", "impact", "whiz",
 			"step_0", "step_1", "step_2", "melee", "hurt", "ui", "casing", "door_kick", "breach_boom", "flashbang", "door_creak", "dog_bark", "dog_growl"]:
 		streams[n] = load_wav(dir.path_join(n + ".wav"))
+	for id in preload("res://scripts/game/weapons_db.gd").SUPPRESSED_SFX:
+		var original: AudioStreamWAV = streams[id + "_shot"]
+		if original == null: continue
+		var clip := AudioStreamWAV.new()
+		clip.mix_rate = original.mix_rate
+		clip.format = original.format
+		var pcm := original.data.slice(0, int(clip.mix_rate * 0.16) * 2)
+		var sample := 0.0
+		for i in range(0, pcm.size(), 2):
+			sample = lerpf(sample, float(pcm.decode_s16(i)), 0.28)
+			pcm.encode_s16(i, int(sample * (1.0 - smoothstep(0.22, 1.0, float(i) / pcm.size()))))
+		clip.data = pcm
+		streams[id + "_quiet"] = clip
 	streams["rain_loop"] = load_wav(dir.path_join("rain_loop.wav"), true)
 	var missing: Array = []
 	for k in streams:

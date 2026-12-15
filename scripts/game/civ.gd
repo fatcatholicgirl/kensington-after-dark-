@@ -136,7 +136,7 @@ func chest() -> Vector3:
 	return global_position + Vector3(0, 1.3, 0)
 
 # ------------------------------------------------------------------ damage / reactions
-func take_damage(dmg: float, dir: Vector3, head: bool, from, melee := false) -> bool:
+func take_damage(dmg: float, dir: Vector3, head: bool, from, melee := false, _quiet := false) -> bool:
 	if dead: return false
 	if melee and kind == "afflicted" and dmg < 500.0:      # shove: nonlethal, knocks the fight out of them
 		threat = global_position - dir * 2.0

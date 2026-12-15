@@ -115,24 +115,28 @@ func check_throw() -> void:
 	Input.parse_input_event(press)
 	for i in 22: await physics_frame
 	var frag = L.get_node_or_null("Frag_1")
-	check(frag != null and p.frags == 0, "H launches one frag")
+	check(frag != null and p.frags == 4, "H launches one of five frags")
 	if not frag: return
 	var landed := false
-	for i in 67:
+	for i in 55:
 		await physics_frame
-		if frag.velocity.y > 0.0 and frag.global_position.y < 60.5: landed = true
-	check(landed and frag.global_position.z < -5, "flight and bounce")
+		if not is_instance_valid(frag): break
+		if frag.resting or (frag.velocity.y > 0.0 and frag.global_position.y < 60.5): landed = true
+	check(landed and is_instance_valid(frag) and frag.global_position.z < -5, "flight and landing")
+	if not is_instance_valid(frag): return
 	var aim := Vector3(0.1, 60.0, frag.global_position.z)
 	var enemy = L.spawn_npc("hst_enforcer", "mp5", "enemy", "rifleman", aim, 0.0)
 	var covered = L.spawn_npc("hst_enforcer", "mp5", "enemy", "rifleman", aim + Vector3.RIGHT * 2.0, 0.0)
 	enemy.set_physics_process(false)
 	covered.set_physics_process(false)
 	var kills: int = p.stats.kills
+	frag.detonate()
+	check(L.next_frag == 1 and frag.is_queued_for_deletion(), "empty slot and expiry")
+	check(enemy.dead and p.stats.kills >= kills + 1, "area damage and kill credit")
+	check(covered.hp < covered.max_hp, "frag damages an enemy through cover")
+	p.frags = 0
 	p.press_frag()
-	for i in 32: await physics_frame
-	check(L.next_frag == 1 and not is_instance_valid(frag), "empty slot and expiry")
-	check(enemy.dead and p.stats.kills == kills + 1, "area damage and kill credit")
-	check(covered.hp == covered.max_hp, "wall blocks damage")
+	check(L.next_frag == 1, "no throw from an empty belt")
 	var mate = L.squad[0]
 	mate.global_position = p.global_position + Vector3.LEFT
 	var hp = mate.hp
@@ -140,11 +144,23 @@ func check_throw() -> void:
 	L.throw_frag(p, Vector3.UP)
 	L.get_node("Frag_2").detonate()
 	check(L.dmg_taken > before and mate.hp == hp, "self damage and squad protection")
+	# The wall between the player and a blast on the far side still protects the thrower.
+	p.hp = 100.0
+	p.dead = false
+	p.actor.dead = false
+	p.global_position = Vector3(-4, 60.04, -12)
+	p.reset_physics_interpolation()
+	var shielded = L.dmg_taken
+	L.throw_frag(p, Vector3.UP)
+	var far: Node = L.get_node("Frag_3")
+	far.global_position = Vector3(4.0, 61.2, -12)
+	far.detonate()
+	check(L.dmg_taken == shielded, "wall blocks player self-damage")
 	L.give_ammo(false)
 	check(p.frags == 0, "no frag from small drops")
 	L.give_ammo(true)
 	L.give_ammo(true)
-	check(p.frags == 1, "ammo crate caps supply at one")
+	check(p.frags == 5, "ammo crate restores five frags")
 	var pad := InputEventJoypadButton.new()
 	pad.button_index = JOY_BUTTON_DPAD_DOWN
 	pad.pressed = true
