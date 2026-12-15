@@ -2,7 +2,7 @@
 ## Only the host advances a stage. Clients read the same room list in the same order.
 extends RefCounted
 
-const KINDS := ["intel", "sabotage", "hvt", "escort", "defend"]
+const KINDS := ["intel", "sabotage", "hvt", "defend"]
 const LINK_SECONDS := 35.0
 const HOLD_SECONDS := 15.0
 
@@ -12,8 +12,6 @@ var stage := 0
 var remaining := 0.0
 var sites: Array[Vector3] = []
 var props: Array[Node3D] = []
-var guide
-var trail: Array[Vector3] = []
 var target_down := false
 var proof := Vector3.ZERO
 
@@ -91,7 +89,6 @@ func label() -> String:
 		"hvt":
 			if target_down: return "Target down. Recover the marked ID in the %s." % room
 			return "Find the target in the %s. Recover their ID." % raid._where(raid.LAY.hvt_room)
-		"escort": return "Clear the %s and free the witness. Bring them to the street." % room
 		"defend": return "Claim the post in the %s. Hold the room for 15s." % room
 	return ""
 
@@ -102,7 +99,6 @@ func prompt(p: Vector3) -> String:
 		"intel": return "[G] BAG FILE  %d / 3" % (stage + 1)
 		"sabotage": return "[G] START BYPASS" if stage == 0 else "[G] DISABLE STASH"
 		"hvt": return "[G] RECOVER ID" if target_down else ""
-		"escort": return "[G] FREE WITNESS"
 		"defend": return "[G] CLAIM POST"
 	return ""
 
@@ -113,14 +109,6 @@ func dropped(p: Vector3) -> void:
 
 func use(p: Vector3) -> bool:
 	if prompt(p) == "": return false
-	if kind == "escort":
-		if not raid.hostage or raid.hostage.dead: return true
-		if raid._room_alive(raid.LAY.stash_room) > 0:
-			raid._say("CLEAR THE WITNESS ROOM FIRST", 1.6)
-			return true
-		raid.hostage.set_meta("freed", true)
-		guide = _nearest_guide(p)
-		trail.append(p)
 	raid.L.audio.play("ui", 0)
 	stage += 1
 	_refresh_props()
@@ -134,45 +122,6 @@ func use(p: Vector3) -> bool:
 	raid._check_done()
 	return true
 
-func _nearest_guide(p: Vector3):
-	var best = null
-	var dist := INF
-	for pl in raid.L.players_list():
-		if pl.dead or ("has_data" in pl and not pl.has_data): continue
-		var d: float = raid.lp(pl).distance_squared_to(p)
-		if d < dist:
-			best = pl
-			dist = d
-	return best
-
-func _follow(dt: float) -> void:
-	# Follow actual footsteps through doorways and stairs. A roof visit leaves
-	# the witness inside at the access point until the guide comes back down.
-	var witness = raid.hostage
-	if not is_instance_valid(witness) or witness.dead: return
-	if not is_instance_valid(guide) or guide.dead or ("has_data" in guide and not guide.has_data):
-		guide = _nearest_guide(raid.lp(witness))
-		if guide == null: return
-	var p: Vector3 = raid.lp(guide)
-	if raid.on_roof(p):
-		witness.set_meta("walk_speed", 0.0)
-		return
-	var here: Vector3 = raid.lp(witness)
-	var last: Vector3 = trail.back() if not trail.is_empty() else here
-	if last.distance_to(p) > .3 and trail.size() < 256:
-		trail.append(p)
-	while not trail.is_empty() and trail.front().distance_to(here) < .12:
-		trail.pop_front()
-	var next := here
-	if not trail.is_empty() and (trail.size() > 2 or raid._out(p)):
-		next = here.move_toward(trail.front(), 4.4 * dt)
-	var move: Vector3 = raid.G(next) - witness.global_position
-	witness.global_position = raid.G(next)
-	if move.length_squared() > 0.00001:
-		witness.body_yaw = atan2(move.x, move.z)
-		witness.actor.rotation.y = witness.body_yaw
-	witness.set_meta("walk_speed", move.length() / maxf(dt,.001))
-
 func tick(dt: float) -> void:
 	if raid.phase != 2 or raid.failed: return
 	if kind == "sabotage" and stage == 1:
@@ -182,7 +131,6 @@ func tick(dt: float) -> void:
 			_refresh_props()
 			raid._say("BYPASS EXPIRED   /   RETRY AT THE PANEL", 2)
 		raid.L.hud.objective = label()
-	if kind == "escort" and raid.secured: _follow(dt)
 
 func hold(dt: float) -> void:
 	if kind != "defend" or remaining <= 0: return
@@ -199,9 +147,4 @@ func hold(dt: float) -> void:
 		raid.L.hud.objective = "Post secured. Fight back to the street." if raid.wave_index >= raid.counter_total else "Post secured. Hold through the retake."
 
 func can_leave() -> bool:
-	if kind == "defend": return remaining <= 0
-	if kind == "escort":
-		var safe: bool = is_instance_valid(raid.hostage) and not raid.hostage.dead and raid._out(raid.lp(raid.hostage))
-		if not safe: raid.L.hud.objective = "Escort the witness through the front door to the street."
-		return safe
-	return true
+	return kind != "defend" or remaining <= 0

@@ -77,7 +77,7 @@ func _ready() -> void:
 	if mode == "raid" and args.has("raidmis"):        # t130u test hook: a block-mission interior in the old stand-alone raid scene
 		var mid := String(_arg("raidmis")); var ml: Dictionary = RAID.layouts().get(mid, {})
 		RAID.cfg = {"id": mid, "lay_id": mid, "mtype": String(ml.get("mission", "")), "tier": int(ml.get("tier", 2)), "wall": "wp_green",
-			"dead": [], "how": "BREACH", "world": true, "coop": false, "timer": 0.0, "hostage_model": "cit_commuter", "title": "", "street": "",
+			"dead": [], "how": "BREACH", "world": true, "coop": false, "timer": 0.0, "title": "", "street": "",
 			"entry_door": "front", "traps": {}}
 	SET.load_apply()                      # t81u: audio buses + saved volumes (user://settings.cfg)
 	process_mode = Node.PROCESS_MODE_ALWAYS     # pause menu keeps running; the level itself is PAUSABLE
@@ -932,7 +932,7 @@ func enter_raid(id: String, how: String) -> void:
 		coop = true
 	raid_busy = true
 	var MS = level.world.missions
-	var is_m: bool = MS != null and MS.has(id)        # t108u: bodega / hostage block missions run in the same raid scene
+	var is_m: bool = MS != null and MS.has(id)        # t108u: indoor block missions run in the same raid scene
 	var RD = MS if is_m else level.world.raids
 	var r: Dictionary = RD.by_id[id]
 	var cfg: Dictionary

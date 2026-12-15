@@ -120,7 +120,7 @@ func _aim(p, dt: float) -> void:
 	var best = null
 	var bd = 1e9
 	for n in p.level.npcs:
-		if n.dead or n.team == "squad" or n.team == "hostage": continue
+		if n.dead or n.team == "squad": continue
 		var d: float = n.global_position.distance_to(p.global_position)
 		var to: Vector3 = (n.global_position - p.global_position).normalized()
 		var f: Vector3 = p._flat_fwd()

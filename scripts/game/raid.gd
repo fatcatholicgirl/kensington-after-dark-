@@ -72,11 +72,9 @@ var room_floor := {}
 ## the host's phase, doors, objective and breach effects. Both players start in the stack on the front door.
 var netc := false
 var coop := false
-## t108u block missions: "" = row house, "bodega" (store bust) or "hostage" (timed rescue: secured == hostage freed)
+## Block mission type. An empty string identifies a row house.
 var mtype := ""
-var hostage = null
-var hos_t := -1.0
-var hos_hits := 0
+var flush_t := -1.0
 var failed := false
 var edoor := "front"                   # t109u: the door the stack goes in through (front / back0 / fire)
 var flush_safe := false                # stash apartment: stash room cleared before the clock ran out
@@ -112,7 +110,7 @@ static func layouts() -> Dictionary:
 		if f:
 			var d = JSON.parse_string(f.get_as_text())
 			if d is Dictionary: _LAYS = d.get("layouts", {})
-		# t108u: block-mission interiors (bodega / hostage), keyed by mission id
+		# t108u: block-mission interiors, keyed by mission id
 		var f2 = FileAccess.open(AS.res_or_exe("data/mission_layouts.json"), FileAccess.READ)
 		if f2:
 			var d2 = JSON.parse_string(f2.get_as_text())
@@ -588,23 +586,9 @@ func use(p: Vector3) -> void:
 		if mtype == "stash_apt" and _room_alive(LAY.stash_room) > 0:
 			_say("CLEAR THE ROOM FIRST - %d STILL IN THERE" % _room_alive(LAY.stash_room), 1.6)
 			return
-		if mtype == "hostage":
-			if hostage == null or hostage.dead: return
-			var left := _room_alive(room_of(stash_pos))
-			if left > 0:
-				_say("CLEAR THE ROOM FIRST - %d STILL IN THERE" % left, 1.6)
-				return
-			secured = true
-			hos_t = -1.0
-			hostage.set_meta("freed", true)
-			L.audio.play("ui", 0)
-			_say("HOSTAGE FREE - YOU'RE GOOD, STAY DOWN", 2.5)
-			L.hud.objective = "Hostage is safe. Finish the crew." if hvt and not hvt.dead else "Hostage is safe."
-			_check_done()
-			return
 		secured = true
 		L.audio.play("ui", 0)
-		hos_t = -1.0
+		flush_t = -1.0
 		if mtype == "bodega": _say("REGISTER CASH SECURED" if (hvt and not hvt.dead) == false else "CASH SECURED - STORE BOSS STILL ACTIVE", 2.5)
 		elif mtype == "chop_shop": _say("VIN BOOK BAGGED - THAT'S HALF THE STOLEN CARS IN THE CITY" if (hvt and not hvt.dead) == false else "VIN BOOK BAGGED - SHOP BOSS STILL ACTIVE", 2.5)
 		elif mtype == "stash_apt": _say("STASH BAGGED BEFORE THE FLUSH - JAWN'S EVIDENCE NOW" if (hvt and not hvt.dead) == false else "STASH BAGGED - CREW BOSS STILL ACTIVE", 2.5)
@@ -670,11 +654,8 @@ func _enter(how: String) -> void:
 	entry_clock = 0.0
 	entry = how
 	squad_wait = 0.9 if how != "" else 0.0
-	if mtype == "hostage":
-		hos_t = float(cfg.get("timer", 150.0))
-		L.hud.objective = _hos_obj()
-	elif mtype == "stash_apt":
-		hos_t = float(cfg.get("timer", 90.0))
+	if mtype == "stash_apt":
+		flush_t = float(cfg.get("timer", 90.0))
 		L.hud.objective = _flush_obj()
 		_say("THEY'RE FLUSHING IT - MOVE", 1.6)
 	elif mtype == "chop_shop":
@@ -871,7 +852,7 @@ func build(lv) -> void:
 		else: _lock_dead_doors()
 	else:
 		_build_lay()
-		if mtype != "":       # t108u: the same deli sign / police tape you saw on the block, on this facade
+		if mtype != "":       # t108u: match the outdoor mission marker
 			var dn := Node3D.new(); dn.name = "mis_deco"; exterior.add_child(dn); dn.position = Vector3(-1.6, 0, FACE_Z if inworld else 0.02)     # t160u: on the redrawn facade, like on the street
 			preload("res://scripts/game/missions.gd").build_door(dn, mtype, preload("res://scripts/game/missions.gd").make_mats(), false, 0.0, false)
 	_build_roof()
@@ -1567,7 +1548,6 @@ func _spawn() -> void:
 			if not LAY.is_empty(): _spawn_lay()
 			else: _spawn_orig()
 			for g in guards: g.raid_npc = true
-			if hostage: hostage.raid_npc = true
 		L.player.press_switch(1)
 		return
 	L._spawn_player(Vector3(-11.0, 0, 7.0), PI * 0.5)
@@ -1795,22 +1775,15 @@ func tick(dt: float) -> void:
 	if not netc and phase < 2 and pin != "street" and pin != "sidealley" and pin != "backalley":
 		_enter("")
 		if entry == "": entry = "SIDE ROUTE (" + pin + ")"
-	if not netc and mtype == "hostage" and phase == 2 and not secured and not failed and hos_t >= 0.0:
-		hos_t -= dt
-		L.hud.objective = _hos_obj()
-		if hos_t <= 0.0:
-			_say("TIME'S UP - THEY DID THE HOSTAGE", 3.0)
-			_fail("time")
-			if hostage and not hostage.dead: hostage.take_damage(999.0, Vector3(0, 0, 1), true, null)
-	if not netc and mtype == "stash_apt" and phase == 2 and not secured and not failed and hos_t >= 0.0:
-		hos_t -= dt
+	if not netc and mtype == "stash_apt" and phase == 2 and not secured and not failed and flush_t >= 0.0:
+		flush_t -= dt
 		if not flush_safe and _room_alive(LAY.stash_room) == 0 and (room_of(lp(pl)) == LAY.stash_room or _puppet_in(LAY.stash_room)):
-			flush_safe = true; hos_t = -1.0
+			flush_safe = true; flush_t = -1.0
 			_say("STASH ROOM CLEAR - THEY NEVER GOT IT DOWN THE TOILET", 2.4)
 			L.hud.objective = "Stash is safe (%s). Bag it [G]%s." % [_where(LAY.stash_room), ", drop the crew boss" if hvt and not hvt.dead else ""]
 		else:
 			L.hud.objective = _flush_obj()
-			if hos_t <= 0.0:
+			if flush_t <= 0.0:
 				_say("TOO SLOW - THEY FLUSHED THE STASH", 3.0)
 				_fail("flush")
 	if traps and not netc: traps.tick(dt)
@@ -1830,7 +1803,7 @@ func tick(dt: float) -> void:
 	if roof_prompt != "": prompt = roof_prompt
 	elif job and not job.prompt(lp(pl)).is_empty(): prompt = job.prompt(lp(pl))
 	elif not job and phase >= 2 and phase < 3 and not secured and lp(pl).distance_to(stash_pos) < 2.0:
-		prompt = {"hostage": "[G] CUT THE HOSTAGE LOOSE", "bodega": "[G] TAKE THE REGISTER CASH", "chop_shop": "[G] GRAB THE VIN BOOK", "stash_apt": "[G] BAG THE STASH"}.get(mtype, "[G] SECURE STASH")
+		prompt = {"bodega": "[G] TAKE THE REGISTER CASH", "chop_shop": "[G] GRAB THE VIN BOOK", "stash_apt": "[G] BAG THE STASH"}.get(mtype, "[G] SECURE STASH")
 	elif traps and traps.prompt_at(lp(pl)) != "":
 		prompt = traps.prompt_at(lp(pl))
 	elif d2:
@@ -1957,11 +1930,8 @@ func _visibility() -> void:
 			g.room_hidden = not (vis.has(room_of(lp(g))) or g.team == "squad" or (g.dead and lp(g).distance_to(cp) <= 14.0))
 
 func on_npc_dead(n) -> void:
-	if n == hostage:
-		if not failed and phase < 3 and (not extracting or mtype == "escort"): _fail("hit")
-		return
 	if n == hvt:
-		_say({"hostage": "HOSTAGE TAKER DOWN", "bodega": "STORE BOSS DOWN", "chop_shop": "SHOP BOSS DOWN", "stash_apt": "CREW BOSS DOWN", "trap_house": "TRAP BOSS DOWN", "hvt": "TARGET DOWN"}.get(mtype, "HVT DOWN"), 1.6)
+		_say({"bodega": "STORE BOSS DOWN", "chop_shop": "SHOP BOSS DOWN", "stash_apt": "CREW BOSS DOWN", "trap_house": "TRAP BOSS DOWN", "hvt": "TARGET DOWN"}.get(mtype, "HVT DOWN"), 1.6)
 		if job and mtype == "hvt" and not secured: job.dropped(lp(n))
 	_check_done()
 
@@ -1970,7 +1940,7 @@ func mission_title() -> String:
 	return MS_GD.new().kind_name(mtype)
 
 func _flush_obj() -> String:
-	var t: float = maxf(0.0, hos_t)
+	var t: float = maxf(0.0, flush_t)
 	return "Get to the stash (%s) before they flush it  -  %d:%02d LEFT" % [_where(LAY.stash_room), int(t) / 60, int(t) % 60]
 
 func _puppet_in(room: String) -> bool:
@@ -1979,21 +1949,11 @@ func _puppet_in(room: String) -> bool:
 		if pp.has_data and not pp.dead and room_of(lp(pp)) == room: return true
 	return false
 
-func _hos_obj() -> String:
-	var t: float = maxf(0.0, hos_t)
-	return "Free the hostage (%s) [G]  -  %d:%02d LEFT%s" % [_where(LAY.stash_room), int(t) / 60, int(t) % 60, ("   HOSTAGE HIT x%d" % hos_hits) if hos_hits > 0 else ""]
-
 func _room_alive(room: String) -> int:
 	var c := 0
 	for g in guards:
 		if not g.dead and room_of(lp(g)) == room: c += 1
 	return c
-
-## hostage hit by one of us (npc.gd): every hit is called out, a dead hostage fails the mission
-func on_hostage_hit(dmg: float) -> void:
-	hos_hits += 1
-	_say("CEASE FIRE - YOU HIT THE HOSTAGE" if hostage and not hostage.dead else "", 1.6)
-	if L.hud.objective.begins_with("Free"): L.hud.objective = _hos_obj()
 
 func _fail(why: String) -> void:
 	if failed: return
@@ -2001,11 +1961,9 @@ func _fail(why: String) -> void:
 	extracting = false
 	phase = 3
 	Engine.time_scale = 1.0
-	if mtype == "escort": _say("WITNESS LOST - FALL BACK", 3.0)
-	elif mtype == "hostage": _say("HOSTAGE LOST - %s" % ("YOU HIT HIM" if why == "hit" else "TOO SLOW"), 3.0)
-	else: _say("STASH IS GONE - THEY FLUSHED IT. FALL BACK.", 3.0)
+	_say("STASH IS GONE - THEY FLUSHED IT. FALL BACK.", 3.0)
 	L.hud.objective = "Mission failed. Pulling back out to the block..."
-	print("MISFAIL %s why=%s t=%.1f hits=%d" % [cfg.get("id", "?"), why, L.mission_time, hos_hits])
+	print("MISFAIL %s why=%s t=%.1f" % [cfg.get("id", "?"), why, L.mission_time])
 	if inworld:
 		L.hud.objective = "Mission failed. Walk back out to the block."
 		_world_result({"id": cfg.id, "cleared": false, "failed": true, "dead": []})
@@ -2120,11 +2078,10 @@ func _finish_raid() -> void:
 	phase = 3
 	if cfg.get("world", false):
 		Engine.time_scale = 1.0
-		if mtype == "hostage": _say("HOSTAGE RESCUED - %s CLEAR" % cfg.id, 3.0)
-		elif mtype == "bodega": _say("BODEGA BUSTED - %s CLEAR" % cfg.id, 3.0)
+		if mtype == "bodega": _say("BODEGA BUSTED - %s CLEAR" % cfg.id, 3.0)
 		elif mtype != "": _say("%s %s CLEAR - GOOD WORK" % [mission_title(), cfg.id], 3.0)
 		else: _say("ROW HOUSE CLEARED - HONG SHING %s" % cfg.id, 3.0)
-		print("MISCLEAR %s type=%s t=%.1f left=%d hits=%d" % [cfg.id, mtype if mtype != "" else "rowhouse", L.mission_time, hostiles_left(), hos_hits])
+		print("MISCLEAR %s type=%s t=%.1f left=%d" % [cfg.id, mtype if mtype != "" else "rowhouse", L.mission_time, hostiles_left()])
 		if inworld:
 			cfg_left = true
 			L.main.exit_raid({"id": cfg.id, "cleared": true, "dead": dead_idx()})
@@ -2313,7 +2270,6 @@ func _build_lay() -> void:
 		door(String(d[0]), Vector3(float(d[1]), float(d[2]), float(d[3])), float(d[4]), String(d[5]), String(d[6]), float(d[7]), float(d[8]), bool(d[9]))
 	for pr in l.props:
 		var room := String(pr[0]); var glb := String(pr[1])
-		if mtype in ["hostage", "escort"] and pr.size() > 8 and bool(pr[8]): continue      # hostage kneels where the stash table was
 		var pos := Vector3(float(pr[2]), float(pr[3]), float(pr[4]))
 		var cb = pr[7]
 		var a2: Node3D
@@ -2441,12 +2397,6 @@ func _spawn_lay() -> void:
 			hvt = n
 			var hp: float = [220.0, 240.0, 260.0, 280.0, 300.0][clampi(tier, 1, 5) - 1]
 			hvt.hp = hp; hvt.max_hp = hp
-	if mtype == "hostage" or mtype == "escort":
-		# kneeling where the stash table would stand (that footprint is guaranteed free + reachable)
-		hostage = L.spawn_npc(String(cfg.get("hostage_model", "cit_commuter")), "glock17", "hostage", "hostage", G(stash_pos + Vector3(0, 0.02, 0)), PI + fyaw)
-		hostage.gun.visible = false
-		hostage.gun_id = ""
-		hostage.hp = 100.0; hostage.max_hp = 100.0
 	if traps: traps.spawn_dogs()
 	print("RAIDSPAWN %s T%d layout=%s (%s) guards=%d/%d dead=%s hvt=%s" % [cfg.get("id", "?"), tier, LAY.ver, LAY.name, guards.size(), LAY.guards.size(), str(dead.keys()), str(hvt != null)])
 
@@ -2775,7 +2725,7 @@ func _inworld_tick(real_dt: float) -> void:
 	cfg_left = true
 	L.main.exit_raid({"id": cfg.id, "cleared": false, "dead": dead_idx()})
 
-## glowing objective arrow over the stash / register cash / VIN book / hostage (both players build their own)
+## glowing objective arrow over the stash / register cash / VIN book (both players build their own)
 func _beacon_tick() -> void:
 	if beacon == null:
 		beacon = preload("res://scripts/game/objmark.gd").make(1.35, 0.03)
@@ -2783,8 +2733,6 @@ func _beacon_tick() -> void:
 		beacon.global_position = G(stash_pos)
 		beacon.rotation.y = fyaw
 	var show := phase >= 1 and phase < 3 and not secured and not failed
-	if mtype == "hostage" and show and not netc:
-		show = hostage != null and is_instance_valid(hostage) and not hostage.dead and _room_alive(room_of(stash_pos)) == 0
 	if job:
 		beacon.global_position = G(job.target() if show else stash_pos)
 		if mtype == "hvt" and not job.target_down: show = false
@@ -2793,11 +2741,11 @@ func _beacon_tick() -> void:
 ## everything this house put into the open world goes again: rooms, crew, dogs, cover spots, its ammo crates
 func teardown() -> void:
 	Engine.time_scale = 1.0
-	for n in guards + ([hostage] if hostage else []):
+	for n in guards:
 		if is_instance_valid(n):
 			L.npcs.erase(n)
 			n.queue_free()
-	guards.clear(); hostage = null; hvt = null
+	guards.clear(); hvt = null
 	for s2 in L.squad: s2.collision_layer = 2
 	if L.cover_list.size() > cov0: L.cover_list.resize(cov0)
 	var keep: Array = []

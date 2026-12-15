@@ -12,7 +12,7 @@ from random import Random
 import build_layouts as bl
 
 DATA = Path(__file__).resolve().parents[1] / 'data'
-SPECIAL = ('intel', 'sabotage', 'hvt', 'escort', 'defend')
+SPECIAL = ('intel', 'sabotage', 'hvt', 'defend')
 
 
 def footprint(plan):
@@ -161,7 +161,7 @@ def redesign(old, seed):
                     'defend':'shop'}.get(kind, rng.choice(['hall','living']))
     if kind == 'chop_shop':
         types['room0'] = 'garage'
-    types[stash] = {'sabotage':'lab', 'escort':'bed', 'intel':'office', 'defend':'count',
+    types[stash] = {'sabotage':'lab', 'intel':'office', 'defend':'count',
                     'hvt':'office'}.get(kind,old['room_t'][old['stash_room']])
     guards = []
     posts = sorted(rooms, key=lambda n: (n == stash, n == entry, -rng.uniform(.4,1.5)*area(n)))

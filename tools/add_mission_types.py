@@ -1,4 +1,4 @@
-"""Add intel, sabotage, HVT, escort and defend missions at unused house fronts.
+"""Add intel, sabotage, HVT and defend missions at unused house fronts.
 
 Existing mission ids and entrances are left where they are. Each new interior is
 rebuilt from a plan that fits that doorway, then shifted until its walls are unique.
@@ -12,7 +12,7 @@ import build_layouts as BL
 import fit_check as FC
 import unique_layouts as U
 
-TYPES = ["intel", "sabotage", "hvt", "escort", "defend"]
+TYPES = ["intel", "sabotage", "hvt", "defend"]
 PER = 3
 INFO = {
     "intel": dict(name="Evidence grab", marker="manila case-file card beside the door",
@@ -24,9 +24,6 @@ INFO = {
     "hvt": dict(name="HVT takedown", marker="small gold lamp over a dark door",
                 blurb="A Hong Shing shot-caller is inside. Drop the target and fight back to the street.",
                 building="target's house", objective="Drop the target and extract."),
-    "escort": dict(name="Escort", marker="blue ribbon and tape on the stoop",
-                   blurb="Someone who will testify is being held. Cut them loose and walk them out.",
-                   building="holding house", objective="Free the escort and walk them to the street."),
     "defend": dict(name="Hold the corner", marker="sandbags stacked at the stoop",
                    blurb="A neighbour opened the door. Secure the post and hold it through the counterattack.",
                    building="neighbour's house", objective="Secure the post and survive the retake."),
@@ -103,8 +100,6 @@ def main():
                    lay_ver=placed["ver"], street=ns["street_of"](door[:2]), building=info["building"],
                    entry="front door (breach + bang, or kick)", crew=len(placed["guards"]),
                    loadout="mixed MP5s and Glocks", objective=info["objective"])
-        if ty == "escort":
-            rec["hostage_model"] = "cit_commuter"
         ms.append(rec)
         ml[placed["id"]] = placed
         ns["used_pts"].append(tuple(door[:2]))

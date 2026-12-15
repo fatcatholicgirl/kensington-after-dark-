@@ -1,6 +1,6 @@
 ## godot --headless --fixed-fps 60 -s tools/check_raid_combat.gd -- --mode=open --god --savedir=combat_checks
 ## Add --full to check every interior instead of the ten row houses and one of each mission type.
-## Optional --jobs and --shops restrict the run to the five special jobs or the service bays.
+## Optional --jobs and --shops restrict the run to the four special jobs or the service bays.
 ## --live spawns every guard, checks real floor collision and advances the wave timers
 ## directly. Omit it to watch the first attacker physically enter each building.
 extends SceneTree
@@ -36,6 +36,7 @@ func run() -> void:
 	for mate in level.squad:
 		mate.set_physics_process(false)
 		mate.global_position = Vector3(-100, -100, -100)
+	check_mission_roster()
 	await check_cover()
 	player.set_process(false)
 	world.R_LOAD = 2000
@@ -54,7 +55,7 @@ func run() -> void:
 			types[m.type] = true
 			cases.append(m.id)
 	if "--jobs" in args:
-		cases = cases.filter(func(id): return world.missions.has(id) and world.missions.by_id[id].type in ["intel", "sabotage", "hvt", "escort", "defend"])
+		cases = cases.filter(func(id): return world.missions.has(id) and world.missions.by_id[id].type in preload("res://scripts/game/raid_job.gd").KINDS)
 	if "--shops" in args:
 		cases = cases.filter(func(id): return world.missions.has(id) and world.missions.by_id[id].type == "chop_shop")
 	for id in cases:
@@ -200,11 +201,6 @@ func check_house(id: String) -> void:
 	if raid.wave_index: raid.guards[-1].take_damage(300.0, Vector3.FORWARD, false, player)
 	if raid.dead_idx() != dead or not raid.extracting or provider.is_cleared(id): failures.append("persistence " + id)
 	player.global_position = raid.G(Vector3(-1.6, 0, 4))
-	if raid.mtype == "escort":
-		raid._counter_tick(0.8)
-		if provider.is_cleared(id): failures.append("abandoned witness " + id)
-		for i in 300: raid.job.tick(0.05)
-		if not raid.job.can_leave(): failures.append("escort " + id)
 	player.dead = true
 	raid._counter_tick(0.8)
 	if provider.is_cleared(id): failures.append("down " + id)
@@ -233,6 +229,29 @@ func check_job(raid, id: String) -> void:
 		job.stage = 99
 		raid.apply_state(snapshot)
 		if job.stage != i + 1: failures.append("snapshot " + id)
+
+func check_mission_roster() -> void:
+	var ms = world.missions
+	for retired in ["hostage", "escort"]:
+		if ms.D.types.has(retired) or retired in ms.LIVE or retired in ms.INDOOR:
+			failures.append("retired mission type " + retired)
+	for block in ms.by_block.values():
+		for m in block:
+			# Red doors use the block ID for play and persistence.
+			var id: String = m.block if m.type == "rowhouse" else m.id
+			if not ms.D.types.has(m.type) or (m.live and not world.prov(id).has(id)):
+				failures.append("unavailable mission " + m.id)
+	# Entries from earlier saves are keyed by location. Keep clears and partial
+	# progress when a different objective takes over the same address.
+	var saved: Dictionary = ms.to_save()
+	ms.from_save({"v":1, "state":{
+		"K-011-C":{"done":true}, "K-014-B":{"done":true}, "K-012-C":{"done":true},
+		"K-019-A":{"dead":[0,2], "fails":1}}})
+	if not ms.is_cleared("K-011-C") or not ms.is_cleared("K-014-B") or world.career.jobs != 3 or world.career.rank != 1:
+		failures.append("previous clears and rank")
+	if ms.is_cleared("K-019-A") or ms.state["K-019-A"].dead != [0,2] or ms.state["K-019-A"].fails != 1:
+		failures.append("previous partial mission")
+	ms.from_save(saved)
 
 func check_career(count: int) -> void:
 	var career = world.career

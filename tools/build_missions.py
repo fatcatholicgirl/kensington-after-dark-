@@ -23,8 +23,6 @@ TYPES = {
      blurb="Hong Shing row house. Breach (charge + bang) or kick the front door, clear every floor, secure the stash."),
  "bodega": dict(name="Bodega front bust", live=True, tiers=[1, 5], marker="lit DELI GROCERY sign + green awning over a glass door",
      blurb="A corner store that sells more than hoagies. Hit the front door, clear the shop and the back, drop the store boss, take the register cash."),
- "hostage": dict(name="Hostage rescue", live=True, tiers=[2, 5], marker="white door, yellow tape across the stoop, flashing blue/white light bar on a sawhorse + up on a 3 m pole with a blue halo",
-     blurb="They grabbed somebody off the block. You have a clock from the breach. Clear to the hostage and cut them loose. Don't hit the hostage."),
  "courier": dict(name="Courier car-stop", live=True, tiers=[1, 5], marker="Hong Shing car at the curb, amber hazards + orange roof beacon",
      blurb="A Hong Shing courier car makes a drop. Roll up, drop the bag man and his crew in the street, grab the package from the trunk."),
  "stash_apt": dict(name="Stash-apartment hit", live=True, tiers=[1, 5], marker="ROOMS FOR RENT sign + lit buzzer over a dark door, boarded window with a red X beside it",
@@ -38,14 +36,14 @@ TYPES = {
 }
 ORDER = list(TYPES)
 W_KIND = {   # how well each type fits a block kind
- "rowhouse":   dict(hostage=3.0, stash_apt=2.5, trap_house=3.0, courier=2.2, bodega=1.4, pursuit=2.0, chop_shop=0.4),
- "commercial": dict(bodega=4.0, stash_apt=3.0, courier=3.0, pursuit=2.0, hostage=1.6, trap_house=1.0, chop_shop=1.2),
- "industrial": dict(chop_shop=4.0, courier=3.0, pursuit=2.2, trap_house=1.6, hostage=1.4, bodega=0.6, stash_apt=0.6),
- "vacant":     dict(trap_house=3.0, pursuit=3.0, courier=3.0, chop_shop=1.0, hostage=1.0, bodega=0.3, stash_apt=0.3),
- "garage":     dict(chop_shop=5.0, courier=3.0, pursuit=1.5, trap_house=1.0, hostage=0.8, bodega=0.5, stash_apt=0.5),
+ "rowhouse":   dict(stash_apt=2.5, trap_house=3.0, courier=2.2, bodega=1.4, pursuit=2.0, chop_shop=0.4),
+ "commercial": dict(bodega=4.0, stash_apt=3.0, courier=3.0, pursuit=2.0, trap_house=1.0, chop_shop=1.2),
+ "industrial": dict(chop_shop=4.0, courier=3.0, pursuit=2.2, trap_house=1.6, bodega=0.6, stash_apt=0.6),
+ "vacant":     dict(trap_house=3.0, pursuit=3.0, courier=3.0, chop_shop=1.0, bodega=0.3, stash_apt=0.3),
+ "garage":     dict(chop_shop=5.0, courier=3.0, pursuit=1.5, trap_house=1.0, bodega=0.5, stash_apt=0.5),
 }
 COUNT = {1: [2], 2: [2, 3], 3: [3], 4: [3, 4], 5: [4]}
-LIVE_NEW = ("bodega", "hostage", "courier")
+LIVE_NEW = ("bodega", "courier")
 
 def H(*a): return int(hashlib.sha1("|".join(map(str, a)).encode()).hexdigest()[:8], 16)
 
@@ -171,7 +169,7 @@ def spec_bodega(mid, tier, rnd):
                 desc="T%d bodega bust: %s, %d crew, boss in the %s" % (tier, name.lower(), n, hv),
                 rooms=rooms, open=opn, stairs=stairs, backdoors=back, guards=g, stash=stash), arch, hv, stash
 
-def spec_hostage(mid, tier, rnd):
+def spec_residential(mid, tier, rnd):
     arch = rnd.choice(["corner", "shotgun", "trap"])
     n = CREW_H[tier]
     lookout = tier >= 3 and rnd.random() < 0.6
@@ -217,7 +215,7 @@ def spec_hostage(mid, tier, rnd):
         name = "Trap house with a cellar"
     g = crew(rnd, tier, n, [p for p in plan if p != hr] + [hr], hr, lookout)
     return dict(id=mid, tier=tier, W=Wd, D=D, floors=floors, alley=2.5, name=name,
-                desc="T%d hostage rescue: %s, %d crew, hostage held in the %s" % (tier, name.lower(), n, hr),
+                desc="T%d %s, %d crew, stash in the %s" % (tier, name.lower(), n, hr),
                 rooms=rooms, open=opn, stairs=stairs, backdoors=back, guards=g, stash=hr), arch, hr
 
 def compile_spec(fn, mid, tier, seed):
@@ -286,8 +284,8 @@ def spec_chop(mid, tier, rnd):
                 rooms=rooms, open=opn, stairs=[], backdoors=back, guards=g, stash="office"), arch, hv
 
 def spec_trap(mid, tier, rnd):
-    """the hostage-house plans, a smaller crew (the traps + dogs do the rest), the cook + his stash in the back"""
-    S0, arch, hr = spec_hostage(mid, 2 if tier < 2 else tier, rnd)
+    """residential plans, a smaller crew (the traps + dogs do the rest), the cook + his stash in the back"""
+    S0, arch, hr = spec_residential(mid, 2 if tier < 2 else tier, rnd)
     n = CREW_T[tier]
     st = {"corner": rnd.choice(["bbed", "kitchen"]), "shotgun": rnd.choice(["kitchen", "bbed", "midbed"]), "trap": rnd.choice(["cell", "base", "bbed"])}[arch]
     plan = [r[0] for r in S0["rooms"] if r[0] != st]
@@ -416,24 +414,16 @@ for bid in order:
             m.update(door=r0['door'], building=r0.get('layout', 'row house'), entry="front door (breach charge + bang, or kick)",
                      crew=[8, 10, 12, 15, 18][t - 1], loadout=LOADNAME[t], objective="Clear the house, drop the HVT, secure the stash",
                      street=street_of(r0['door'][:2]), note="existing unique house (t92u layout)")
-        elif ty in ("bodega", "hostage"):
+        elif ty == "bodega":
             door, h = door_spot(bid, mr)
             if door is None:
                 m['live'] = False; m['note'] = "no free house front on this block - design only"
             else:
                 used_pts.append(tuple(door[:2]))
-                if ty == "bodega":
-                    lay, res, tries = compile_spec(spec_bodega, mid, t, seed)
-                    S0, arch, hv, stash = res
-                    m.update(building=S0['name'], entry="glass front door (breach + bang, or kick)", crew=len(S0['guards']), loadout=LOADNAME[t],
-                             objective="Drop the store boss (%s) and take the register cash (%s)" % (hv, stash), arch=arch)
-                else:
-                    lay, res, tries = compile_spec(spec_hostage, mid, t, seed)
-                    S0, arch, hr = res
-                    tm = {2: 180, 3: 165, 4: 150, 5: 135}[t]
-                    m.update(building=S0['name'], entry="front door (breach + bang, or kick)", crew=len(S0['guards']), loadout=LOADNAME[t],
-                             objective="Free the hostage in the %s within %d s of the breach - don't hit the hostage" % (hr, tm), timer=tm, arch=arch,
-                             hostage_model=mr.choice(["cit_commuter", "cit_corner", "afl_oldwoman", "afl_flannel", "afl_puffer"]))
+                lay, res, tries = compile_spec(spec_bodega, mid, t, seed)
+                S0, arch, hv, stash = res
+                m.update(building=S0['name'], entry="glass front door (breach + bang, or kick)", crew=len(S0['guards']), loadout=LOADNAME[t],
+                         objective="Drop the store boss (%s) and take the register cash (%s)" % (hv, stash), arch=arch)
                 lay['mission'] = ty
                 layouts[mid] = lay
                 m.update(door=door, wall=mr.choice(['wp_green', 'wp_rose', 'wp_cream']), lay_ver=lay['ver'], street=street_of(door[:2]))

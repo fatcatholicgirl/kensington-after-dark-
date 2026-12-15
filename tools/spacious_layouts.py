@@ -21,7 +21,7 @@ src = open('tools/build_missions.py', encoding='utf-8').read()
 cut = src.index("FALLBACK = []")
 MG = {"__file__": os.path.abspath('tools/build_missions.py'), "__name__": "bm_specs"}
 exec(compile(src[:cut], 'build_missions.py', 'exec'), MG)
-FN = {"bodega": MG["spec_bodega"], "hostage": MG["spec_hostage"], "stash_apt": MG["spec_stash"], "chop_shop": MG["spec_chop"], "trap_house": MG["spec_trap"]}
+FN = {"bodega": MG["spec_bodega"], "stash_apt": MG["spec_stash"], "chop_shop": MG["spec_chop"], "trap_house": MG["spec_trap"]}
 
 def ver_of(S): return "v2-" + hashlib.sha1(json.dumps(S, sort_keys=True).encode()).hexdigest()[:8]
 
@@ -191,6 +191,10 @@ def main():
     for bid, ms in BMD['blocks'].items():
         for m in ms:
             if m['id'] not in old_m: continue
+            # Staged jobs use the finished plans from district_layouts.py.
+            if m['type'] not in FN:
+                mlays[m['id']] = old_m[m['id']]
+                continue
             S0 = mission_spec(m)
             if S0 is None: miss.append(m['id']); continue
             lay = compile_one(S0, m['door'], log)

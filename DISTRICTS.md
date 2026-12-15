@@ -19,7 +19,7 @@ D-pad Left or Right, for manual lean.
 Q or LB still lets you move into cover from a few steps away. Press
 it again to cancel or release. Space or A vaults a low obstacle.
 
-## Five jobs to try
+## Four jobs to try
 
 Use G or D-pad Up at the glowing marker. M opens the territory map.
 
@@ -30,9 +30,6 @@ Use G or D-pad Up at the glowing marker. M opens the territory map.
   out, use the panel again.
 * HVT Takedown (K-008-C to K-010-C) — Find the target and recover their
   ID. If the target fell on a previous visit, check the marked desk.
-* Escort (K-011-C to K-013-C) — Clear the witness's room and free them.
-  Lead them out through the front door. The witness waits inside
-  during a roof visit and must reach the street alive.
 * Hold the Corner (K-014-C to K-016-C) — Claim the post. Hold the room
   uncontested for 15 seconds during the counterattack. The clock
   pauses when no teammate is present or an enemy enters the room.
@@ -57,6 +54,6 @@ Captain      100              3.75s                     32
 Commander    155              3.50s                     34
 Legend       206              3.25s                     36
 
-Co-op uses the host's saved progress. Both players need the Districts
-build (kad-coop-10). Loading a save restores your rank without paying
+Co-op uses the host's saved progress. Both players need the same
+mission roster (kad-coop-11). Loading a save restores your rank without paying
 out duplicate supplies.

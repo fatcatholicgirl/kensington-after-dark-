@@ -1,5 +1,5 @@
 ## t138u objective beacon: a big glowing down-arrow that bobs + spins over a thing you grab to finish a mission
-## (stronghold duffel, courier package, register cash, VIN book, stash, hostage). PS2 style: unshaded, no fog, no
+## (stronghold duffel, courier package, register cash, VIN book, stash). PS2 style: unshaded, no fog, no
 ## light, 3 tiny meshes sharing 2 materials -> reads day and night from down the block at ~0 cost.
 extends Node3D
 

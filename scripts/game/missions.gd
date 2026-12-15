@@ -1,11 +1,4 @@
-## t108u BLOCK MISSIONS (phase 1). data/block_missions.json (tools/build_missions.py) gives every one of the 72 blocks
-## 2-4 raid-style missions from 8 types. Three new types are playable now, in single-player and co-op:
-##   BODEGA BUST  - lit DELI GROCERY sign + green awning over a glass door. [G] breach + bang / [F] kick -> fade-load into a
-##                  parametric corner-store interior (data/mission_layouts.json, raid.gd runs it like a row-house raid).
-##   HOSTAGE      - white door, POLICE LINE tape, flashing blue/white light bar. Same entry; a clock starts at the breach,
-##                  cut the hostage loose ([G]) once his room is clear. Friendly fire on the hostage counts. Fail = retry later.
-##   COURIER STOP - a Hong Shing car at the curb with amber hazards + an orange roof beacon. Open world: the crew spawns
-##                  when you roll up (co-op: both of you within 40 m), drop the bag man + crew, walk onto the package.
+## Block missions use the same IDs for map markers, indoor raids and saved progress.
 ## Nothing of an interior exists in the open world (door + sign only). A courier crew only exists while someone is near.
 ## Done missions thin the block's stronghold crew (they were the same crew); liberation rules are unchanged.
 ## Saved in kad_save_v3 under "missions" (old saves simply have no key).
@@ -15,13 +8,13 @@ const R_SHOW := 140.0
 const R_SPAWN := 55.0       # courier: crew rolls up when the nearest player is this close
 const R_DROP := 115.0       # courier: crew released when every player is further than this (dead stay dead)
 const JOIN_R := 40.0        # co-op: both players within this of the door / car to start
-const LIVE := ["bodega", "hostage", "courier", "stash_apt", "chop_shop", "trap_house", "pursuit", "intel", "sabotage", "hvt", "escort", "defend"]
-const INDOOR := ["bodega", "hostage", "stash_apt", "chop_shop", "trap_house", "intel", "sabotage", "hvt", "escort", "defend"]      # these run in the raid scene
+const LIVE := ["bodega", "courier", "stash_apt", "chop_shop", "trap_house", "pursuit", "intel", "sabotage", "hvt", "defend"]
+const INDOOR := ["bodega", "stash_apt", "chop_shop", "trap_house", "intel", "sabotage", "hvt", "defend"]      # these run in the raid scene
 const KIT := {1: ["hst_dealer", "glock17"], 2: ["hst_dealer", "glock17"], 3: ["hst_enforcer", "mp5"], 4: ["hst_enforcer", "mp5"], 5: ["hst_enforcer", "fn_fal"]}
 var w
 var L
 var D := {}                 # whole design file
-var list: Array = []        # playable missions (bodega / hostage / courier)
+var list: Array = []        # playable missions
 var by_id := {}
 var by_block := {}          # block -> [all missions incl. design-only]
 var state := {}             # id -> {"done": bool, "dead": [crew idx], "fails": int}
@@ -80,8 +73,6 @@ static func make_mats() -> Dictionary:
 	M.awning = f.call(Color(0.1, 0.42, 0.18), 0.12, Color(0.1, 0.42, 0.18))
 	M.white = f.call(Color(0.86, 0.86, 0.82))
 	M.hole = f.call(Color(0.02, 0.02, 0.02)); M.hole.roughness = 1.0
-	M.blue = f.call(Color(0.1, 0.25, 0.9), 2.2, Color(0.15, 0.35, 1.0))
-	M.wlite = f.call(Color(0.9, 0.9, 1.0), 0.3, Color(0.9, 0.9, 1.0))
 	M.amber = f.call(Color(1.0, 0.55, 0.05), 2.0, Color(1.0, 0.55, 0.05))
 	M.orange = f.call(Color(1.0, 0.4, 0.05), 2.4, Color(1.0, 0.38, 0.04))
 	# courier beacon halo: one unshaded additive billboard (no real light - the HD 630 budget)
@@ -104,15 +95,15 @@ static func make_mats() -> Dictionary:
 	M.buzz = f.call(Color(0.9, 0.75, 0.3), 1.6, Color(1.0, 0.8, 0.3))
 	M.red = f.call(Color(0.9, 0.08, 0.06), 2.6, Color(1.0, 0.1, 0.06))
 	M.strip = f.call(Color(1.0, 0.75, 0.4), 1.4, Color(1.0, 0.72, 0.38))
-	M.glow_b = M.glow.duplicate(); M.glow_r = M.glow.duplicate()
-	var gb := Image.create(32, 32, false, Image.FORMAT_RGBA8); var gr := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+	M.glow_r = M.glow.duplicate()
+	var gr := Image.create(32, 32, false, Image.FORMAT_RGBA8)
 	for yy in 32:
 		for xx in 32:
 			var rr2 := Vector2(xx - 15.5, yy - 15.5).length() / 15.5
 			var a2 := clampf(1.0 - rr2, 0.0, 1.0); a2 = a2 * a2
-			gb.set_pixel(xx, yy, Color(0.25, 0.45, 1.0, a2)); gr.set_pixel(xx, yy, Color(1.0, 0.12, 0.08, a2))
-	M.glow_b.albedo_texture = ImageTexture.create_from_image(gb); M.glow_r.albedo_texture = ImageTexture.create_from_image(gr)
-	for k in [["deli", "assets/kad/mis_deli.png", 0.22], ["tape", "assets/kad/mis_tape.png", 0.35], ["atm", "assets/kad/mis_atm.png", 0.3],
+			gr.set_pixel(xx, yy, Color(1.0, 0.12, 0.08, a2))
+	M.glow_r.albedo_texture = ImageTexture.create_from_image(gr)
+	for k in [["deli", "assets/kad/mis_deli.png", 0.22], ["atm", "assets/kad/mis_atm.png", 0.3],
 			["rent", "assets/kad/mis_rent.png", 0.25], ["auto", "assets/kad/mis_auto.png", 0.35], ["xmark", "assets/kad/mis_x.png", 0.3], ["noloiter", "assets/kad/mis_noloiter.png", 0.15]]:
 		var m := StandardMaterial3D.new()
 		var img := Image.load_from_file(preload("res://scripts/assets.gd").path_abs(k[1])); img.generate_mipmaps()
@@ -175,23 +166,6 @@ static func _door_deco(par: Node3D, ty: String, M: Dictionary, done: bool, rng: 
 		aw.rotation.x = -0.28
 		_box(par, Vector3(0.6, 2.52, 1.12), Vector3(3.4, 0.36, 0.04), M.awning, rng)
 		_quad(par, Vector3(0.6, 3.35, 0.08), Vector2(2.9, 0.72), M.deli, 0.0, 0.0, rng)
-	elif ty == "hostage" and not done:
-		# POLICE LINE tape across the stoop + a light bar on a sawhorse on the sidewalk
-		_quad(par, Vector3(0, 1.0, 0.9), Vector2(2.4, 0.12), M.tape, 0.0, 0.18, rng)
-		_quad(par, Vector3(0, 1.25, 0.95), Vector2(2.4, 0.12), M.tape, 0.0, -0.16, rng)
-		for sx in [-1.25, 1.25]: _box(par, Vector3(sx, 0.55, 0.92), Vector3(0.08, 1.1, 0.08), M.post, rng)
-		_box(par, Vector3(1.9, 0.5, 2.3), Vector3(1.2, 0.08, 0.1), M.white, rng)
-		for sx in [1.4, 2.4]: _box(par, Vector3(sx, 0.25, 2.3), Vector3(0.06, 0.5, 0.3), M.white, rng)
-		_box(par, Vector3(1.65, 0.62, 2.3), Vector3(0.42, 0.14, 0.16), M.blue, rng).name = "lb_a"
-		_box(par, Vector3(2.15, 0.62, 2.3), Vector3(0.42, 0.14, 0.16), M.wlite, rng).name = "lb_b"
-		# t109u: reads from down the block - a light bar up on a pole + a blue halo (billboard, no light)
-		_box(par, Vector3(2.6, 1.5, 2.3), Vector3(0.08, 3.0, 0.08), M.post, rng)
-		_box(par, Vector3(2.35, 3.05, 2.3), Vector3(0.5, 0.16, 0.2), M.blue, rng)
-		_box(par, Vector3(2.85, 3.05, 2.3), Vector3(0.5, 0.16, 0.2), M.wlite, rng)
-		var hb := MeshInstance3D.new(); var qb := QuadMesh.new(); qb.size = Vector2(3.4, 3.4); hb.mesh = qb
-		hb.material_override = M.glow_b; hb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if rng > 0.0: hb.visibility_range_end = rng
-		par.add_child(hb); hb.position = Vector3(2.6, 3.1, 2.3)
 
 ## t109u: extra marker dressing for the phase-2 indoor types (shared with raid.gd's facade)
 static func _deco2(par: Node3D, ty: String, M: Dictionary, done: bool, rng: float) -> void:
@@ -222,9 +196,6 @@ static func _deco2(par: Node3D, ty: String, M: Dictionary, done: bool, rng: floa
 	elif ty == "hvt":
 		_box(par, Vector3(0, 2.7, 0.08), Vector3(0.28, 0.28, 0.06), M.amber, rng)
 		_quad(par, Vector3(1.7, 2.2, 0.08), Vector2(0.7, 0.7), M.xmark, 0.0, 0.0, rng)
-	elif ty == "escort" and not done:
-		_quad(par, Vector3(0, 1.15, 0.9), Vector2(2.2, 0.12), M.tape, 0.0, 0.1, rng)
-		_box(par, Vector3(-1.3, 0.7, 0.5), Vector3(0.16, 1.3, 0.16), M.blue, rng)
 	elif ty == "defend":
 		_box(par, Vector3(-1.3, 0.45, 0.7), Vector3(0.7, 0.7, 0.45), M.ply, rng)
 		_box(par, Vector3(1.35, 0.45, 0.7), Vector3(0.7, 0.7, 0.45), M.ply, rng)
@@ -262,10 +233,10 @@ func door_pos(m) -> Vector3:
 	if m.has("door"): return Vector3(m.door[0], 0, m.door[1])
 	return Vector3(m.car[0], 0, m.car[1])
 func kind_name(ty: String) -> String:
-	return {"bodega": "BODEGA BUST", "hostage": "HOSTAGE RESCUE", "courier": "COURIER STOP", "stash_apt": "STASH APARTMENT",
+	return {"bodega": "BODEGA BUST", "courier": "COURIER STOP", "stash_apt": "STASH APARTMENT",
 		"chop_shop": "CHOP SHOP", "trap_house": "TRAP HOUSE", "pursuit": "LIEUTENANT RUN",
 		"intel": "EVIDENCE GRAB", "sabotage": "STASH SABOTAGE", "hvt": "HVT TAKEDOWN",
-		"escort": "ESCORT", "defend": "HOLD THE CORNER"}.get(ty, ty.to_upper())
+		"defend": "HOLD THE CORNER"}.get(ty, ty.to_upper())
 
 func crew_left(id: String) -> int:
 	return max(0, int(by_id[id].crew) - state[id].dead.size())
@@ -348,12 +319,10 @@ func tick(dt: float, p: Vector3) -> void:
 			if d < R_SHOW and not vis.has(m.id): vis[m.id] = _show(m)
 			elif d > R_SHOW + 20.0 and vis.has(m.id) and m.id != pcur and not drives.has(m.id): refresh(m.id)
 			if cool.has(m.id) and d > R_DROP: cool.erase(m.id)
-	# blinkers: two shared materials, 2.5 Hz (no lights, emission only)
+	# courier blinkers: shared material, 2.5 Hz (no lights, emission only)
 	var b := fmod(clock, 0.4) < 0.2
 	if b != blink:
 		blink = b
-		mats.blue.emission_energy_multiplier = 2.4 if b else 0.15
-		mats.wlite.emission_energy_multiplier = 0.15 if b else 2.0
 		mats.amber.emission_energy_multiplier = 2.6 if b else 0.5
 	if not w.net_client:
 		_courier_tick(dt, foci)
@@ -362,7 +331,7 @@ func tick(dt: float, p: Vector3) -> void:
 	else:
 		_client_tick()
 		_client_drive(dt)
-	# door in reach (bodega / hostage): same stance as the red doors
+	# door in reach: same stance as the red doors
 	near = ""
 	var pl = L.player
 	if pl.dead or L.finished or L.raid != null: return
@@ -375,7 +344,6 @@ func tick(dt: float, p: Vector3) -> void:
 	if near == "": return
 	var m2 = by_id[near]
 	var what := "%s %s  T%d  ~%d INSIDE" % [kind_name(m2.type), near, int(m2.tier), crew_left(near)]
-	if m2.type == "hostage": what += "  %d S CLOCK" % int(m2.timer)
 	if m2.type == "stash_apt": what += "  %d S TO FLUSH" % int(m2.get("timer", 90))
 	if m2.type == "trap_house": what += "  RIGGED"
 	var ents := entries_of(near)
@@ -398,9 +366,9 @@ func hint(p: Vector3) -> String:
 		var d := Vector2(p.x, p.z).distance_to(Vector2(door_pos(m).x, door_pos(m).z))
 		if d < bd: bd = d; best = m
 	if best == null: return ""
-	var mk: String = {"bodega": "DELI SIGN", "hostage": "BLUE LIGHTS", "courier": "AMBER HAZARDS", "stash_apt": "ROOMS FOR RENT",
+	var mk: String = {"bodega": "DELI SIGN", "courier": "AMBER HAZARDS", "stash_apt": "ROOMS FOR RENT",
 		"chop_shop": "AUTO BODY GATE", "trap_house": "BOARDED + RED X", "pursuit": "RED LAMP ON THE CORNER",
-		"intel": "CASE FILE", "sabotage": "RED DRUM", "hvt": "GOLD MARK", "escort": "BLUE RIBBON", "defend": "SANDBAGS"}.get(String(best.type), "")
+		"intel": "CASE FILE", "sabotage": "RED DRUM", "hvt": "GOLD MARK", "defend": "SANDBAGS"}.get(String(best.type), "")
 	var left := crew_left(best.id)
 	if best.type == "courier" and cur == best.id: left = _alive()
 	if best.type == "courier" and remote.has(best.id): left = int(remote[best.id])
@@ -593,12 +561,12 @@ func apply_thin(bid: String) -> int:
 func apply_all_thin() -> void:
 	for bid in by_block: apply_thin(bid)
 
-# ---------------------------------------------------------------- interiors (bodega / hostage) -> raid.gd
+# ---------------------------------------------------------------- interiors -> raid.gd
 func cfg_for(id: String, how: String, coop: bool) -> Dictionary:
 	var m = by_id[id]
 	return {"id": id, "lay_id": id, "mtype": String(m.type), "tier": int(m.tier), "wall": String(m.get("wall", "wp_green")),
 		"dead": state[id].dead.duplicate(), "how": how, "world": true, "coop": coop, "timer": float(m.get("timer", 0.0)),
-		"hostage_model": String(m.get("hostage_model", "cit_commuter")), "title": String(m.get("building", "")), "street": String(m.get("street", "")),
+		"title": String(m.get("building", "")), "street": String(m.get("street", "")),
 		"entry_door": String(entry_sel.get(id, "front")) if entries_of(id).has(String(entry_sel.get(id, "front"))) else "front",
 		"traps": m.get("traps", {})}
 
@@ -627,7 +595,7 @@ func apply_result(res: Dictionary) -> void:
 		complete(id)
 	elif res.get("failed", false):
 		state[id].fails += 1; state[id].dead = []
-		var reason: String = {"escort":"WITNESS LOST", "stash_apt":"STASH FLUSHED"}.get(by_id[id].type, "HOSTAGE LOST")
+		var reason := "STASH FLUSHED" if by_id[id].type == "stash_apt" else "MISSION FAILED"
 		L.hud.say("%s - %s IS BACK AT FULL STRENGTH" % [reason, id], 3.5)
 		w.save_game()
 	elif res.get("died", false):

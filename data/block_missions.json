@@ -21,16 +21,6 @@
    "marker": "lit DELI GROCERY sign + green awning over a glass door",
    "blurb": "A corner store that sells more than hoagies. Hit the front door, clear the shop and the back, drop the store boss, take the register cash."
   },
-  "hostage": {
-   "name": "Hostage rescue",
-   "live": true,
-   "tiers": [
-    2,
-    5
-   ],
-   "marker": "white door, yellow tape across the stoop, flashing blue/white light bar on a sawhorse + up on a 3 m pole with a blue halo",
-   "blurb": "They grabbed somebody off the block. You have a clock from the breach. Clear to the hostage and cut them loose. Don't hit the hostage."
-  },
   "courier": {
    "name": "Courier car-stop",
    "live": true,
@@ -110,16 +100,6 @@
    ],
    "marker": "small gold lamp over a dark door",
    "blurb": "Find the target. Recover their ID and get outside."
-  },
-  "escort": {
-   "name": "Escort",
-   "live": true,
-   "tiers": [
-    1,
-    5
-   ],
-   "marker": "blue ribbon and tape on the stoop",
-   "blurb": "Free the witness. Stay with them until you both reach the street."
   },
   "defend": {
    "name": "Hold the corner",
@@ -892,7 +872,7 @@
    {
     "id": "K-011-C",
     "block": "K-011",
-    "type": "escort",
+    "type": "hvt",
     "tier": 1,
     "live": true,
     "district": "Lower Kensington",
@@ -904,12 +884,11 @@
     "wall": "wp_cream",
     "lay_ver": "v2-ec69ba2c",
     "street": "Wishart St",
-    "building": "holding house",
+    "building": "target's house",
     "entry": "front door (breach + bang, or kick)",
     "crew": 4,
     "loadout": "mixed MP5s and Glocks",
-    "objective": "Free the witness. Stay with them until you both reach the street.",
-    "hostage_model": "cit_commuter"
+    "objective": "Find the target. Recover their ID and get outside."
    }
   ],
   "K-012": [
@@ -969,7 +948,7 @@
    {
     "id": "K-012-C",
     "block": "K-012",
-    "type": "escort",
+    "type": "intel",
     "tier": 1,
     "live": true,
     "district": "Kensington & Allegheny",
@@ -981,12 +960,11 @@
     "wall": "wp_cream",
     "lay_ver": "v2-5725556d",
     "street": "Wishart St",
-    "building": "holding house",
+    "building": "walk-up with the books",
     "entry": "front door (breach + bang, or kick)",
     "crew": 4,
     "loadout": "mixed MP5s and Glocks",
-    "objective": "Free the witness. Stay with them until you both reach the street.",
-    "hostage_model": "cit_commuter"
+    "objective": "Retrieve three case files and return to the street."
    }
   ],
   "K-013": [
@@ -1046,7 +1024,7 @@
    {
     "id": "K-013-C",
     "block": "K-013",
-    "type": "escort",
+    "type": "sabotage",
     "tier": 1,
     "live": true,
     "district": "Kensington & Allegheny",
@@ -1058,12 +1036,11 @@
     "wall": "wp_cream",
     "lay_ver": "v2-47bd20fc",
     "street": "Allegheny Ave",
-    "building": "holding house",
+    "building": "cook-house",
     "entry": "front door (breach + bang, or kick)",
     "crew": 4,
     "loadout": "mixed MP5s and Glocks",
-    "objective": "Free the witness. Stay with them until you both reach the street.",
-    "hostage_model": "cit_commuter"
+    "objective": "Start the bypass and disable the stash within 35 seconds."
    }
   ],
   "K-014": [
@@ -1090,7 +1067,7 @@
    {
     "id": "K-014-B",
     "block": "K-014",
-    "type": "hostage",
+    "type": "hvt",
     "tier": 2,
     "live": true,
     "district": "Lower Kensington",
@@ -1098,10 +1075,8 @@
     "entry": "front door (breach + bang, or kick)",
     "crew": 6,
     "loadout": "Glocks + a couple of MP5s",
-    "objective": "Free the hostage in the kitchen within 180 s of the breach - don't hit the hostage",
-    "timer": 180,
+    "objective": "Find the target. Recover their ID and get outside.",
     "arch": "shotgun",
-    "hostage_model": "cit_commuter",
     "door": [
      425.5,
      194.96,
@@ -1378,7 +1353,7 @@
    {
     "id": "K-019-A",
     "block": "K-019",
-    "type": "hostage",
+    "type": "hvt",
     "tier": 2,
     "live": true,
     "district": "Kensington & Allegheny",
@@ -1386,10 +1361,8 @@
     "entry": "front door (breach + bang, or kick)",
     "crew": 6,
     "loadout": "Glocks + a couple of MP5s",
-    "objective": "Free the hostage in the bbed within 180 s of the breach - don't hit the hostage",
-    "timer": 180,
+    "objective": "Find the target. Recover their ID and get outside.",
     "arch": "trap",
-    "hostage_model": "cit_corner",
     "door": [
      282.38,
      -144.92,
@@ -1502,7 +1475,7 @@
    {
     "id": "K-021-A",
     "block": "K-021",
-    "type": "hostage",
+    "type": "intel",
     "tier": 3,
     "live": true,
     "district": "Harrowgate",
@@ -1510,10 +1483,8 @@
     "entry": "front door (breach + bang, or kick)",
     "crew": 7,
     "loadout": "mixed MP5s and Glocks",
-    "objective": "Free the hostage in the bbed within 165 s of the breach - don't hit the hostage",
-    "timer": 165,
+    "objective": "Retrieve three case files and return to the street.",
     "arch": "shotgun",
-    "hostage_model": "afl_puffer",
     "door": [
      411.58,
      138.6,
@@ -1671,7 +1642,7 @@
    {
     "id": "K-024-A",
     "block": "K-024",
-    "type": "hostage",
+    "type": "sabotage",
     "tier": 2,
     "live": true,
     "district": "Lower Kensington",
@@ -1679,10 +1650,8 @@
     "entry": "front door (breach + bang, or kick)",
     "crew": 6,
     "loadout": "Glocks + a couple of MP5s",
-    "objective": "Free the hostage in the midbed within 180 s of the breach - don't hit the hostage",
-    "timer": 180,
+    "objective": "Start the bypass and disable the stash within 35 seconds.",
     "arch": "trap",
-    "hostage_model": "afl_oldwoman",
     "door": [
      213.9,
      -330.2,
@@ -1847,7 +1816,7 @@
    {
     "id": "K-027-A",
     "block": "K-027",
-    "type": "hostage",
+    "type": "defend",
     "tier": 2,
     "live": true,
     "district": "G St / Tioga",
@@ -1855,10 +1824,8 @@
     "entry": "front door (breach + bang, or kick)",
     "crew": 6,
     "loadout": "Glocks + a couple of MP5s",
-    "objective": "Free the hostage in the bbed within 180 s of the breach - don't hit the hostage",
-    "timer": 180,
+    "objective": "Claim the post. Hold its room uncontested for 15 seconds during the retake.",
     "arch": "corner",
-    "hostage_model": "cit_commuter",
     "door": [
      228.34,
      -424.81,
@@ -2039,7 +2006,7 @@
    {
     "id": "K-029-B",
     "block": "K-029",
-    "type": "hostage",
+    "type": "hvt",
     "tier": 2,
     "live": true,
     "district": "Kensington & Allegheny",
@@ -2047,10 +2014,8 @@
     "entry": "front door (breach + bang, or kick)",
     "crew": 6,
     "loadout": "Glocks + a couple of MP5s",
-    "objective": "Free the hostage in the bbed within 180 s of the breach - don't hit the hostage",
-    "timer": 180,
+    "objective": "Find the target. Recover their ID and get outside.",
     "arch": "corner",
-    "hostage_model": "cit_corner",
     "door": [
      328.89,
      -290.44,
@@ -2065,7 +2030,7 @@
    {
     "id": "K-030-A",
     "block": "K-030",
-    "type": "hostage",
+    "type": "intel",
     "tier": 3,
     "live": true,
     "district": "Harrowgate",
@@ -2073,10 +2038,8 @@
     "entry": "front door (breach + bang, or kick)",
     "crew": 7,
     "loadout": "mixed MP5s and Glocks",
-    "objective": "Free the hostage in the fbed within 165 s of the breach - don't hit the hostage",
-    "timer": 165,
+    "objective": "Retrieve three case files and return to the street.",
     "arch": "corner",
-    "hostage_model": "cit_commuter",
     "door": [
      426.9,
      -35.02,
@@ -2256,7 +2219,7 @@
    {
     "id": "K-032-C",
     "block": "K-032",
-    "type": "hostage",
+    "type": "sabotage",
     "tier": 3,
     "live": true,
     "district": "G St / Tioga",
@@ -2264,10 +2227,8 @@
     "entry": "front door (breach + bang, or kick)",
     "crew": 7,
     "loadout": "mixed MP5s and Glocks",
-    "objective": "Free the hostage in the bbed within 165 s of the breach - don't hit the hostage",
-    "timer": 165,
+    "objective": "Start the bypass and disable the stash within 35 seconds.",
     "arch": "corner",
-    "hostage_model": "cit_commuter",
     "door": [
      191.19,
      -444.11,
@@ -2753,7 +2714,7 @@
    {
     "id": "K-038-A",
     "block": "K-038",
-    "type": "hostage",
+    "type": "defend",
     "tier": 2,
     "live": true,
     "district": "Harrowgate",
@@ -2761,10 +2722,8 @@
     "entry": "front door (breach + bang, or kick)",
     "crew": 6,
     "loadout": "Glocks + a couple of MP5s",
-    "objective": "Free the hostage in the midbed within 180 s of the breach - don't hit the hostage",
-    "timer": 180,
+    "objective": "Claim the post. Hold its room uncontested for 15 seconds during the retake.",
     "arch": "trap",
-    "hostage_model": "cit_commuter",
     "door": [
      495.92,
      -151.52,
@@ -2914,7 +2873,7 @@
    {
     "id": "K-040-A",
     "block": "K-040",
-    "type": "hostage",
+    "type": "hvt",
     "tier": 4,
     "live": true,
     "district": "G St / Tioga",
@@ -2922,10 +2881,8 @@
     "entry": "front door (breach + bang, or kick)",
     "crew": 8,
     "loadout": "MP5s + a FAL or two",
-    "objective": "Free the hostage in the kitchen within 150 s of the breach - don't hit the hostage",
-    "timer": 150,
+    "objective": "Find the target. Recover their ID and get outside.",
     "arch": "shotgun",
-    "hostage_model": "cit_commuter",
     "door": [
      203.15,
      -597.97,
@@ -3052,7 +3009,7 @@
    {
     "id": "K-042-A",
     "block": "K-042",
-    "type": "hostage",
+    "type": "intel",
     "tier": 4,
     "live": true,
     "district": "Harrowgate",
@@ -3060,10 +3017,8 @@
     "entry": "front door (breach + bang, or kick)",
     "crew": 8,
     "loadout": "MP5s + a FAL or two",
-    "objective": "Free the hostage in the bbed within 150 s of the breach - don't hit the hostage",
-    "timer": 150,
+    "objective": "Retrieve three case files and return to the street.",
     "arch": "corner",
-    "hostage_model": "afl_flannel",
     "door": [
      602.4,
      -21.25,
@@ -3148,7 +3103,7 @@
    {
     "id": "K-043-B",
     "block": "K-043",
-    "type": "hostage",
+    "type": "sabotage",
     "tier": 3,
     "live": true,
     "district": "Harrowgate",
@@ -3156,10 +3111,8 @@
     "entry": "front door (breach + bang, or kick)",
     "crew": 7,
     "loadout": "mixed MP5s and Glocks",
-    "objective": "Free the hostage in the cell within 165 s of the breach - don't hit the hostage",
-    "timer": 165,
+    "objective": "Start the bypass and disable the stash within 35 seconds.",
     "arch": "trap",
-    "hostage_model": "afl_puffer",
     "door": [
      623.92,
      -69.16,
@@ -3389,7 +3342,7 @@
    {
     "id": "K-046-A",
     "block": "K-046",
-    "type": "hostage",
+    "type": "defend",
     "tier": 3,
     "live": true,
     "district": "G St / Tioga",
@@ -3397,10 +3350,8 @@
     "entry": "front door (breach + bang, or kick)",
     "crew": 7,
     "loadout": "mixed MP5s and Glocks",
-    "objective": "Free the hostage in the bbed within 165 s of the breach - don't hit the hostage",
-    "timer": 165,
+    "objective": "Claim the post. Hold its room uncontested for 15 seconds during the retake.",
     "arch": "corner",
-    "hostage_model": "afl_flannel",
     "door": [
      407.16,
      -302.85,
@@ -3662,7 +3613,7 @@
    {
     "id": "K-048-D",
     "block": "K-048",
-    "type": "hostage",
+    "type": "hvt",
     "tier": 4,
     "live": true,
     "district": "Harrowgate",
@@ -3670,10 +3621,8 @@
     "entry": "front door (breach + bang, or kick)",
     "crew": 8,
     "loadout": "MP5s + a FAL or two",
-    "objective": "Free the hostage in the midbed within 150 s of the breach - don't hit the hostage",
-    "timer": 150,
+    "objective": "Find the target. Recover their ID and get outside.",
     "arch": "shotgun",
-    "hostage_model": "cit_commuter",
     "door": [
      577.67,
      -162.15,
@@ -3688,7 +3637,7 @@
    {
     "id": "K-049-A",
     "block": "K-049",
-    "type": "hostage",
+    "type": "intel",
     "tier": 3,
     "live": true,
     "district": "Harrowgate",
@@ -3696,10 +3645,8 @@
     "entry": "front door (breach + bang, or kick)",
     "crew": 7,
     "loadout": "mixed MP5s and Glocks",
-    "objective": "Free the hostage in the bbed within 165 s of the breach - don't hit the hostage",
-    "timer": 165,
+    "objective": "Retrieve three case files and return to the street.",
     "arch": "corner",
-    "hostage_model": "afl_puffer",
     "door": [
      517.2,
      -332.2,
@@ -3818,7 +3765,7 @@
    {
     "id": "K-050-A",
     "block": "K-050",
-    "type": "hostage",
+    "type": "sabotage",
     "tier": 5,
     "live": true,
     "district": "Harrowgate",
@@ -3826,10 +3773,8 @@
     "entry": "front door (breach + bang, or kick)",
     "crew": 10,
     "loadout": "FALs and MP5s",
-    "objective": "Free the hostage in the kitchen within 135 s of the breach - don't hit the hostage",
-    "timer": 135,
+    "objective": "Start the bypass and disable the stash within 35 seconds.",
     "arch": "shotgun",
-    "hostage_model": "cit_corner",
     "door": [
      660.38,
      64.24,
@@ -3928,7 +3873,7 @@
    {
     "id": "K-051-A",
     "block": "K-051",
-    "type": "hostage",
+    "type": "defend",
     "tier": 4,
     "live": true,
     "district": "G St / Tioga",
@@ -3936,10 +3881,8 @@
     "entry": "front door (breach + bang, or kick)",
     "crew": 8,
     "loadout": "MP5s + a FAL or two",
-    "objective": "Free the hostage in the kitchen within 150 s of the breach - don't hit the hostage",
-    "timer": 150,
+    "objective": "Claim the post. Hold its room uncontested for 15 seconds during the retake.",
     "arch": "shotgun",
-    "hostage_model": "cit_commuter",
     "door": [
      426.24,
      -523.88,
@@ -4230,7 +4173,7 @@
    {
     "id": "K-054-D",
     "block": "K-054",
-    "type": "hostage",
+    "type": "hvt",
     "tier": 5,
     "live": true,
     "district": "Harrowgate",
@@ -4238,10 +4181,8 @@
     "entry": "front door (breach + bang, or kick)",
     "crew": 10,
     "loadout": "FALs and MP5s",
-    "objective": "Free the hostage in the midbed within 135 s of the breach - don't hit the hostage",
-    "timer": 135,
+    "objective": "Find the target. Recover their ID and get outside.",
     "arch": "shotgun",
-    "hostage_model": "afl_puffer",
     "door": [
      784.08,
      -101.69,
@@ -4383,7 +4324,7 @@
    {
     "id": "K-056-C",
     "block": "K-056",
-    "type": "hostage",
+    "type": "intel",
     "tier": 3,
     "live": true,
     "district": "Harrowgate",
@@ -4391,10 +4332,8 @@
     "entry": "front door (breach + bang, or kick)",
     "crew": 7,
     "loadout": "mixed MP5s and Glocks",
-    "objective": "Free the hostage in the bbed within 165 s of the breach - don't hit the hostage",
-    "timer": 165,
+    "objective": "Retrieve three case files and return to the street.",
     "arch": "corner",
-    "hostage_model": "cit_corner",
     "door": [
      531.87,
      -364.89,
@@ -4442,7 +4381,7 @@
    {
     "id": "K-057-B",
     "block": "K-057",
-    "type": "hostage",
+    "type": "sabotage",
     "tier": 5,
     "live": true,
     "district": "G St / Tioga",
@@ -4450,10 +4389,8 @@
     "entry": "front door (breach + bang, or kick)",
     "crew": 10,
     "loadout": "FALs and MP5s",
-    "objective": "Free the hostage in the fbed within 135 s of the breach - don't hit the hostage",
-    "timer": 135,
+    "objective": "Start the bypass and disable the stash within 35 seconds.",
     "arch": "shotgun",
-    "hostage_model": "cit_commuter",
     "door": [
      422.7,
      -574.36,
@@ -4816,7 +4753,7 @@
    {
     "id": "K-060-A",
     "block": "K-060",
-    "type": "hostage",
+    "type": "defend",
     "tier": 4,
     "live": true,
     "district": "G St / Tioga",
@@ -4824,10 +4761,8 @@
     "entry": "front door (breach + bang, or kick)",
     "crew": 8,
     "loadout": "MP5s + a FAL or two",
-    "objective": "Free the hostage in the cell within 150 s of the breach - don't hit the hostage",
-    "timer": 150,
+    "objective": "Claim the post. Hold its room uncontested for 15 seconds during the retake.",
     "arch": "trap",
-    "hostage_model": "afl_flannel",
     "door": [
      483.68,
      -525.91,
@@ -5014,7 +4949,7 @@
    {
     "id": "K-062-A",
     "block": "K-062",
-    "type": "hostage",
+    "type": "hvt",
     "tier": 4,
     "live": true,
     "district": "Harrowgate",
@@ -5022,10 +4957,8 @@
     "entry": "front door (breach + bang, or kick)",
     "crew": 8,
     "loadout": "MP5s + a FAL or two",
-    "objective": "Free the hostage in the bbed within 150 s of the breach - don't hit the hostage",
-    "timer": 150,
+    "objective": "Find the target. Recover their ID and get outside.",
     "arch": "trap",
-    "hostage_model": "cit_commuter",
     "door": [
      746.71,
      -310.78,
@@ -5147,7 +5080,7 @@
    {
     "id": "K-063-B",
     "block": "K-063",
-    "type": "hostage",
+    "type": "intel",
     "tier": 5,
     "live": true,
     "district": "G St / Tioga",
@@ -5155,10 +5088,8 @@
     "entry": "front door (breach + bang, or kick)",
     "crew": 10,
     "loadout": "FALs and MP5s",
-    "objective": "Free the hostage in the kitchen within 135 s of the breach - don't hit the hostage",
-    "timer": 135,
+    "objective": "Retrieve three case files and return to the street.",
     "arch": "corner",
-    "hostage_model": "afl_flannel",
     "door": [
      553.21,
      -560.76,
@@ -5209,7 +5140,7 @@
    {
     "id": "K-064-A",
     "block": "K-064",
-    "type": "hostage",
+    "type": "sabotage",
     "tier": 5,
     "live": true,
     "district": "Harrowgate",
@@ -5217,10 +5148,8 @@
     "entry": "front door (breach + bang, or kick)",
     "crew": 10,
     "loadout": "FALs and MP5s",
-    "objective": "Free the hostage in the bbed within 135 s of the breach - don't hit the hostage",
-    "timer": 135,
+    "objective": "Start the bypass and disable the stash within 35 seconds.",
     "arch": "shotgun",
-    "hostage_model": "cit_corner",
     "door": [
      885.97,
      -159.55,
@@ -5481,7 +5410,7 @@
    {
     "id": "K-065-D",
     "block": "K-065",
-    "type": "hostage",
+    "type": "defend",
     "tier": 5,
     "live": true,
     "district": "Harrowgate",
@@ -5489,10 +5418,8 @@
     "entry": "front door (breach + bang, or kick)",
     "crew": 10,
     "loadout": "FALs and MP5s",
-    "objective": "Free the hostage in the bbed within 135 s of the breach - don't hit the hostage",
-    "timer": 135,
+    "objective": "Claim the post. Hold its room uncontested for 15 seconds during the retake.",
     "arch": "corner",
-    "hostage_model": "cit_commuter",
     "door": [
      776.34,
      -327.61,
@@ -5552,7 +5479,7 @@
    {
     "id": "K-066-C",
     "block": "K-066",
-    "type": "hostage",
+    "type": "hvt",
     "tier": 5,
     "live": true,
     "district": "Harrowgate",
@@ -5560,10 +5487,8 @@
     "entry": "front door (breach + bang, or kick)",
     "crew": 10,
     "loadout": "FALs and MP5s",
-    "objective": "Free the hostage in the fbed within 135 s of the breach - don't hit the hostage",
-    "timer": 135,
+    "objective": "Find the target. Recover their ID and get outside.",
     "arch": "corner",
-    "hostage_model": "afl_flannel",
     "door": [
      926.07,
      -256.26,
@@ -5774,7 +5699,7 @@
    {
     "id": "K-068-B",
     "block": "K-068",
-    "type": "hostage",
+    "type": "intel",
     "tier": 5,
     "live": true,
     "district": "Harrowgate",
@@ -5782,10 +5707,8 @@
     "entry": "front door (breach + bang, or kick)",
     "crew": 10,
     "loadout": "FALs and MP5s",
-    "objective": "Free the hostage in the bbed within 135 s of the breach - don't hit the hostage",
-    "timer": 135,
+    "objective": "Retrieve three case files and return to the street.",
     "arch": "trap",
-    "hostage_model": "afl_flannel",
     "door": [
      866.53,
      -371.6,
@@ -6215,15 +6138,6 @@
     "objective": "Catch the lieutenant before he reaches his ride",
     "entry": "he runs, you follow",
     "note": "no free corner on this block - design only"
-   },
-   {
-    "id": "K-072-D",
-    "block": "K-072",
-    "type": "hostage",
-    "tier": 5,
-    "live": false,
-    "district": "Harrowgate",
-    "note": "no free house front on this block - design only"
    }
   ]
  }

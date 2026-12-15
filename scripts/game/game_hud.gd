@@ -185,10 +185,6 @@ func _mis_icon(ci: CanvasItem, ty: String, q: Vector2, r: float, done: bool) -> 
 		"bodega":
 			ci.draw_rect(Rect2(q - Vector2(r, r), Vector2(r * 2, r * 2)), bk)
 			ci.draw_rect(Rect2(q - Vector2(r * 0.7, r * 0.7), Vector2(r * 1.4, r * 1.4)), LIB_COL if done else Color(1.0, 0.85, 0.15))
-		"hostage":
-			ci.draw_colored_polygon(PackedVector2Array([q + Vector2(0, -r * 1.25), q + Vector2(r * 1.25, 0), q + Vector2(0, r * 1.25), q + Vector2(-r * 1.25, 0)]), bk)
-			ci.draw_colored_polygon(PackedVector2Array([q + Vector2(0, -r * 0.9), q + Vector2(r * 0.9, 0), q + Vector2(0, r * 0.9)]), LIB_COL if done else Color(0.25, 0.45, 1.0))
-			ci.draw_colored_polygon(PackedVector2Array([q + Vector2(0, -r * 0.9), q + Vector2(0, r * 0.9), q + Vector2(-r * 0.9, 0)]), LIB_COL if done else Color(0.95, 0.95, 1.0))
 		"stash_apt":     # t109u: green house (roof + box)
 			ci.draw_colored_polygon(PackedVector2Array([q + Vector2(0, -r * 1.5), q + Vector2(r * 1.3, -r * 0.2), q + Vector2(r * 1.1, r * 1.1), q + Vector2(-r * 1.1, r * 1.1), q + Vector2(-r * 1.3, -r * 0.2)]), bk)
 			ci.draw_colored_polygon(PackedVector2Array([q + Vector2(0, -r * 1.05), q + Vector2(r * 0.85, -r * 0.15), q + Vector2(r * 0.75, r * 0.75), q + Vector2(-r * 0.75, r * 0.75), q + Vector2(-r * 0.85, -r * 0.15)]), LIB_COL if done else Color(0.3, 0.85, 0.45))
@@ -213,9 +209,6 @@ func _mis_icon(ci: CanvasItem, ty: String, q: Vector2, r: float, done: bool) -> 
 		"hvt":
 			ci.draw_circle(q, r * 1.2, bk)
 			ci.draw_rect(Rect2(q - Vector2(r * 0.18, r * 0.85), Vector2(r * 0.36, r * 1.7)), LIB_COL if done else Color(0.95, 0.78, 0.2))
-		"escort":
-			ci.draw_circle(q + Vector2(-r * 0.35, 0), r * 0.7, bk)
-			ci.draw_circle(q + Vector2(r * 0.4, 0), r * 0.7, LIB_COL if done else Color(0.35, 0.55, 1.0))
 		"defend":
 			ci.draw_rect(Rect2(q - Vector2(r * 1.2, r * 0.55), Vector2(r * 2.4, r * 1.1)), bk)
 			ci.draw_rect(Rect2(q - Vector2(r * 0.9, r * 0.35), Vector2(r * 1.8, r * 0.7)), LIB_COL if done else Color(0.55, 0.42, 0.22))
@@ -587,7 +580,7 @@ func _draw_map() -> void:
 			draw_rect(Rect2(rp - Vector2(3, 5), Vector2(6, 9)), rc)
 			draw_rect(Rect2(rp + Vector2(1, -1), Vector2(1, 1)), Color(1.0, 0.85, 0.3))
 	var MS = level.world.missions
-	if MS:      # t108u block missions: yellow square = bodega, blue/white diamond = hostage, orange triangle = courier
+	if MS:
 		for m in MS.list:
 			var mp: Vector2 = tf.call(Vector2(MS.door_pos(m).x, MS.door_pos(m).z))
 			_mis_icon(self, String(m.type), mp, 3.6, MS.is_cleared(m.id))
@@ -643,15 +636,14 @@ func _draw_map() -> void:
 		draw_rect(Rect2(px + 2, y - 10, 6, 9), Color(1.0, 0.2, 0.15))
 		_txt(Vector2(px + 16, y), "Row-house raid (red door)  %d / %d cleared" % [level.world.raids.n_cleared(), level.world.raids.list.size()], 10, Color(0.85, 0.92, 0.86)); y += 13
 	if level.world.missions:
-		var lc := Color(0.85, 0.92, 0.86)     # t108u: the three mission icons share one legend line (keeps the YOU line clear)
+		var lc := Color(0.85, 0.92, 0.86)
 		_mis_icon(self, "bodega", Vector2(px + 5, y - 5), 3.6, false); _txt(Vector2(px + 14, y), "Bodega", 10, lc)
-		_mis_icon(self, "hostage", Vector2(px + 62, y - 5), 3.6, false); _txt(Vector2(px + 71, y), "Hostage (timed)", 10, lc)
-		_mis_icon(self, "courier", Vector2(px + 160, y - 4), 3.6, false); _txt(Vector2(px + 169, y), "Courier car", 10, lc); y += 13
+		_mis_icon(self, "courier", Vector2(px + 82, y - 4), 3.6, false); _txt(Vector2(px + 91, y), "Courier car", 10, lc); y += 13
 		_mis_icon(self, "stash_apt", Vector2(px + 5, y - 5), 3.6, false); _txt(Vector2(px + 14, y), "Stash", 10, lc)
 		_mis_icon(self, "chop_shop", Vector2(px + 52, y - 5), 3.6, false); _txt(Vector2(px + 61, y), "Chop shop", 10, lc)
 		_mis_icon(self, "trap_house", Vector2(px + 118, y - 5), 3.6, false); _txt(Vector2(px + 127, y), "Trap house", 10, lc)
 		_mis_icon(self, "pursuit", Vector2(px + 190, y - 5), 3.6, false); _txt(Vector2(px + 199, y), "Runner", 10, lc); y += 13
-		for entry in [["intel","Files",5], ["sabotage","Bypass",45], ["hvt","HVT",102], ["escort","Escort",143], ["defend","Post",196]]:
+		for entry in [["intel","Files",5], ["sabotage","Bypass",45], ["hvt","HVT",102], ["defend","Post",153]]:
 			_mis_icon(self, entry[0], Vector2(px + entry[2], y - 5), 3.6, false)
 			_txt(Vector2(px + entry[2] + 9, y), entry[1], 10, lc)
 	var cur: String = B.cur

@@ -44,9 +44,9 @@ var clock := 0.0
 var body_yaw := 0.0
 var push_entry := false        # counterattack rusher still crossing the threshold
 var raid_npc := false           # t130u: one of the crew inside an on-block raid house (raid AI rules)
-## raid AI rules: the stand-alone raid scene, or (seamless on-block raid) the house crew + Choi / Miller + the hostage
+## raid AI rules: the stand-alone raid scene, or (seamless on-block raid) the house crew + Choi / Miller
 func _rm() -> bool:
-	return level.mode == "raid" or (level.raid != null and (raid_npc or team == "squad" or team == "hostage"))
+	return level.mode == "raid" or (level.raid != null and (raid_npc or team == "squad"))
 var head_box: StaticBody3D
 var body_box: StaticBody3D
 var think := 0.0
@@ -135,15 +135,6 @@ func chest() -> Vector3:
 # ------------------------------------------------------------------ damage
 func take_damage(dmg: float, dir: Vector3, head: bool, from, melee := false, quiet := false) -> bool:
 	if dead:
-		return false
-	if team == "hostage":       # t108u: Hong Shing rounds don't count (they want him alive), ours do
-		if from != null and "team" in from and from.team == "enemy": return false
-		hp -= dmg
-		actor.hit(actor.global_transform.basis.inverse() * dir, 0.9)
-		if from != null and level.raid: level.raid.on_hostage_hit(dmg)
-		if hp <= 0.0:
-			_die(dir, head)
-			return true
 		return false
 	if not head and armor > 0.0 and not melee:
 		dmg *= 1.0 - armor / 250.0
@@ -299,9 +290,6 @@ func _physics_process_x(dt: float) -> void:
 				level.respawn_dummy(self)
 		return
 	if not is_instance_valid(target): target = null
-	if team == "hostage":
-		_hostage(dt)
-		return
 	var wish = Vector3.ZERO
 	var spd = 0.0
 	var aim_at = null
@@ -390,18 +378,6 @@ func _runner() -> Array:
 		run_i += 1
 		return [to.normalized(), run_spd]
 	return [to.normalized(), run_spd]
-
-## t108u: tied-up hostage - kneels on the spot (stands once cut loose), no AI, no gun
-func _hostage(_dt: float) -> void:
-	velocity = Vector3.ZERO
-	actor.crouch_target = 0.0 if has_meta("freed") else 1.0
-	actor.raise_target = 0.0
-	actor.vel_local = Vector3.BACK * float(get_meta("walk_speed", 0.0))
-	actor.turn_rate = 0.0
-	actor.grounded = true
-	if level.cam:
-		actor.lod = level.cam.global_position.distance_to(global_position) > 28.0 or not visible
-		actor.lod_div = 1 if not actor.lod else 4
 
 func _update_hitboxes() -> void:
 	if not actor.skel or dead:

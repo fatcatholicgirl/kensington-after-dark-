@@ -14,7 +14,7 @@ const CIV = preload("res://scripts/game/civ.gd")
 const DB = preload("res://scripts/game/weapons_db.gd")
 const RAID = preload("res://scripts/game/raid.gd")
 const PORT := 24565
-const VER := "kad-coop-10"     # District layouts, job stages and first-clear rewards
+const VER := "kad-coop-11"     # Both peers must agree on the objective assigned to each mission ID.
 const NAMES := ["Jawn Wick", "Youngbol", "Wooder Ice", "Hoagie Mike", "Jimmies Joe", "Kenzo Bol", "Frankford Fran",
 	"Septa Steve", "Wit' Whiz Wes", "Tastykake Tay", "Down the Shore Sal", "Broad St. Bully", "Gritty Gary", "Water Ice Wanda",
 	"Allegheny Al", "Somerset Sam", "Cheesesteak Chuck", "Fishtown Frankie"]
@@ -884,7 +884,7 @@ func h_say(t: String, d: float) -> void:
 func raid_gate(id: String, who_pos: Vector3) -> String:
 	if main.args.has("raidgo_nogate"): return ""      # test hook (--raidseq hops across the map)
 	var L = main.level
-	var P = L.world.prov(id)          # t108u: row house or block mission (bodega / hostage door)
+	var P = L.world.prov(id)          # t108u: row house or block mission
 	var r = P.by_id[id]
 	var door: Vector3 = P.door_pos(r)
 	var mate = _mate()
