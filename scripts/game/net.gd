@@ -14,7 +14,7 @@ const CIV = preload("res://scripts/game/civ.gd")
 const DB = preload("res://scripts/game/weapons_db.gd")
 const RAID = preload("res://scripts/game/raid.gd")
 const PORT := 24565
-const VER := "kad-coop-7"      # five-frag stock (bits 8-10) and suppressed shots; was kad-coop-6 sniper cues
+const VER := "kad-coop-8"      # cover-peek shot origin (cover normal packed after the snapshot); was kad-coop-7 frag stock
 const NAMES := ["Jawn Wick", "Youngbol", "Wooder Ice", "Hoagie Mike", "Jimmies Joe", "Kenzo Bol", "Frankford Fran",
 	"Septa Steve", "Wit' Whiz Wes", "Tastykake Tay", "Down the Shore Sal", "Broad St. Bully", "Gritty Gary", "Water Ice Wanda",
 	"Allegheny Al", "Somerset Sam", "Cheesesteak Chuck", "Fishtown Frankie"]
@@ -382,7 +382,8 @@ func _pack_player(pl) -> PackedFloat32Array:
 	flags |= clampi(pl.frags, 0, FRAG.CAPACITY) << 8
 	var p: Vector3 = pl.global_position
 	return PackedFloat32Array([p.x, p.y, p.z, pl.yaw, pl.body_yaw, pl.pitch, pl.velocity.x, pl.velocity.y, pl.velocity.z,
-		a.crouch_target, a.raise_target, a.sprint_target, a.slide_target, a.aim_pitch, float(pl.gi), pl.hp, float(flags), float(a.blind), a.lean, float(scene_code())])
+		a.crouch_target, a.raise_target, a.sprint_target, a.slide_target, a.aim_pitch, float(pl.gi), pl.hp, float(flags), float(a.blind), a.lean, float(scene_code()),
+		pl.cover_n.x, pl.cover_n.z, 1.0 if pl.cover_low else 0.0])
 
 ## t98u: which scene this machine shows (0 open world, 1+N row house K-0NN) - the partner's puppet only shows in the same one
 func scene_code() -> int:
@@ -657,9 +658,11 @@ func c_hit(id: int, dmg: float, dir: Vector3, head: bool, melee: bool, quiet: bo
 		if d > (3.0 if melee else 230.0): why = "range"
 		elif dmg > cap or dmg <= 0.0: why = "dmg"
 		elif not melee:
-			var a: Vector3 = pp.global_position + Vector3(0, 1.4, 0)
 			var b: Vector3 = n.global_position + Vector3(0, 1.1, 0)
-			var q := PhysicsRayQueryParameters3D.create(a, b, 1)
+			var chest: Vector3 = pp.global_position + Vector3(0, 1.4, 0)
+			var origin: Vector3 = preload("res://scripts/game/player.gd").cleared_origin(main.level.get_world_3d().direct_space_state, chest, b - chest, pp.cover_n, pp.cover_low, float(pp.actor.lean), pp.ads, [pp.get_rid()], RID(), pp.yaw)
+			var q := PhysicsRayQueryParameters3D.create(origin, b, 1)
+			q.exclude = [pp.get_rid()]
 			var r: Dictionary = main.level.get_world_3d().direct_space_state.intersect_ray(q)
 			if not r.is_empty() and (r.position as Vector3).distance_to(b) > 1.4: why = "los"
 	if why != "":

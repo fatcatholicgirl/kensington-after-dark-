@@ -23,6 +23,9 @@ var frag_ready := 0.0
 var dead := false
 var crouched := false
 var in_cover := false
+var cover_n := Vector3.ZERO
+var cover_low := false
+var ads := 0.0
 var vault_t := -1.0
 var slide_t := -1.0
 var hp := 100.0
@@ -118,6 +121,10 @@ func _process(dt: float) -> void:
 	if level.net.is_client(): frags = (flags >> 8) & 7
 	crouched = flags & 2 != 0
 	in_cover = flags & 4 != 0
+	ads = 1.0 if flags & 64 else 0.0
+	if B.size() > 22:
+		cover_n = Vector3(B[20], 0.0, B[21])
+		cover_low = B[22] > 0.5
 	vault_t = 0.0 if flags & 8 != 0 else -1.0
 	slide_t = 0.0 if flags & 16 != 0 else -1.0
 	hp = B[15]

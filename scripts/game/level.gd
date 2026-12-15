@@ -453,6 +453,11 @@ func remove_pickup(id: int) -> void:
 func throw_frag(who, dir: Vector3) -> void:
 	next_frag += 1
 	var start: Vector3 = who.global_position + Vector3.UP * (1.05 if who.crouched else 1.48)
+	if who.get("in_cover") == true and who.get("cover_n") != null:
+		var lean := float(who.actor.lean) if who.get("actor") else 0.0
+		var ads := float(who.ads) if who.get("ads") != null else 0.0
+		var rid: RID = who.cover_rid if who.get("cover_rid") is RID else RID()
+		start = PLAYER.cleared_origin(get_world_3d().direct_space_state, start, dir, who.cover_n, bool(who.cover_low), lean, ads, [who.get_rid()], rid, float(who.yaw))
 	var motion: Vector3 = dir.normalized() * 24.0 + Vector3.UP * 5.5 + who.velocity.limit_length(8.0) * 0.75
 	spawn_frag(who, next_frag, start, motion, false)
 	if net and net.is_host(): net.frag_thrown(next_frag, start, motion, who == player)
