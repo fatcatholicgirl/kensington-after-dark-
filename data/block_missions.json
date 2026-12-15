@@ -89,7 +89,7 @@
     5
    ],
    "marker": "manila case-file card beside the door",
-   "blurb": "A row house is holding the syndicate's books. Bag the case file and get it out."
+   "blurb": "Retrieve three case files and return to the street."
   },
   "sabotage": {
    "name": "Stash sabotage",
@@ -99,7 +99,7 @@
     5
    ],
    "marker": "red drum and a painted X",
-   "blurb": "Rig the product so this address cannot cook another batch, then leave before the retake."
+   "blurb": "Start the bypass and disable the stash within 35 seconds."
   },
   "hvt": {
    "name": "HVT takedown",
@@ -109,7 +109,7 @@
     5
    ],
    "marker": "small gold lamp over a dark door",
-   "blurb": "A Hong Shing shot-caller is inside. Drop the target and fight back to the street."
+   "blurb": "Find the target. Recover their ID and get outside."
   },
   "escort": {
    "name": "Escort",
@@ -119,7 +119,7 @@
     5
    ],
    "marker": "blue ribbon and tape on the stoop",
-   "blurb": "Someone who will testify is being held. Cut them loose and walk them out."
+   "blurb": "Free the witness. Stay with them until you both reach the street."
   },
   "defend": {
    "name": "Hold the corner",
@@ -129,7 +129,7 @@
     5
    ],
    "marker": "sandbags stacked at the stoop",
-   "blurb": "A neighbour opened the door. Secure the post and hold it through the counterattack."
+   "blurb": "Claim the post. Hold its room uncontested for 15 seconds during the retake."
   }
  },
  "blocks": {
@@ -193,13 +193,13 @@
      2.1678
     ],
     "wall": "wp_cream",
-    "lay_ver": "v2-c34948f8",
+    "lay_ver": "v2-93f78ac8",
     "street": "Clementine St",
     "building": "walk-up with the books",
     "entry": "front door (breach + bang, or kick)",
     "crew": 4,
     "loadout": "mixed MP5s and Glocks",
-    "objective": "Bag the case file, then fight out."
+    "objective": "Retrieve three case files and return to the street."
    }
   ],
   "K-002": [
@@ -253,7 +253,7 @@
      2.1604
     ],
     "wall": "wp_green",
-    "lay_ver": "v2-f9b03a04",
+    "lay_ver": "v2-ca83b634",
     "street": "Clementine St"
    },
    {
@@ -269,13 +269,13 @@
      2.1604
     ],
     "wall": "wp_cream",
-    "lay_ver": "v2-ba6c9108",
+    "lay_ver": "v2-5d74ec34",
     "street": "Clementine St",
     "building": "walk-up with the books",
     "entry": "front door (breach + bang, or kick)",
     "crew": 4,
     "loadout": "mixed MP5s and Glocks",
-    "objective": "Bag the case file, then fight out."
+    "objective": "Retrieve three case files and return to the street."
    }
   ],
   "K-003": [
@@ -322,7 +322,7 @@
      0.6069
     ],
     "wall": "wp_green",
-    "lay_ver": "v2-d55e03d9",
+    "lay_ver": "v2-dcb5f0f4",
     "street": "Jasper St"
    },
    {
@@ -338,13 +338,13 @@
      0.5991
     ],
     "wall": "wp_cream",
-    "lay_ver": "v2-444c01f1",
+    "lay_ver": "v2-c74e3d21",
     "street": "Stouton St",
     "building": "walk-up with the books",
     "entry": "front door (breach + bang, or kick)",
     "crew": 4,
     "loadout": "mixed MP5s and Glocks",
-    "objective": "Bag the case file, then fight out."
+    "objective": "Retrieve three case files and return to the street."
    }
   ],
   "K-004": [
@@ -403,13 +403,13 @@
      -2.5229
     ],
     "wall": "wp_cream",
-    "lay_ver": "v2-6c967271",
+    "lay_ver": "v2-3a4c319c",
     "street": "Ruth St",
     "building": "cook-house",
     "entry": "front door (breach + bang, or kick)",
     "crew": 4,
     "loadout": "mixed MP5s and Glocks",
-    "objective": "Arm the charge on the stash, then fight out."
+    "objective": "Start the bypass and disable the stash within 35 seconds."
    }
   ],
   "K-005": [
@@ -463,7 +463,7 @@
      -2.524
     ],
     "wall": "wp_rose",
-    "lay_ver": "v2-252acd71",
+    "lay_ver": "v2-fa8f7944",
     "street": "Kensington Ave"
    },
    {
@@ -479,13 +479,13 @@
      0.6149
     ],
     "wall": "wp_cream",
-    "lay_ver": "v2-9b136d20",
+    "lay_ver": "v2-0ffa7000",
     "street": "Ruth St",
     "building": "cook-house",
     "entry": "front door (breach + bang, or kick)",
     "crew": 4,
     "loadout": "mixed MP5s and Glocks",
-    "objective": "Arm the charge on the stash, then fight out."
+    "objective": "Start the bypass and disable the stash within 35 seconds."
    }
   ],
   "K-006": [
@@ -537,7 +537,7 @@
      -0.9773
     ],
     "wall": "wp_rose",
-    "lay_ver": "v2-7945572c",
+    "lay_ver": "v2-abeb2234",
     "street": "Clementine St"
    },
    {
@@ -553,13 +553,13 @@
      -0.9773
     ],
     "wall": "wp_cream",
-    "lay_ver": "v2-16f05bcb",
+    "lay_ver": "v2-2f44cd04",
     "street": "Clementine St",
     "building": "cook-house",
     "entry": "front door (breach + bang, or kick)",
     "crew": 4,
     "loadout": "mixed MP5s and Glocks",
-    "objective": "Arm the charge on the stash, then fight out."
+    "objective": "Start the bypass and disable the stash within 35 seconds."
    }
   ],
   "K-007": [
@@ -643,7 +643,7 @@
      -0.9737
     ],
     "wall": "wp_cream",
-    "lay_ver": "v2-7e0625df",
+    "lay_ver": "v2-453d603f",
     "street": "Clementine St"
    },
    {
@@ -667,7 +667,7 @@
      -0.9737
     ],
     "wall": "wp_cream",
-    "lay_ver": "v2-e7311001",
+    "lay_ver": "v2-1b4fd7b9",
     "street": "Clementine St"
    },
    {
@@ -683,13 +683,13 @@
      -0.9737
     ],
     "wall": "wp_cream",
-    "lay_ver": "v2-5a63a103",
+    "lay_ver": "v2-049f94f5",
     "street": "Clementine St",
     "building": "target's house",
     "entry": "front door (breach + bang, or kick)",
     "crew": 4,
     "loadout": "mixed MP5s and Glocks",
-    "objective": "Drop the target and extract."
+    "objective": "Find the target. Recover their ID and get outside."
    }
   ],
   "K-009": [
@@ -712,7 +712,7 @@
      2.9772
     ],
     "wall": "wp_cream",
-    "lay_ver": "v2-8c47404a",
+    "lay_ver": "v2-8da952c6",
     "street": "Allegheny Ave"
    },
    {
@@ -736,7 +736,7 @@
      0.6328
     ],
     "wall": "wp_cream",
-    "lay_ver": "v2-034e36ef",
+    "lay_ver": "v2-28b49dba",
     "street": "Potter St"
    },
    {
@@ -752,13 +752,13 @@
      2.9772
     ],
     "wall": "wp_cream",
-    "lay_ver": "v2-bb020540",
+    "lay_ver": "v2-aa498f90",
     "street": "Allegheny Ave",
     "building": "target's house",
     "entry": "front door (breach + bang, or kick)",
     "crew": 4,
     "loadout": "mixed MP5s and Glocks",
-    "objective": "Drop the target and extract."
+    "objective": "Find the target. Recover their ID and get outside."
    }
   ],
   "K-010": [
@@ -810,7 +810,7 @@
      2.9693
     ],
     "wall": "wp_cream",
-    "lay_ver": "v2-56ac3f5a",
+    "lay_ver": "v2-792bc079",
     "street": "Allegheny Ave"
    },
    {
@@ -826,13 +826,13 @@
      -2.5265
     ],
     "wall": "wp_cream",
-    "lay_ver": "v2-ab4503c3",
+    "lay_ver": "v2-689a8652",
     "street": "Potter St",
     "building": "target's house",
     "entry": "front door (breach + bang, or kick)",
     "crew": 4,
     "loadout": "mixed MP5s and Glocks",
-    "objective": "Drop the target and extract."
+    "objective": "Find the target. Recover their ID and get outside."
    }
   ],
   "K-011": [
@@ -886,7 +886,7 @@
      -0.9665
     ],
     "wall": "wp_green",
-    "lay_ver": "v2-96b269d8",
+    "lay_ver": "v2-f8679b42",
     "street": "Lippincott St"
    },
    {
@@ -902,13 +902,13 @@
      2.1508
     ],
     "wall": "wp_cream",
-    "lay_ver": "v2-c561f926",
+    "lay_ver": "v2-ec69ba2c",
     "street": "Wishart St",
     "building": "holding house",
     "entry": "front door (breach + bang, or kick)",
     "crew": 4,
     "loadout": "mixed MP5s and Glocks",
-    "objective": "Free the escort and walk them to the street.",
+    "objective": "Free the witness. Stay with them until you both reach the street.",
     "hostage_model": "cit_commuter"
    }
   ],
@@ -963,7 +963,7 @@
      2.1744
     ],
     "wall": "wp_cream",
-    "lay_ver": "v2-42dfe9ac",
+    "lay_ver": "v2-8cd0cb8a",
     "street": "Wishart St"
    },
    {
@@ -979,13 +979,13 @@
      2.1744
     ],
     "wall": "wp_cream",
-    "lay_ver": "v2-ae5aa9bf",
+    "lay_ver": "v2-5725556d",
     "street": "Wishart St",
     "building": "holding house",
     "entry": "front door (breach + bang, or kick)",
     "crew": 4,
     "loadout": "mixed MP5s and Glocks",
-    "objective": "Free the escort and walk them to the street.",
+    "objective": "Free the witness. Stay with them until you both reach the street.",
     "hostage_model": "cit_commuter"
    }
   ],
@@ -1040,7 +1040,7 @@
      2.9712
     ],
     "wall": "wp_cream",
-    "lay_ver": "v2-d9191f1b",
+    "lay_ver": "v2-0db748a9",
     "street": "Hilton St"
    },
    {
@@ -1056,13 +1056,13 @@
      -0.1716
     ],
     "wall": "wp_cream",
-    "lay_ver": "v2-04ad432f",
+    "lay_ver": "v2-47bd20fc",
     "street": "Allegheny Ave",
     "building": "holding house",
     "entry": "front door (breach + bang, or kick)",
     "crew": 4,
     "loadout": "mixed MP5s and Glocks",
-    "objective": "Free the escort and walk them to the street.",
+    "objective": "Free the witness. Stay with them until you both reach the street.",
     "hostage_model": "cit_commuter"
    }
   ],
@@ -1124,13 +1124,13 @@
      2.1691
     ],
     "wall": "wp_cream",
-    "lay_ver": "v2-19d797dd",
+    "lay_ver": "v2-dcebc61a",
     "street": "Allegheny Ave",
     "building": "neighbour's house",
     "entry": "front door (breach + bang, or kick)",
     "crew": 4,
     "loadout": "mixed MP5s and Glocks",
-    "objective": "Secure the post and survive the retake."
+    "objective": "Claim the post. Hold its room uncontested for 15 seconds during the retake."
    }
   ],
   "K-015": [
@@ -1182,7 +1182,7 @@
      2.1656
     ],
     "wall": "wp_green",
-    "lay_ver": "v2-20e00ee5",
+    "lay_ver": "v2-6e19ae37",
     "street": "Allegheny Ave"
    },
    {
@@ -1198,13 +1198,13 @@
      -0.994
     ],
     "wall": "wp_cream",
-    "lay_ver": "v2-d1a0ae2f",
+    "lay_ver": "v2-719584b9",
     "street": "Wishart St",
     "building": "neighbour's house",
     "entry": "front door (breach + bang, or kick)",
     "crew": 4,
     "loadout": "mixed MP5s and Glocks",
-    "objective": "Secure the post and survive the retake."
+    "objective": "Claim the post. Hold its room uncontested for 15 seconds during the retake."
    }
   ],
   "K-016": [
@@ -1227,7 +1227,7 @@
      -0.9676
     ],
     "wall": "wp_green",
-    "lay_ver": "v2-656b881a",
+    "lay_ver": "v2-2cc0424d",
     "street": "Wishart St"
    },
    {
@@ -1251,7 +1251,7 @@
      2.1694
     ],
     "wall": "wp_rose",
-    "lay_ver": "v2-7fd1556a",
+    "lay_ver": "v2-213f541b",
     "street": "Allegheny Ave"
    },
    {
@@ -1267,13 +1267,13 @@
      2.1694
     ],
     "wall": "wp_cream",
-    "lay_ver": "v2-60571f0d",
+    "lay_ver": "v2-5073b354",
     "street": "Allegheny Ave",
     "building": "neighbour's house",
     "entry": "front door (breach + bang, or kick)",
     "crew": 4,
     "loadout": "mixed MP5s and Glocks",
-    "objective": "Secure the post and survive the retake."
+    "objective": "Claim the post. Hold its room uncontested for 15 seconds during the retake."
    }
   ],
   "K-017": [
@@ -1342,7 +1342,7 @@
      -0.1727
     ],
     "wall": "wp_green",
-    "lay_ver": "v2-f43c85e9",
+    "lay_ver": "v2-50af735c",
     "street": "Madison St"
    },
    {
@@ -1370,7 +1370,7 @@
      -0.1727
     ],
     "wall": "wp_green",
-    "lay_ver": "v2-20dd118d",
+    "lay_ver": "v2-f6008c82",
     "street": "Madison St"
    }
   ],
@@ -1443,7 +1443,7 @@
      -0.9662
     ],
     "wall": "wp_cream",
-    "lay_ver": "v2-8c9de9a1",
+    "lay_ver": "v2-54c21e7b",
     "street": "Allegheny Ave"
    }
   ],
@@ -1520,7 +1520,7 @@
      -0.9793
     ],
     "wall": "wp_cream",
-    "lay_ver": "v2-d66694e5",
+    "lay_ver": "v2-6fbcbf91",
     "street": "Allegheny Ave"
    },
    {
@@ -1544,7 +1544,7 @@
      -0.9793
     ],
     "wall": "wp_cream",
-    "lay_ver": "v2-0c5933cd",
+    "lay_ver": "v2-fd431340",
     "street": "Allegheny Ave"
    },
    {
@@ -1572,7 +1572,7 @@
      -0.9793
     ],
     "wall": "wp_green",
-    "lay_ver": "v2-b70f7e0f",
+    "lay_ver": "v2-5d9e3b46",
     "street": "Allegheny Ave"
    }
   ],
@@ -1616,7 +1616,7 @@
      -0.9829
     ],
     "wall": "wp_green",
-    "lay_ver": "v2-635b9c1e",
+    "lay_ver": "v2-65a1b81e",
     "street": "Allegheny Ave"
    }
   ],
@@ -1663,7 +1663,7 @@
      -1.7279
     ],
     "wall": "wp_cream",
-    "lay_ver": "v2-0517e0dd",
+    "lay_ver": "v2-13b9f755",
     "street": "Shelbourne St"
    }
   ],
@@ -1689,7 +1689,7 @@
      -0.1712
     ],
     "wall": "wp_green",
-    "lay_ver": "v2-1d2f9be3",
+    "lay_ver": "v2-ecce20b0",
     "street": "Westmoreland St"
    },
    {
@@ -1713,7 +1713,7 @@
      2.9723
     ],
     "wall": "wp_green",
-    "lay_ver": "v2-2c1c92a1",
+    "lay_ver": "v2-49bbb73d",
     "street": "Cornwall St"
    }
   ],
@@ -1769,7 +1769,7 @@
      -0.9663
     ],
     "wall": "wp_cream",
-    "lay_ver": "v2-169b16f6",
+    "lay_ver": "v2-ec3ba674",
     "street": "Hilton St"
    }
   ],
@@ -1919,7 +1919,7 @@
      -1.7495
     ],
     "wall": "wp_cream",
-    "lay_ver": "v2-c8ecfc7f",
+    "lay_ver": "v2-7d5596f2",
     "street": "H St"
    },
    {
@@ -2033,7 +2033,7 @@
      -2.5194
     ],
     "wall": "wp_rose",
-    "lay_ver": "v2-2b536976",
+    "lay_ver": "v2-758d2deb",
     "street": "Potter St"
    },
    {
@@ -2083,7 +2083,7 @@
      -1.099
     ],
     "wall": "wp_green",
-    "lay_ver": "v2-f451be8d",
+    "lay_ver": "v2-c16f7524",
     "street": "Madison St"
    },
    {
@@ -2120,7 +2120,7 @@
      2.1667
     ],
     "wall": "wp_cream",
-    "lay_ver": "v2-67e47a4a",
+    "lay_ver": "v2-c9a22663",
     "street": "Willard St"
    }
   ],
@@ -2144,7 +2144,7 @@
      -0.9664
     ],
     "wall": "wp_rose",
-    "lay_ver": "v2-5924d7d6",
+    "lay_ver": "v2-0ed8d20d",
     "street": "Madison St"
    },
    {
@@ -2172,7 +2172,7 @@
      2.1738
     ],
     "wall": "wp_rose",
-    "lay_ver": "v2-db409716",
+    "lay_ver": "v2-84b96eab",
     "street": "Willard St"
    },
    {
@@ -2226,7 +2226,7 @@
      2.9746
     ],
     "wall": "wp_green",
-    "lay_ver": "v2-322d307f",
+    "lay_ver": "v2-418a1079",
     "street": "Ontario St"
    },
    {
@@ -2250,7 +2250,7 @@
      2.9746
     ],
     "wall": "wp_green",
-    "lay_ver": "v2-079069c9",
+    "lay_ver": "v2-e1b2b3a5",
     "street": "Ontario St"
    },
    {
@@ -2274,7 +2274,7 @@
      -0.1655
     ],
     "wall": "wp_rose",
-    "lay_ver": "v2-4b77ef31",
+    "lay_ver": "v2-c8c2658f",
     "street": "Thayer St"
    }
   ],
@@ -2352,7 +2352,7 @@
      0.6109
     ],
     "wall": "wp_rose",
-    "lay_ver": "v2-316bf8a8",
+    "lay_ver": "v2-334d9ca1",
     "street": "Frankford Ave"
    },
    {
@@ -2437,7 +2437,7 @@
      0.5935
     ],
     "wall": "wp_green",
-    "lay_ver": "v2-e7c6f3d3",
+    "lay_ver": "v2-b62802a8",
     "street": "Joyce St"
    },
    {
@@ -2459,7 +2459,7 @@
      2.168
     ],
     "wall": "wp_cream",
-    "lay_ver": "v2-cb738007",
+    "lay_ver": "v2-cae0e2fc",
     "street": "Westmoreland St"
    },
    {
@@ -2483,7 +2483,7 @@
      -0.9686
     ],
     "wall": "wp_rose",
-    "lay_ver": "v2-5b2a3c0a",
+    "lay_ver": "v2-2ef12f55",
     "street": "Willard St"
    }
   ],
@@ -2628,7 +2628,7 @@
      -0.1707
     ],
     "wall": "wp_rose",
-    "lay_ver": "v2-c70e67d5",
+    "lay_ver": "v2-60f760de",
     "street": "Ontario St"
    }
   ],
@@ -2698,7 +2698,7 @@
      -0.9828
     ],
     "wall": "wp_rose",
-    "lay_ver": "v2-8922440b",
+    "lay_ver": "v2-a0e589a3",
     "street": "Emerald St"
    },
    {
@@ -2721,7 +2721,7 @@
      2.179
     ],
     "wall": "wp_cream",
-    "lay_ver": "v2-fd19e561",
+    "lay_ver": "v2-1f81e14a",
     "street": "Westmoreland St"
    },
    {
@@ -2745,7 +2745,7 @@
      2.1587
     ],
     "wall": "wp_cream",
-    "lay_ver": "v2-6a5ac63c",
+    "lay_ver": "v2-76d45923",
     "street": "Emerald St"
    }
   ],
@@ -2771,7 +2771,7 @@
      2.1705
     ],
     "wall": "wp_rose",
-    "lay_ver": "v2-ac86fe32",
+    "lay_ver": "v2-8b6cbeab",
     "street": "Westmoreland St"
    },
    {
@@ -2829,7 +2829,7 @@
      2.1705
     ],
     "wall": "wp_green",
-    "lay_ver": "v2-d6bb7c16",
+    "lay_ver": "v2-8a63bc5e",
     "street": "Westmoreland St"
    }
   ],
@@ -2906,7 +2906,7 @@
      1.3996
     ],
     "wall": "wp_green",
-    "lay_ver": "v2-260160d2",
+    "lay_ver": "v2-4792e9a0",
     "street": "Argyle St"
    }
   ],
@@ -2932,7 +2932,7 @@
      2.9773
     ],
     "wall": "wp_cream",
-    "lay_ver": "v2-b74b9aca",
+    "lay_ver": "v2-59911c84",
     "street": "Schiller St"
    },
    {
@@ -2960,7 +2960,7 @@
      -0.1722
     ],
     "wall": "wp_rose",
-    "lay_ver": "v2-69502a5c",
+    "lay_ver": "v2-ea7a00c2",
     "street": "Russell St"
    },
    {
@@ -2983,7 +2983,7 @@
      2.9773
     ],
     "wall": "wp_green",
-    "lay_ver": "v2-d4380f67",
+    "lay_ver": "v2-49955d24",
     "street": "Schiller St"
    }
   ],
@@ -3070,7 +3070,7 @@
      -0.964
     ],
     "wall": "wp_rose",
-    "lay_ver": "v2-f379e215",
+    "lay_ver": "v2-73234370",
     "street": "Westmoreland St"
    },
    {
@@ -3106,7 +3106,7 @@
      2.1582
     ],
     "wall": "wp_green",
-    "lay_ver": "v2-8368280c",
+    "lay_ver": "v2-f44eead5",
     "street": "Cornwall St"
    },
    {
@@ -3166,7 +3166,7 @@
      2.1651
     ],
     "wall": "wp_cream",
-    "lay_ver": "v2-dfa5a522",
+    "lay_ver": "v2-323c9014",
     "street": "Cornwall St"
    },
    {
@@ -3190,7 +3190,7 @@
      -0.9675
     ],
     "wall": "wp_cream",
-    "lay_ver": "v2-7bc98380",
+    "lay_ver": "v2-6e2f4bff",
     "street": "Westmoreland St"
    }
   ],
@@ -3313,7 +3313,7 @@
      2.1689
     ],
     "wall": "wp_rose",
-    "lay_ver": "v2-34981689",
+    "lay_ver": "v2-ce736fb7",
     "street": "Cornwall St"
    }
   ],
@@ -3357,7 +3357,7 @@
      -0.1679
     ],
     "wall": "wp_cream",
-    "lay_ver": "v2-561d44fc",
+    "lay_ver": "v2-af005866",
     "street": "Schiller St"
    },
    {
@@ -3381,7 +3381,7 @@
      -0.1679
     ],
     "wall": "wp_green",
-    "lay_ver": "v2-142c971a",
+    "lay_ver": "v2-75fdb6b7",
     "street": "Schiller St"
    }
   ],
@@ -3407,7 +3407,7 @@
      1.601
     ],
     "wall": "wp_cream",
-    "lay_ver": "v2-ad473c38",
+    "lay_ver": "v2-a1cf5523",
     "street": "I St"
    },
    {
@@ -3431,7 +3431,7 @@
      1.4253
     ],
     "wall": "wp_cream",
-    "lay_ver": "v2-838814fe",
+    "lay_ver": "v2-fd35790f",
     "street": "I St"
    },
    {
@@ -3459,7 +3459,7 @@
      -1.7421
     ],
     "wall": "wp_green",
-    "lay_ver": "v2-6f1c3ae4",
+    "lay_ver": "v2-94c02b74",
     "street": "Malta St"
    }
   ],
@@ -3483,7 +3483,7 @@
      2.9781
     ],
     "wall": "wp_rose",
-    "lay_ver": "v2-497494cd",
+    "lay_ver": "v2-639e4f27",
     "street": "Russell St"
    },
    {
@@ -3570,7 +3570,7 @@
      2.9781
     ],
     "wall": "wp_cream",
-    "lay_ver": "v2-2f548a05",
+    "lay_ver": "v2-77f85d8f",
     "street": "Russell St"
    }
   ],
@@ -3632,7 +3632,7 @@
      2.1656
     ],
     "wall": "wp_green",
-    "lay_ver": "v2-917d998c",
+    "lay_ver": "v2-e6542355",
     "street": "Wensley St"
    },
    {
@@ -3656,7 +3656,7 @@
      -0.972
     ],
     "wall": "wp_rose",
-    "lay_ver": "v2-a0d08357",
+    "lay_ver": "v2-0c65c871",
     "street": "Cornwall St"
    },
    {
@@ -3680,7 +3680,7 @@
      -0.972
     ],
     "wall": "wp_green",
-    "lay_ver": "v2-88362cad",
+    "lay_ver": "v2-38fd6b1b",
     "street": "Cornwall St"
    }
   ],
@@ -3706,7 +3706,7 @@
      2.1658
     ],
     "wall": "wp_cream",
-    "lay_ver": "v2-6749047c",
+    "lay_ver": "v2-5a16d400",
     "street": "Wensley St"
    },
    {
@@ -3728,7 +3728,7 @@
      2.1658
     ],
     "wall": "wp_cream",
-    "lay_ver": "v2-eb5b4412",
+    "lay_ver": "v2-b67a70f8",
     "street": "Wensley St"
    },
    {
@@ -3836,7 +3836,7 @@
      -0.9733
     ],
     "wall": "wp_rose",
-    "lay_ver": "v2-defb0dc0",
+    "lay_ver": "v2-69e979a2",
     "street": "Westmoreland St"
    },
    {
@@ -3859,7 +3859,7 @@
      -2.5257
     ],
     "wall": "wp_green",
-    "lay_ver": "v2-bf799526",
+    "lay_ver": "v2-f2fb47b5",
     "street": "Braddock St"
    },
    {
@@ -3920,7 +3920,7 @@
      -0.9733
     ],
     "wall": "wp_rose",
-    "lay_ver": "v2-35e45a6c",
+    "lay_ver": "v2-c6a184ea",
     "street": "Westmoreland St"
    }
   ],
@@ -3946,7 +3946,7 @@
      -0.1688
     ],
     "wall": "wp_cream",
-    "lay_ver": "v2-71acd89b",
+    "lay_ver": "v2-254fe37d",
     "street": "Russell St"
    },
    {
@@ -3968,7 +3968,7 @@
      -0.1688
     ],
     "wall": "wp_green",
-    "lay_ver": "v2-46429cd4",
+    "lay_ver": "v2-7abdb77f",
     "street": "Russell St"
    },
    {
@@ -4067,7 +4067,7 @@
      -2.5223
     ],
     "wall": "wp_green",
-    "lay_ver": "v2-9bdba28b",
+    "lay_ver": "v2-5f6ed37f",
     "street": "Potter St"
    },
    {
@@ -4091,7 +4091,7 @@
      0.6197
     ],
     "wall": "wp_cream",
-    "lay_ver": "v2-e3a04b34",
+    "lay_ver": "v2-d0d8bf7d",
     "street": "Kensington Ave"
    },
    {
@@ -4114,7 +4114,7 @@
      -2.5223
     ],
     "wall": "wp_green",
-    "lay_ver": "v2-b111accf",
+    "lay_ver": "v2-c16630c4",
     "street": "Potter St"
    }
   ],
@@ -4172,7 +4172,7 @@
      -2.5503
     ],
     "wall": "wp_cream",
-    "lay_ver": "v2-1491269a",
+    "lay_ver": "v2-f5856425",
     "street": "Emerald St"
    },
    {
@@ -4248,7 +4248,7 @@
      0.6091
     ],
     "wall": "wp_rose",
-    "lay_ver": "v2-9d013117",
+    "lay_ver": "v2-6753c001",
     "street": "Braddock St"
    }
   ],
@@ -4305,7 +4305,7 @@
      -0.9699
     ],
     "wall": "wp_rose",
-    "lay_ver": "v2-58fa2cd6",
+    "lay_ver": "v2-dee4d111",
     "street": "Wensley St"
    },
    {
@@ -4329,7 +4329,7 @@
      2.1651
     ],
     "wall": "wp_green",
-    "lay_ver": "v2-4f166314",
+    "lay_ver": "v2-c3c74f30",
     "street": "Thayer St"
    }
   ],
@@ -4353,7 +4353,7 @@
      2.1702
     ],
     "wall": "wp_cream",
-    "lay_ver": "v2-8a03a8f0",
+    "lay_ver": "v2-281b8600",
     "street": "Thayer St"
    },
    {
@@ -4377,7 +4377,7 @@
      -0.9757
     ],
     "wall": "wp_rose",
-    "lay_ver": "v2-67e6ce6f",
+    "lay_ver": "v2-367ae409",
     "street": "Wensley St"
    },
    {
@@ -4401,7 +4401,7 @@
      -2.524
     ],
     "wall": "wp_rose",
-    "lay_ver": "v2-cecc50b4",
+    "lay_ver": "v2-90894f46",
     "street": "Kensington Ave"
    }
   ],
@@ -4460,7 +4460,7 @@
      -0.1693
     ],
     "wall": "wp_rose",
-    "lay_ver": "v2-c9534294",
+    "lay_ver": "v2-b772e109",
     "street": "Schiller St"
    },
    {
@@ -4488,7 +4488,7 @@
      -0.1693
     ],
     "wall": "wp_rose",
-    "lay_ver": "v2-0a2cdb46",
+    "lay_ver": "v2-985b2fa4",
     "street": "Schiller St"
    },
    {
@@ -4512,7 +4512,7 @@
      -0.1693
     ],
     "wall": "wp_cream",
-    "lay_ver": "v2-08b662ab",
+    "lay_ver": "v2-96c7683a",
     "street": "Schiller St"
    }
   ],
@@ -4536,7 +4536,7 @@
      2.1627
     ],
     "wall": "wp_cream",
-    "lay_ver": "v2-4f927c5d",
+    "lay_ver": "v2-19efa3a7",
     "street": "Ontario St"
    },
    {
@@ -4628,7 +4628,7 @@
      -0.971
     ],
     "wall": "wp_green",
-    "lay_ver": "v2-714e1281",
+    "lay_ver": "v2-6a1da8a9",
     "street": "Thayer St"
    },
    {
@@ -4652,7 +4652,7 @@
      2.1627
     ],
     "wall": "wp_green",
-    "lay_ver": "v2-e1554b3d",
+    "lay_ver": "v2-204b8712",
     "street": "Ontario St"
    }
   ],
@@ -4714,7 +4714,7 @@
      2.1741
     ],
     "wall": "wp_cream",
-    "lay_ver": "v2-899e8aa6",
+    "lay_ver": "v2-f95ee718",
     "street": "Ontario St"
    },
    {
@@ -4808,7 +4808,7 @@
      -0.9725
     ],
     "wall": "wp_rose",
-    "lay_ver": "v2-89198fc4",
+    "lay_ver": "v2-cd34a722",
     "street": "Thayer St"
    }
   ],
@@ -4834,7 +4834,7 @@
      2.9778
     ],
     "wall": "wp_green",
-    "lay_ver": "v2-110b29ce",
+    "lay_ver": "v2-691cc129",
     "street": "Estaugh St"
    },
    {
@@ -4871,7 +4871,7 @@
      2.9778
     ],
     "wall": "wp_cream",
-    "lay_ver": "v2-3262643e",
+    "lay_ver": "v2-dd044665",
     "street": "Estaugh St"
    }
   ],
@@ -4982,7 +4982,7 @@
      1.4169
     ],
     "wall": "wp_green",
-    "lay_ver": "v2-2afcd534",
+    "lay_ver": "v2-f9d8faf0",
     "street": "Palmetto St"
    },
    {
@@ -5006,7 +5006,7 @@
      -1.7414
     ],
     "wall": "wp_green",
-    "lay_ver": "v2-9837b30a",
+    "lay_ver": "v2-8924bba2",
     "street": "I St"
    }
   ],
@@ -5032,7 +5032,7 @@
      2.1694
     ],
     "wall": "wp_rose",
-    "lay_ver": "v2-9b44a540",
+    "lay_ver": "v2-541a2cf9",
     "street": "Russell St"
    },
    {
@@ -5060,7 +5060,7 @@
      -0.9673
     ],
     "wall": "wp_green",
-    "lay_ver": "v2-c7bcee94",
+    "lay_ver": "v2-542472d7",
     "street": "Ontario St"
    },
    {
@@ -5165,7 +5165,7 @@
      2.9687
     ],
     "wall": "wp_green",
-    "lay_ver": "v2-f626aacb",
+    "lay_ver": "v2-691dc23d",
     "street": "Palmetto St"
    },
    {
@@ -5187,7 +5187,7 @@
      -0.1642
     ],
     "wall": "wp_green",
-    "lay_ver": "v2-f98c0b59",
+    "lay_ver": "v2-a00898ed",
     "street": "Estaugh St"
    },
    {
@@ -5227,7 +5227,7 @@
      -2.4443
     ],
     "wall": "wp_green",
-    "lay_ver": "v2-a2d03640",
+    "lay_ver": "v2-25930a86",
     "street": "Braddock St"
    },
    {
@@ -5351,7 +5351,7 @@
      -0.9806
     ],
     "wall": "wp_green",
-    "lay_ver": "v2-01dad414",
+    "lay_ver": "v2-a7ffbf87",
     "street": "Ontario St"
    }
   ],
@@ -5375,7 +5375,7 @@
      -0.9719
     ],
     "wall": "wp_green",
-    "lay_ver": "v2-5cfef027",
+    "lay_ver": "v2-1b368c3d",
     "street": "Russell St"
    },
    {
@@ -5475,7 +5475,7 @@
      -0.9719
     ],
     "wall": "wp_green",
-    "lay_ver": "v2-15e65d89",
+    "lay_ver": "v2-a78ec7fc",
     "street": "Russell St"
    },
    {
@@ -5499,7 +5499,7 @@
      0.5951
     ],
     "wall": "wp_cream",
-    "lay_ver": "v2-b9f6666c",
+    "lay_ver": "v2-cbddbd5d",
     "street": "Jasper St"
    }
   ],
@@ -5523,7 +5523,7 @@
      -2.545
     ],
     "wall": "wp_cream",
-    "lay_ver": "v2-bec1e30b",
+    "lay_ver": "v2-7f3dc427",
     "street": "Emerald St"
    },
    {
@@ -5546,7 +5546,7 @@
      0.7051
     ],
     "wall": "wp_green",
-    "lay_ver": "v2-0dbc7516",
+    "lay_ver": "v2-92d678e2",
     "street": "Braddock St"
    },
    {
@@ -5570,7 +5570,7 @@
      -2.545
     ],
     "wall": "wp_green",
-    "lay_ver": "v2-ccd95dde",
+    "lay_ver": "v2-d9a7ba30",
     "street": "Emerald St"
    },
    {
@@ -5704,7 +5704,7 @@
      -2.5466
     ],
     "wall": "wp_rose",
-    "lay_ver": "v2-02bf0333",
+    "lay_ver": "v2-dfddb85d",
     "street": "Helen St"
    },
    {
@@ -5732,7 +5732,7 @@
      -2.5466
     ],
     "wall": "wp_rose",
-    "lay_ver": "v2-30887d88",
+    "lay_ver": "v2-70262434",
     "street": "Helen St"
    },
    {
@@ -5792,7 +5792,7 @@
      -2.5526
     ],
     "wall": "wp_green",
-    "lay_ver": "v2-5f879146",
+    "lay_ver": "v2-c1ab2796",
     "street": "Jasper St"
    },
    {
@@ -5816,7 +5816,7 @@
      -2.5526
     ],
     "wall": "wp_cream",
-    "lay_ver": "v2-df429ca2",
+    "lay_ver": "v2-125656a4",
     "street": "Jasper St"
    },
    {
@@ -5911,7 +5911,7 @@
      -1.745
     ],
     "wall": "wp_rose",
-    "lay_ver": "v2-20385a7a",
+    "lay_ver": "v2-1aae0a28",
     "street": "J St"
    },
    {
@@ -5934,7 +5934,7 @@
      0.6176
     ],
     "wall": "wp_green",
-    "lay_ver": "v2-6a513088",
+    "lay_ver": "v2-038bcd32",
     "street": "Kensington Ave"
    }
   ],
@@ -5992,7 +5992,7 @@
      -0.9673
     ],
     "wall": "wp_rose",
-    "lay_ver": "v2-bb02228a",
+    "lay_ver": "v2-38129779",
     "street": "Schiller St"
    },
    {
@@ -6020,7 +6020,7 @@
      0.5969
     ],
     "wall": "wp_green",
-    "lay_ver": "v2-85675593",
+    "lay_ver": "v2-4c88c454",
     "street": "Jasper St"
    },
    {
@@ -6042,7 +6042,7 @@
      -0.9673
     ],
     "wall": "wp_rose",
-    "lay_ver": "v2-b07b5fcb",
+    "lay_ver": "v2-6b7cafd9",
     "street": "Schiller St"
    }
   ],
@@ -6100,7 +6100,7 @@
      -2.4755
     ],
     "wall": "wp_cream",
-    "lay_ver": "v2-3724de77",
+    "lay_ver": "v2-97cf4e41",
     "street": "Braddock St"
    },
    {
@@ -6128,7 +6128,7 @@
      -2.4755
     ],
     "wall": "wp_cream",
-    "lay_ver": "v2-f799017f",
+    "lay_ver": "v2-9aa72f56",
     "street": "Braddock St"
    },
    {
@@ -6150,7 +6150,7 @@
      0.6912
     ],
     "wall": "wp_cream",
-    "lay_ver": "v2-826b41e5",
+    "lay_ver": "v2-30ceddfa",
     "street": "Joyce St"
    }
   ],

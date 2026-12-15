@@ -834,8 +834,10 @@ func _process_x(dt: float) -> void:
 	var ry = spring(rec_vis.y, rec_v.y, 0.0, RECOIL_RESPONSE, dt)
 	rec_vis = Vector2(rx.x, ry.x); rec_v = Vector2(rx.y, ry.y)
 	shake = move_toward(shake, 0.0, dt * 3.5)
-	if clock - last_hurt > 5.0 and hp < 100.0:      # t161u: damage sticks a bit longer (was 4 s)
-		hp = min(100.0, hp + 22.0 * dt)
+	if hp < 100.0:
+		var career = level.world.career if level.world else null
+		if clock - last_hurt > (career.recovery_delay() if career else 5.0):
+			hp = minf(100.0, hp + (career.recovery_rate() if career else 22.0) * dt)
 	# body facing: strafe toward the camera (Fortnite-style), sprint faces travel, idle lags (turn-in-place)
 	var combat: bool = ads > 0.05 or clock - last_shot < 1.2 or want_fire or actor.reloading()
 	var hv = Vector3(velocity.x, 0, velocity.z)

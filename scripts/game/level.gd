@@ -468,12 +468,12 @@ func spawn_frag(who, id: int, start: Vector3, motion: Vector3, replica: bool) ->
 	add_child(frag)
 	frag.launch(self, who, id, start, motion, replica)
 
-func give_ammo(full: bool) -> void:
+func give_ammo(full: bool, announce := true) -> void:
 	if full: player.frags = FRAG.CAPACITY
 	for g in player.guns:
 		g.reserve = min(g.reserve + (int(g.d.mag) * (2 if full else 1)), int(g.d.reserve) * 2)
 	audio.play("ui", -2)
-	hud.say("+ AMMO" if not full else "AMMO + FRAG RESUPPLIED", 1.0)
+	if announce: hud.say("+ AMMO" if not full else "AMMO + FRAG RESUPPLIED", 1.0)
 
 func _update_pickups() -> void:
 	var keep: Array = []

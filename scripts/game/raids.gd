@@ -182,6 +182,7 @@ func apply_result(res: Dictionary) -> void:
 	refresh(id)
 	if res.get("cleared", false):
 		state[id].cleared = true
+		w.career.sync(w, true)
 		if w.strong and sh_done.has(id):
 			w.strong._liberate(id)
 		elif w.strong == null:

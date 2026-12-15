@@ -396,7 +396,7 @@ func _hostage(_dt: float) -> void:
 	velocity = Vector3.ZERO
 	actor.crouch_target = 0.0 if has_meta("freed") else 1.0
 	actor.raise_target = 0.0
-	actor.vel_local = Vector3.ZERO
+	actor.vel_local = Vector3.BACK * float(get_meta("walk_speed", 0.0))
 	actor.turn_rate = 0.0
 	actor.grounded = true
 	if level.cam:

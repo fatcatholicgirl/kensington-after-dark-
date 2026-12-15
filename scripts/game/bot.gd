@@ -306,6 +306,11 @@ func _raid(p, dt: float) -> bool:
 				st = st.normalized()
 				p.mv = Vector2(st.dot(rgt), st.dot(f)) * 0.8
 		return ok
+	if R.extracting and R.mtype == "defend" and R.job.remaining > 0:
+		if R.room_of(R.LP(pos)) != R.LAY.stash_room:
+			_walk(p, R.nav_step(self, pos, R.G(R.stash_pos)), dt)
+		else: p.mv = Vector2.ZERO
+		return false
 	if R.extracting:
 		var street: Vector3 = R.G(Vector3(-1.6, 0, 4.2))
 		_walk(p, R.nav_step(self, pos, street), dt)
@@ -336,9 +341,11 @@ func _raid(p, dt: float) -> bool:
 			if r_stuck > 1.2:
 				p.mv = Vector2(1.0 if fmod(t, 2.0) < 1.0 else -1.0, 0.3)
 		elif not R.secured:
-			_walk(p, R.nav_step(self, pos, R.G(R.stash_pos)), dt)
-		if not R.secured and pos.distance_to(R.G(R.stash_pos)) < 2.0:
-			R.use(pos)
+			var goal: Vector3 = R.G(R.job.target() if R.job else R.stash_pos)
+			_walk(p, R.nav_step(self, pos, goal), dt)
+			var door = R.near_door(pos, 1.3)
+			if door and not door.open: R.kick_door(door, pos)
+			if pos.distance_to(goal) < 2.0: R.use(pos)
 		return false
 	var w: Array = route[ri]
 	var wp: Vector3 = R.G(w[0])

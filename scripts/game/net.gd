@@ -14,7 +14,7 @@ const CIV = preload("res://scripts/game/civ.gd")
 const DB = preload("res://scripts/game/weapons_db.gd")
 const RAID = preload("res://scripts/game/raid.gd")
 const PORT := 24565
-const VER := "kad-coop-8"      # cover-peek shot origin (cover normal packed after the snapshot); was kad-coop-7 frag stock
+const VER := "kad-coop-10"     # District layouts, job stages and first-clear rewards
 const NAMES := ["Jawn Wick", "Youngbol", "Wooder Ice", "Hoagie Mike", "Jimmies Joe", "Kenzo Bol", "Frankford Fran",
 	"Septa Steve", "Wit' Whiz Wes", "Tastykake Tay", "Down the Shore Sal", "Broad St. Bully", "Gritty Gary", "Water Ice Wanda",
 	"Allegheny Al", "Somerset Sam", "Cheesesteak Chuck", "Fishtown Frankie"]
@@ -510,7 +510,7 @@ func h_sync(man: Dictionary, ws: Dictionary, rs: Dictionary) -> void:
 		W.blocks.from_save(ws)
 		if W.raids and not rs.is_empty(): W.raids.from_save(rs)
 		if W.missions and not rs.is_empty():
-			W.missions.from_save(rs.get("ms", {}))
+			W.missions.from_save(rs.get("ms", {}), true)
 			W.missions.remote = rs.get("mc", {})
 			W.missions.remote_drive = rs.get("mv", {})
 			W.missions.remote_lt = int(rs.get("lt", -1))

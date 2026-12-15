@@ -627,6 +627,8 @@ for a, b2, n, kind, sw, bid, ave, Lc, Pp in curb_edges:
     # cobra-head lamp near one corner of each edge (arm over the road), hydrant near the other
     x = a[0] + t[0] * 1.6 - n[0] * 0.5; z = a[1] + t[1] * 1.6 - n[1] * 0.5
     if R.random() < 0.8 and ok(x, z):
+        # Slide the K-046-A lamp along the curb to leave room at the exit.
+        if (r2(x), r2(z)) == (408.97, -302.74): x, z = 409.0, -301.64
         dead = R.random() < 0.2          # 1A.3: a fifth of the cobra heads are out
         inst('rh_street_lamp_dead' if dead else 'rh_street_lamp', x, z, math.atan2(-n[1], n[0]), 1, 1, 1, CURB_H); box(x, z, 0, 0.34, 6.6, 0.34, CURB_H)
         stats['lamps_dead' if dead else 'lamps'] = stats.get('lamps_dead' if dead else 'lamps', 0) + 1
@@ -649,6 +651,8 @@ for a, b2, n, kind, sw, bid, ave, Lc, Pp in curb_edges:
             x = a[0] + t[0] * s - n[0] * 0.7; z = a[1] + t[1] * s - n[1] * 0.7
             if not ok(x, z): r_ = 1.0
             if r_ < 0.08:
+                # Move the tree, pit and trunk collision together at K-023-B.
+                if (r2(x), r2(z)) == (196.33, -277.05): x, z = 196.11, -275.69
                 sc = R.uniform(0.7, 1.0); inst('treepit', x, z, math.atan2(-t[1], t[0]), 1, 1, 1, CURB_H + 0.005)
                 inst('tree', x, z, R.uniform(0, 6.28), sc, sc, sc, CURB_H); box(x, z, 0, 0.36 * sc, 3.0 * sc, 0.36 * sc, CURB_H); stats['trees'] += 1
             elif r_ < 0.3:

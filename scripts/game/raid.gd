@@ -21,6 +21,8 @@ var tv_light: OmniLight3D
 var doors: Array = []                  # Dictionary per door
 var door_by := {}
 var guards: Array = []
+const JOB = preload("res://scripts/game/raid_job.gd")
+var job
 var hvt = null
 var stash_pos := Vector3(1.0, -2.8, -2.4)
 var phase := 0                         # 0 approach, 1 stacked, 2 inside / clearing, 3 complete
@@ -520,7 +522,7 @@ func fx_boom(di := -1) -> void:
 func pack_state() -> Dictionary:
 	var ds := PackedByteArray()
 	for d in doors: ds.append((1 if d.open else 0) | (2 if d.blown else 0))
-	return {"ph": phase, "bs": breach_stage, "sec": secured, "extract": extracting, "d": ds, "obj": L.hud.objective, "left": hostiles_left(),
+	return {"job": job.snapshot() if job else [], "ph": phase, "bs": breach_stage, "sec": secured, "extract": extracting, "d": ds, "obj": L.hud.objective, "left": hostiles_left(),
 		"hvt": hvt != null and hvt.dead, "entry": entry, "tr": traps.mask() if traps else 0}
 
 var remote_left := -1
@@ -528,6 +530,7 @@ func apply_state(st: Dictionary) -> void:
 	var ph: int = int(st.get("ph", phase))
 	if ph >= 2 and phase < 2: entry_clock = 0.0
 	phase = ph
+	if job: job.apply(st.get("job", []))
 	breach_stage = int(st.get("bs", breach_stage))
 	secured = bool(st.get("sec", secured))
 	extracting = bool(st.get("extract", false))
@@ -579,11 +582,12 @@ func use(p: Vector3) -> void:
 		return
 	p = LP(p)
 	if traps and traps.use_at(p): return
-	if p.distance_to(stash_pos) < 2.0 and not secured and phase >= 2:
+	if job and job.use(p): return
+	if not job and p.distance_to(stash_pos) < 2.0 and not secured and phase >= 2:
 		if mtype == "stash_apt" and _room_alive(LAY.stash_room) > 0:
 			_say("CLEAR THE ROOM FIRST - %d STILL IN THERE" % _room_alive(LAY.stash_room), 1.6)
 			return
-		if mtype == "hostage" or mtype == "escort":
+		if mtype == "hostage":
 			if hostage == null or hostage.dead: return
 			var left := _room_alive(room_of(stash_pos))
 			if left > 0:
@@ -593,12 +597,8 @@ func use(p: Vector3) -> void:
 			hos_t = -1.0
 			hostage.set_meta("freed", true)
 			L.audio.play("ui", 0)
-			if mtype == "escort":
-				_say("STAY ON ME - WE'RE WALKING OUT", 2.2)
-				L.hud.objective = "Escort is with you. Clear a path to the street."
-			else:
-				_say("HOSTAGE FREE - YOU'RE GOOD, STAY DOWN", 2.5)
-				L.hud.objective = "Hostage is safe. Finish the crew." if hvt and not hvt.dead else "Hostage is safe."
+			_say("HOSTAGE FREE - YOU'RE GOOD, STAY DOWN", 2.5)
+			L.hud.objective = "Hostage is safe. Finish the crew." if hvt and not hvt.dead else "Hostage is safe."
 			_check_done()
 			return
 		secured = true
@@ -607,9 +607,6 @@ func use(p: Vector3) -> void:
 		if mtype == "bodega": _say("REGISTER CASH SECURED" if (hvt and not hvt.dead) == false else "CASH SECURED - STORE BOSS STILL ACTIVE", 2.5)
 		elif mtype == "chop_shop": _say("VIN BOOK BAGGED - THAT'S HALF THE STOLEN CARS IN THE CITY" if (hvt and not hvt.dead) == false else "VIN BOOK BAGGED - SHOP BOSS STILL ACTIVE", 2.5)
 		elif mtype == "stash_apt": _say("STASH BAGGED BEFORE THE FLUSH - JAWN'S EVIDENCE NOW" if (hvt and not hvt.dead) == false else "STASH BAGGED - CREW BOSS STILL ACTIVE", 2.5)
-		elif mtype == "intel": _say("CASE FILE BAGGED", 2.2)
-		elif mtype == "sabotage": _say("CHARGE IS HOT - MOVE", 2.2)
-		elif mtype == "defend": _say("POST IS OURS - HERE THEY COME", 2.2)
 		else: _say("EVIDENCE SECURED" if (hvt and not hvt.dead) == false else "STASH SECURED - HVT STILL ACTIVE", 2.5)
 		_check_done()
 		return
@@ -685,16 +682,8 @@ func _enter(how: String) -> void:
 		L.hud.objective = "Check every doorway. Cut the wires [G], clear the house, take the stash (%s)." % _where(LAY.stash_room)
 	elif mtype == "bodega":
 		L.hud.objective = "Clear the store. Drop the boss (%s), take the register cash (%s)." % [_where(LAY.hvt_room), _where(LAY.stash_room)]
-	elif mtype == "intel":
-		L.hud.objective = "Find the case file in the %s and bag it [G]." % _where(LAY.stash_room)
-	elif mtype == "sabotage":
-		L.hud.objective = "Rig the stash in the %s [G], then fight out." % _where(LAY.stash_room)
-	elif mtype == "hvt":
-		L.hud.objective = "Drop the target in the %s, then fight out to the street." % _where(LAY.hvt_room)
-	elif mtype == "escort":
-		L.hud.objective = "Reach the escort in the %s [G] and walk them out." % _where(LAY.stash_room)
-	elif mtype == "defend":
-		L.hud.objective = "Secure the post in the %s [G], then hold through the retake." % _where(LAY.stash_room)
+	elif job:
+		L.hud.objective = job.label()
 	elif not LAY.is_empty():
 		L.hud.objective = "Clear the house. Find the stash (%s) + HVT (%s)." % [_where(LAY.stash_room), _where(LAY.hvt_room)]
 	else:
@@ -890,6 +879,9 @@ func build(lv) -> void:
 		traps = preload("res://scripts/game/traps.gd").new()
 		traps.setup(self, cfg.get("traps", {}), String(cfg.get("id", "")))
 	_spawn()
+	if mtype in JOB.KINDS:
+		job = JOB.new()
+		job.setup(self)
 	var mc := {}
 	for n in guards: mc[n.model_name] = int(mc.get(n.model_name, 0)) + 1
 	print("RAIDMODELS %s %s" % [cfg.get("id", "?"), str(mc)])
@@ -1765,6 +1757,7 @@ func tick(dt: float) -> void:
 				_sq_stuck[i] = 0.0
 				_sq_best[i] = 0.0
 	if not netc:
+		if job: job.tick(dt)
 		if extracting: _counter_tick(dt)
 		elif cfg.get("world", false): _world_tick(real_dt)
 		if cfg_left or L.finished: return
@@ -1829,21 +1822,13 @@ func tick(dt: float) -> void:
 	elif not netc and phase == 2 and hvt and hvt.dead and not secured and mtype == "" and L.hud.objective.begins_with("Clear"):
 		L.hud.objective = "HVT down. Secure the stash in the %s [G]." % (_where(LAY.stash_room) if not LAY.is_empty() else "basement")
 		_say("HVT DOWN", 1.6)
-	if mtype == "escort" and secured and hostage and is_instance_valid(hostage) and not hostage.dead:
-		var belt: Vector3 = pl.global_position + Vector3(0.65, 0, 0.35)
-		hostage.global_position = hostage.global_position.lerp(belt, 0.5)
-		hostage.reset_physics_interpolation()
-	if not netc and mtype == "hvt" and phase == 2 and hvt and hvt.dead and not secured:
-		secured = true
-		_say("HVT IS DOWN - GET OUT", 2.0)
-		L.hud.objective = "Target down. Fight back out to the street."
-		_check_done()
 	# prompt: roof access wins over the stash grab once the counterattack starts
 	var roof_prompt := _roof_prompt(lp(pl))
 	var prompt := ""
 	var d2 = _nd(lp(pl), 1.6)
 	if roof_prompt != "": prompt = roof_prompt
-	elif phase >= 2 and phase < 3 and not secured and lp(pl).distance_to(stash_pos) < 2.0:
+	elif job and not job.prompt(lp(pl)).is_empty(): prompt = job.prompt(lp(pl))
+	elif not job and phase >= 2 and phase < 3 and not secured and lp(pl).distance_to(stash_pos) < 2.0:
 		prompt = {"hostage": "[G] CUT THE HOSTAGE LOOSE", "bodega": "[G] TAKE THE REGISTER CASH", "chop_shop": "[G] GRAB THE VIN BOOK", "stash_apt": "[G] BAG THE STASH"}.get(mtype, "[G] SECURE STASH")
 	elif traps and traps.prompt_at(lp(pl)) != "":
 		prompt = traps.prompt_at(lp(pl))
@@ -1972,13 +1957,11 @@ func _visibility() -> void:
 
 func on_npc_dead(n) -> void:
 	if n == hostage:
-		if not failed and phase < 3 and not extracting: _fail("hit")
+		if not failed and phase < 3 and (not extracting or mtype == "escort"): _fail("hit")
 		return
 	if n == hvt:
 		_say({"hostage": "HOSTAGE TAKER DOWN", "bodega": "STORE BOSS DOWN", "chop_shop": "SHOP BOSS DOWN", "stash_apt": "CREW BOSS DOWN", "trap_house": "TRAP BOSS DOWN", "hvt": "TARGET DOWN"}.get(mtype, "HVT DOWN"), 1.6)
-		if mtype == "hvt" and not secured:
-			secured = true
-			L.hud.objective = "Target down. Fight back out to the street."
+		if job and mtype == "hvt" and not secured: job.dropped(lp(n))
 	_check_done()
 
 func mission_title() -> String:
@@ -2014,9 +1997,11 @@ func on_hostage_hit(dmg: float) -> void:
 func _fail(why: String) -> void:
 	if failed: return
 	failed = true
+	extracting = false
 	phase = 3
 	Engine.time_scale = 1.0
-	if mtype == "hostage": _say("HOSTAGE LOST - %s" % ("YOU HIT HIM" if why == "hit" else "TOO SLOW"), 3.0)
+	if mtype == "escort": _say("WITNESS LOST - FALL BACK", 3.0)
+	elif mtype == "hostage": _say("HOSTAGE LOST - %s" % ("YOU HIT HIM" if why == "hit" else "TOO SLOW"), 3.0)
 	else: _say("STASH IS GONE - THEY FLUSHED IT. FALL BACK.", 3.0)
 	L.hud.objective = "Mission failed. Pulling back out to the block..."
 	print("MISFAIL %s why=%s t=%.1f hits=%d" % [cfg.get("id", "?"), why, L.mission_time, hos_hits])
@@ -2092,6 +2077,7 @@ func _send_raider() -> bool:
 
 func _counter_tick(dt: float) -> void:
 	if L.finished or failed: return
+	if job: job.hold(dt)
 	if wave_index < counter_total:
 		wave_timer -= dt
 		if wave_timer > 0.0: return
@@ -2099,7 +2085,8 @@ func _counter_tick(dt: float) -> void:
 			blocked_time = 0.0
 			if wave_index % COUNTER_WAVE.size() == 0:
 				var wave := 1 + floori(float(wave_index) / COUNTER_WAVE.size())
-				L.hud.objective = "Hold the house  •  Wave %d / %d  •  [G] roof at objective" % [wave, WAVE_COUNT]
+				if not job or mtype != "defend" or job.remaining <= 0:
+					L.hud.objective = "Hold the house  •  Wave %d / %d  •  [G] roof at objective" % [wave, WAVE_COUNT]
 				_say("RETAKE  /  WAVE %d OF %d" % [wave, WAVE_COUNT], 1.6)
 			wave_index += 1
 			wave_timer = 3.2 if wave_index % COUNTER_WAVE.size() == 0 else 0.65
@@ -2107,8 +2094,11 @@ func _counter_tick(dt: float) -> void:
 			wave_timer = 0.5
 			blocked_time += wave_timer
 			if blocked_time >= 6.0: wave_index = counter_total
-		if wave_index == counter_total:
+		if wave_index == counter_total and (not job or job.can_leave()):
 			L.hud.objective = "Fight back out. Reach the street together." if coop else "Fight your way out to the street."
+		return
+	if job and not job.can_leave():
+		_leave_t = 0.0
 		return
 	# Living partners must make it back together. A wiped team never wins.
 	var survivors := 0
@@ -2322,7 +2312,7 @@ func _build_lay() -> void:
 		door(String(d[0]), Vector3(float(d[1]), float(d[2]), float(d[3])), float(d[4]), String(d[5]), String(d[6]), float(d[7]), float(d[8]), bool(d[9]))
 	for pr in l.props:
 		var room := String(pr[0]); var glb := String(pr[1])
-		if mtype == "hostage" and pr.size() > 8 and bool(pr[8]): continue      # hostage kneels where the stash table was
+		if mtype in ["hostage", "escort"] and pr.size() > 8 and bool(pr[8]): continue      # hostage kneels where the stash table was
 		var pos := Vector3(float(pr[2]), float(pr[3]), float(pr[4]))
 		var cb = pr[7]
 		var a2: Node3D
@@ -2794,6 +2784,9 @@ func _beacon_tick() -> void:
 	var show := phase >= 1 and phase < 3 and not secured and not failed
 	if mtype == "hostage" and show and not netc:
 		show = hostage != null and is_instance_valid(hostage) and not hostage.dead and _room_alive(room_of(stash_pos)) == 0
+	if job:
+		beacon.global_position = G(job.target() if show else stash_pos)
+		if mtype == "hvt" and not job.target_down: show = false
 	beacon.visible = show or (extracting and not on_roof(lp(L.player)))
 
 ## everything this house put into the open world goes again: rooms, crew, dogs, cover spots, its ammo crates

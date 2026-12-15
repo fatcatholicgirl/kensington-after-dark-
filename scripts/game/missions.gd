@@ -550,6 +550,7 @@ func complete(id: String) -> void:
 	if not state.has(id) or state[id].done: return
 	var m = by_id[id]
 	state[id].done = true
+	w.career.sync(w, true)
 	state[id].dead = range(int(m.crew))
 	if id == cur:
 		cur = ""; crew = []; queue = []; alarm = false; pkg_ready = false     # the dead stay where they fell
@@ -626,7 +627,8 @@ func apply_result(res: Dictionary) -> void:
 		complete(id)
 	elif res.get("failed", false):
 		state[id].fails += 1; state[id].dead = []
-		L.hud.say("HOSTAGE LOST - THEY MOVED HIM. %s IS BACK AT FULL STRENGTH" % id, 3.5)
+		var reason: String = {"escort":"WITNESS LOST", "stash_apt":"STASH FLUSHED"}.get(by_id[id].type, "HOSTAGE LOST")
+		L.hud.say("%s - %s IS BACK AT FULL STRENGTH" % [reason, id], 3.5)
 		w.save_game()
 	elif res.get("died", false):
 		L.hud.say("PULLED OUT OF %s - %d STILL INSIDE" % [id, crew_left(id)], 3.0); w.save_game()
@@ -714,7 +716,7 @@ func to_save() -> Dictionary:
 		if e.done or not e.dead.is_empty() or e.fails > 0: s[id] = {"done": e.done, "dead": e.dead, "fails": e.fails}
 	return {"v": 1, "state": s}
 
-func from_save(d: Dictionary) -> void:
+func from_save(d: Dictionary, payout := false) -> void:
 	var s: Dictionary = d.get("state", {})
 	for id in state:
 		state[id] = {"done": false, "dead": [], "fails": 0}
@@ -724,6 +726,7 @@ func from_save(d: Dictionary) -> void:
 			state[id] = {"done": bool(e.get("done", false)), "dead": Array(e.get("dead", [])).map(func(x): return int(x)), "fails": int(e.get("fails", 0))}
 	for id in vis.keys(): refresh(id)
 	apply_all_thin()
+	w.career.sync(w, payout)
 
 # ---------------------------------------------------------------- t109u phase 2: lieutenant pursuit (open world, host runs it)
 const P_SPAWN := 50.0       # crew + lieutenant show up when a player is this close to the corner

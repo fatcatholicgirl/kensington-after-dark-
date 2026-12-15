@@ -8,6 +8,7 @@ extends Node3D
 const AS = preload("res://scripts/assets.gd")
 const BLOCKS = preload("res://scripts/game/blocks.gd")
 
+var career = preload("res://scripts/game/career.gd").new()
 var R_LOAD := 165.0
 var R_DROP := 215.0
 var LAMP_POOL := 8
@@ -1410,6 +1411,14 @@ func raid_frame(door: Vector3, ang: float) -> Transform3D:
 	var o: Vector3 = door - b * Vector3(-1.6, 0, 0)
 	o.y = 0.15        # sidewalk plateau height (the floor of every house sits on it)
 	var f := Vector3(sin(ang), 0, cos(ang))
+	# Fast travel can open an address before its sidewalk streams in. Sampling
+	# the underlying road instead puts a 15 cm step across the exit. Load just
+	# the chunks whose geometry can reach the sample, including overhangs.
+	var sample := door + f * 1.2
+	for i in range(floori((sample.x - 24.0) / CH), floori((sample.x + 24.0) / CH) + 1):
+		for j in range(floori((sample.z - 24.0) / CH), floori((sample.z + 24.0) / CH) + 1):
+			var key := "%d,%d" % [i, j]
+			if chunks.has(key) and not live.has(key): _build_chunk(key)
 	var q := PhysicsRayQueryParameters3D.create(door + f * 1.2 + Vector3(0, 2.0, 0), door + f * 1.2 + Vector3(0, -1.0, 0), 1)
 	var hit: Dictionary = L.get_world_3d().direct_space_state.intersect_ray(q)
 	if not hit.is_empty() and absf(hit.position.y - 0.15) < 0.3: o.y = hit.position.y

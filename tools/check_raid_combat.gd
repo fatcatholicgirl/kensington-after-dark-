@@ -1,5 +1,8 @@
 ## godot --headless --fixed-fps 60 -s tools/check_raid_combat.gd -- --mode=open --god --savedir=combat_checks
 ## Add --full to check every interior instead of the ten row houses and one of each mission type.
+## Optional --jobs and --shops restrict the run to the five special jobs or the service bays.
+## --live spawns every guard, checks real floor collision and advances the wave timers
+## directly. Omit it to watch the first attacker physically enter each building.
 extends SceneTree
 
 var main
@@ -7,6 +10,7 @@ var level
 var world
 var player
 var failures := []
+var live := false
 
 func _initialize() -> void:
 	run.call_deferred()
@@ -17,6 +21,7 @@ func run() -> void:
 		printerr("Use -- --mode=open --god --savedir=combat_checks")
 		quit(2)
 		return
+	live = "--live" in args
 	main = load("res://game.tscn").instantiate()
 	root.add_child(main)
 	while not main.level or not main.level.player: await process_frame
@@ -48,7 +53,15 @@ func run() -> void:
 		if m.type in world.missions.INDOOR and ("--full" in args or not types.has(m.type)):
 			types[m.type] = true
 			cases.append(m.id)
-	for id in cases: await check_house(id)
+	if "--jobs" in args:
+		cases = cases.filter(func(id): return world.missions.has(id) and world.missions.by_id[id].type in ["intel", "sabotage", "hvt", "escort", "defend"])
+	if "--shops" in args:
+		cases = cases.filter(func(id): return world.missions.has(id) and world.missions.by_id[id].type == "chop_shop")
+	for id in cases:
+		var prior := failures.size()
+		await check_house(id)
+		if failures.size() != prior: print("HOUSE CHECK ", failures.slice(prior))
+	check_career(cases.size())
 	print("Checked cover, %d roofs and %d interiors. Failures %s" % [world.strong.list.size(), cases.size(), failures])
 	main.queue_free()
 	await process_frame
@@ -121,8 +134,9 @@ func _kill_sniper(s, i: int) -> bool:
 func check_house(id: String) -> void:
 	var provider = world.prov(id)
 	provider.park(id)
-	# Start with a cleared interior crew so this exercises just the departure.
-	provider.state[id].dead = range(provider.crew_left(id))
+	if not live: provider.state[id].dead = range(provider.crew_left(id))
+	var hunt: bool = world.missions.has(id) and provider.by_id[id].type == "hvt"
+	if hunt: provider.state[id].dead.erase(0)
 	main.enter_raid(id, "KICK")
 	var raid = level.raid
 	await physics_frame
@@ -130,17 +144,50 @@ func check_house(id: String) -> void:
 	raid._enter("KICK")
 	raid.open_door(raid.door_by.front, Vector3.ZERO, 6.0)
 	player.global_position = raid.G(raid.stash_pos)
+	if hunt:
+		raid.use(player.global_position)
+		if raid.secured or not raid.hvt: failures.append("premature target " + id)
+		else: raid.hvt.take_damage(5000, Vector3.FORWARD, true, player)
+	if live:
+		if not raid.hvt: failures.append("missing boss " + id)
+		for guard in raid.guards:
+			if not guard.dead: guard.take_damage(5000, Vector3.FORWARD, true, player)
+		for room in raid.room_floor:
+			if raid._room_path("street", room).is_empty(): failures.append("no route " + id + " " + room)
+		if raid.job:
+			for p in raid.job.sites:
+				var v: Vector3 = raid.G(p)
+				var floor_hit = player._ray(v + Vector3.UP * 0.24, v - Vector3.UP * 0.5, 1)
+				if not floor_hit: failures.append("missing floor " + id + " " + str(p))
+	if raid.job:
+		check_job(raid, id)
 	var before: int = raid.guards.size()
 	var dead: Array = raid.dead_idx()
-	raid.use(player.global_position)
+	if not raid.job: raid.use(player.global_position)
 	raid._check_done()
 	if not raid.extracting or provider.is_cleared(id):
 		failures.append("trigger " + id)
 		main.exit_raid({"id": id, "cleared": false})
 		await physics_frame
 		return
+	# Exercise the actual floor and landing queries on both ends of the hatch.
+	player.global_position = raid.G(raid.stash_pos)
+	raid._use_roof()
+	if not raid.on_roof(raid.lp(player)): failures.append("ascent " + id)
+	else:
+		raid._use_roof()
+		if raid.on_roof(raid.lp(player)): failures.append("descent " + id)
+	if raid.mtype == "defend":
+		player.global_position = raid.G(Vector3(-1.6, 0, 4))
+		raid.job.hold(20.0)
+		if raid.job.remaining != 15.0 or raid.job.can_leave(): failures.append("unattended post " + id)
+		player.global_position = raid.G(raid.stash_pos)
+		raid.job.hold(14.5)
+		if raid.job.can_leave(): failures.append("premature hold " + id)
+		raid.job.hold(.6)
+		if not raid.job.can_leave(): failures.append("hold " + id)
 	var entered := false
-	for t in 900:
+	for t in (0 if live else 900):
 		await physics_frame
 		raid.tick(1.0 / 60.0)
 		if raid.wave_index > 0 and raid.guards.size() > before and raid.lp(raid.guards[before]).z < 0.0: entered = true
@@ -149,10 +196,15 @@ func check_house(id: String) -> void:
 	while raid.extracting and raid.wave_index < raid.counter_total and spins < 90:
 		raid._counter_tick(0.7)
 		spins += 1
-	if not entered or raid.guards.size() != before + raid.counter_total: failures.append("wave " + id)
+	if (not live and not entered) or raid.guards.size() != before + raid.counter_total: failures.append("wave " + id)
 	if raid.wave_index: raid.guards[-1].take_damage(300.0, Vector3.FORWARD, false, player)
 	if raid.dead_idx() != dead or not raid.extracting or provider.is_cleared(id): failures.append("persistence " + id)
 	player.global_position = raid.G(Vector3(-1.6, 0, 4))
+	if raid.mtype == "escort":
+		raid._counter_tick(0.8)
+		if provider.is_cleared(id): failures.append("abandoned witness " + id)
+		for i in 300: raid.job.tick(0.05)
+		if not raid.job.can_leave(): failures.append("escort " + id)
 	player.dead = true
 	raid._counter_tick(0.8)
 	if provider.is_cleared(id): failures.append("down " + id)
@@ -160,3 +212,52 @@ func check_house(id: String) -> void:
 	raid._counter_tick(0.8)
 	if level.raid or not provider.is_cleared(id) or level.npcs.size() != level.squad.size(): failures.append("exit " + id)
 	await physics_frame
+
+func check_job(raid, id: String) -> void:
+	var job = raid.job
+	var expected: int = {"intel": 3, "sabotage": 2}.get(raid.mtype, 1)
+	if job.sites.size() != expected: failures.append("site count " + id)
+	if expected > 1:
+		raid.use(raid.G(raid.stash_pos))
+		if raid.secured or job.stage != 0: failures.append("bypassed " + id)
+	if raid.mtype == "sabotage":
+		raid.use(raid.G(job.target()))
+		job.tick(36)
+		if job.stage != 0 or not job.props[0].visible: failures.append("bypass reset " + id)
+	for i in expected:
+		player.global_position = raid.G(job.target())
+		if job.prompt(raid.lp(player)).is_empty(): failures.append("prompt " + id)
+		raid.use(player.global_position)
+		if job.stage != i + 1 or raid.secured != (i == expected - 1): failures.append("stage " + id)
+		var snapshot = raid.pack_state()
+		job.stage = 99
+		raid.apply_state(snapshot)
+		if job.stage != i + 1: failures.append("snapshot " + id)
+
+func check_career(count: int) -> void:
+	var career = world.career
+	if career.jobs != count: failures.append("job count " + str(career.jobs))
+	var ms = world.missions
+	var prior := int(career.rank)
+	var saved: Dictionary = ms.to_save()
+	var raid_save: Dictionary = world.raids.to_save().duplicate(true)
+	world.raids.from_save(raid_save)
+	ms.from_save(saved)
+	if career.jobs != count or career.rank != prior: failures.append("restore")
+	var id: String = ms.list[0].id
+	for m in ms.list:
+		if not ms.is_cleared(m.id):
+			id = m.id
+			break
+	player.guns[0].reserve = 0
+	ms.complete(id)
+	if player.guns[0].reserve == 0: failures.append("missing payout")
+	player.guns[0].reserve = 0
+	ms.complete(id)
+	ms.from_save(ms.to_save(), true)
+	if player.guns[0].reserve != 0 or career.jobs != count+1: failures.append("duplicate payout")
+	for m in ms.list: ms.state[m.id].done = true
+	for r in world.raids.list: world.raids.state[r.id].cleared = true
+	career.sync(world)
+	if career.jobs != 206 or career.rank != 7 or career.recovery_delay() >= 5.0 or not "MAX" in career.status():
+		failures.append("max rank " + career.status())

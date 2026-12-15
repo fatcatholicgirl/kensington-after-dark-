@@ -366,6 +366,11 @@ func _draw_x() -> void:
 		var a5: float = clamp(min(bt * 6.0, (banner_len - bt) * 2.0), 0.0, 1.0)
 		draw_rect(Rect2(0, H * 0.26 - 16, W, 26), Color(0, 0, 0, 0.5 * a5))
 		_txt(Vector2(W * 0.5, H * 0.26 + 2), banner, 16, Color(0.95, 0.9, 0.6, a5), true)
+	if level and level.world and not map_open and level.world.career.reward_until > clock:
+		var text: String = level.world.career.reward
+		var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 28
+		draw_rect(Rect2((W-width)*0.5, H*0.26 + 13, width, 21), Color(0.02, 0.08, 0.07, 0.92))
+		_txt(Vector2(W*0.5, H*0.26 + 28), text, 11, Color(0.53, 1, 0.7), true)
 	var sbt = clock - sub_t
 	if sbt < sub_len and sub_txt != "" and not map_open:
 		var a6: float = clamp(min(sbt * 8.0, (sub_len - sbt) * 3.0), 0.0, 1.0)
@@ -514,6 +519,7 @@ func _draw_map() -> void:
 	var mr := Rect2(12, 30, 560, 438)
 	draw_rect(mr, Color(0.03, 0.08, 0.07)); draw_rect(mr, EDGE, false, 1.0)
 	_txt(Vector2(14, 22), "KENSINGTON  -  TERRITORY MAP", 14, Color(0.85, 0.95, 0.85))
+	_txt(Vector2(280, 21), level.world.career.status(), 11, Color(0.54, 0.97, 0.73))
 	var bb: Array = level.world._bounds(WD.edge)
 	var sc: float = min((mr.size.x - 16) / (bb[2] - bb[0]), (mr.size.y - 16) / (bb[3] - bb[1]))
 	var off := mr.position + (mr.size - Vector2(bb[2] - bb[0], bb[3] - bb[1]) * sc) * 0.5
@@ -610,17 +616,17 @@ func _draw_map() -> void:
 	draw_rect(Rect2(px, y, 240, 6), Color(0.12, 0.2, 0.16)); draw_rect(Rect2(px, y, 240 * c.pct / 100.0, 6), LIB_COL); y += 20
 	var lines := [["Blocks remaining", str(c.occupied)], ["Blocks scouted", "%d / %d" % [c.discovered, c.total]],
 		["Hong Shing strongholds", "%d / %d cleared" % [c.liberated, c.total]], ["Points of interest", "%d / %d found" % [c.pois_found, c.pois]],
-		["Block missions", ("%d / %d done (%d planned)" % [level.world.missions.n_done(), level.world.missions.n_live(), level.world.missions.n_total()]) if level.world.missions else "0"],
+		["Block missions", ("%d / %d done" % [level.world.missions.n_done(), level.world.missions.n_live()]) if level.world.missions else "0"],
 		["Time on the street", _fmt_time(level.world.play_time)]]
 	for ln in lines:
-		_txt(Vector2(px, y), ln[0], 10, Color(0.7, 0.82, 0.74)); _txt(Vector2(px + 140, y), ln[1], 10, Color(0.92, 0.96, 0.9)); y += 14
-	y += 8
+		_txt(Vector2(px, y), ln[0], 10, Color(0.7, 0.82, 0.74)); _txt(Vector2(px + 140, y), ln[1], 10, Color(0.92, 0.96, 0.9)); y += 13
+	y += 4
 	_txt(Vector2(px, y), "DISTRICT DIFFICULTY", 10, EDGE); y += 15
 	for d in c.districts:
 		var avg: float = c.districts[d][1] / max(1, c.districts[d][0])
 		_txt(Vector2(px, y), String(d), 10, Color(0.85, 0.92, 0.86))
-		_txt(Vector2(px + 150, y), "T%.1f  (%d)" % [avg, c.districts[d][0]], 10, tier_col(int(round(avg)))); y += 14
-	y += 8
+		_txt(Vector2(px + 150, y), "T%.1f  (%d)" % [avg, c.districts[d][0]], 10, tier_col(int(round(avg)))); y += 12
+	y += 4
 	_txt(Vector2(px, y), "LEGEND", 10, EDGE); y += 14
 	var leg := [[LIB_COL, "Liberated"], [TIER_COL[0], "Tier 1  Hong Shing corner fronts"], [TIER_COL[1], "Tier 2  trap houses"], [TIER_COL[2], "Tier 3  distribution houses"],
 		[TIER_COL[3], "Tier 4  fortified compounds"], [TIER_COL[4], "Tier 5  triad HQ"]]
@@ -645,6 +651,9 @@ func _draw_map() -> void:
 		_mis_icon(self, "chop_shop", Vector2(px + 52, y - 5), 3.6, false); _txt(Vector2(px + 61, y), "Chop shop", 10, lc)
 		_mis_icon(self, "trap_house", Vector2(px + 118, y - 5), 3.6, false); _txt(Vector2(px + 127, y), "Trap house", 10, lc)
 		_mis_icon(self, "pursuit", Vector2(px + 190, y - 5), 3.6, false); _txt(Vector2(px + 199, y), "Runner", 10, lc); y += 13
+		for entry in [["intel","Files",5], ["sabotage","Bypass",45], ["hvt","HVT",102], ["escort","Escort",143], ["defend","Post",196]]:
+			_mis_icon(self, entry[0], Vector2(px + entry[2], y - 5), 3.6, false)
+			_txt(Vector2(px + entry[2] + 9, y), entry[1], 10, lc)
 	var cur: String = B.cur
 	if cur != "":
 		var b: Dictionary = B.by_id[cur]
