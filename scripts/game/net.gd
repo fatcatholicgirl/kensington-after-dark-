@@ -14,7 +14,7 @@ const CIV = preload("res://scripts/game/civ.gd")
 const DB = preload("res://scripts/game/weapons_db.gd")
 const RAID = preload("res://scripts/game/raid.gd")
 const PORT := 24565
-const VER := "kad-coop-8"      # cover-peek shot origin (cover normal packed after the snapshot); was kad-coop-7 frag stock
+const VER := "kad-coop-9"      # cover-peek shot origin (cover normal packed after the snapshot); was kad-coop-7 frag stock
 const NAMES := ["Jawn Wick", "Youngbol", "Wooder Ice", "Hoagie Mike", "Jimmies Joe", "Kenzo Bol", "Frankford Fran",
 	"Septa Steve", "Wit' Whiz Wes", "Tastykake Tay", "Down the Shore Sal", "Broad St. Bully", "Gritty Gary", "Water Ice Wanda",
 	"Allegheny Al", "Somerset Sam", "Cheesesteak Chuck", "Fishtown Frankie"]
@@ -693,6 +693,43 @@ func warn_sniper(id: int, source: Vector3) -> void:
 @rpc("authority", "call_remote", "reliable", 0)
 func h_sniper_spotted(source: Vector3) -> void:
 	if ready_c: main.level.hud.sniper_spotted(source)
+
+## El lairs. The host owns the boss, the phase and the train clock.
+func el_request(id: String) -> void:
+	if is_client() and peer: c_el_open.rpc_id(1, id)
+
+@rpc("any_peer", "call_remote", "reliable", 0)
+func c_el_open(id: String) -> void:
+	if role != "host": return
+	var el = main.level.world.el
+	if el: el.open_lair(id, false)
+
+func el_open(id: String) -> void:
+	if is_host(): h_el_open.rpc(id)
+
+@rpc("authority", "call_remote", "reliable", 0)
+func h_el_open(id: String) -> void:
+	if not ready_c: return
+	var el = main.level.world.el
+	if el: el.open_lair(id, true)
+
+func el_close(id: String) -> void:
+	if is_host(): h_el_close.rpc(id)
+
+@rpc("authority", "call_remote", "reliable", 0)
+func h_el_close(_id: String) -> void:
+	if not ready_c: return
+	var el = main.level.world.el
+	if el: el.close_lair(false)
+
+func el_state(d: PackedFloat32Array) -> void:
+	if is_host(): h_el_state.rpc(d)
+
+@rpc("authority", "call_remote", "unreliable", 1)
+func h_el_state(d: PackedFloat32Array) -> void:
+	if not ready_c: return
+	var el = main.level.world.el
+	if el: el.apply_state(d)
 
 ## host NPC hit the client's puppet
 func hurt_peer(id: int, dmg: float, from: Vector3) -> void:

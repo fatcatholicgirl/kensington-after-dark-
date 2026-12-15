@@ -16,8 +16,10 @@ var patrols
 const POP = preload("res://scripts/game/population.gd")
 const RAIDS = preload("res://scripts/game/raids.gd")
 const MISSIONS = preload("res://scripts/game/missions.gd")
+const EL = preload("res://scripts/game/el_bosses.gd")
 var raids                    # t91u row-house raids (raids.gd)
 var missions                 # t108u block missions (missions.gd)
+var el                       # El station boss lairs (el_bosses.gd)
 var strong
 var pop                      # 1D residents + Afflicted (population.gd)
 static var SAVE := "user://save/kad_save_v3.json"   # 1A.3 map cut: v1 saves belong to the old traced map
@@ -94,6 +96,8 @@ func build(level) -> void:
 	raids.setup(self, L)
 	missions = MISSIONS.new()
 	missions.setup(self, L)
+	el = EL.new()
+	el.setup(self, L)
 	if not "--noresidents" in OS.get_cmdline_user_args() and not net_client:     # 1D residents + Afflicted: ON by default (--noresidents = off, A/B perf)
 		pop = POP.new()
 		pop.setup(self, L)
@@ -968,6 +972,7 @@ func tick(dt: float) -> void:
 		if missions: missions.tick(dt, focus)
 		if pop: pop.tick(dt, focus)
 		strong.ladder_tick()
+		if el: el.tick(dt)
 		if patrols: patrols.tick()
 		var hl: String = strong.hud_line()
 		if hl == "" and raids: hl = raids.hint(focus)
@@ -998,7 +1003,8 @@ func save_game() -> void:
 	var p = L.player
 	var d = {"version": 3, "map": "osm_clearfield_tioga_g_frankford", "saved": Time.get_datetime_string_from_system(), "play_time": play_time,
 		"player": [p.global_position.x, p.global_position.y, p.global_position.z, p.yaw], "world": blocks.to_save(),
-		"raids": raids.to_save() if raids else {}, "missions": missions.to_save() if missions else {}}
+		"raids": raids.to_save() if raids else {}, "missions": missions.to_save() if missions else {},
+		"el": el.to_save() if el else {}}
 	var f = FileAccess.open(SAVE, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(d)); f.close()
@@ -1017,6 +1023,7 @@ func load_game() -> bool:
 	blocks.from_save(d.get("world", {}))
 	if raids: raids.from_save(d.get("raids", {}))
 	if missions: missions.from_save(d.get("missions", {}))
+	if el: el.from_save(d.get("el", {}))
 	play_time = float(d.get("play_time", 0.0))
 	var pp: Array = d.get("player", [])
 	if pp.size() >= 4:

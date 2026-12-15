@@ -235,6 +235,28 @@ func _draw() -> void:
 	if opts_on: _draw_opts()
 	PROF.add("hud_draw", _pt0)
 
+func _draw_el_boss(c: Vector2) -> void:
+	if level == null or level.world == null or level.world.el == null:
+		return
+	var el = level.world.el
+	if el.boss_title == "" or el.active == "":
+		return
+	var u := clampf(el.boss_hp / maxf(1.0, el.boss_max), 0.0, 1.0)
+	var bar := Rect2(c.x - 120.0, 16.0, 240.0, 12.0)
+	draw_rect(Rect2(bar.position - Vector2(2, 2), bar.size + Vector2(4, 4)), Color(0, 0, 0, 0.75))
+	draw_rect(bar, Color(0.18, 0.08, 0.08))
+	draw_rect(Rect2(bar.position, Vector2(bar.size.x * u, bar.size.y)), Color(0.85, 0.18, 0.14) if u > 0.33 else Color(0.95, 0.55, 0.15))
+	_txt(Vector2(c.x, bar.position.y - 2.0), el.boss_title, 14, Color(0.98, 0.9, 0.7), true)
+	var phase_name := "STREET"
+	if el.phase == 1:
+		phase_name = "MEZZANINE"
+	elif el.phase >= 2:
+		phase_name = "PLATFORM"
+	_txt(Vector2(c.x, bar.position.y + 24.0), phase_name, 10, Color(0.85, 0.9, 0.85), true)
+	if el.warning:
+		var flash := Color(1.0, 0.45, 0.15) if fmod(el.train_clock, 0.28) < 0.14 else Color(1.0, 0.9, 0.4)
+		_txt(Vector2(c.x, bar.position.y + 40.0), "TRAIN", 16, flash, true)
+
 func _draw_x() -> void:
 	if menu_on:
 		_draw_menu()
@@ -252,6 +274,7 @@ func _draw_x() -> void:
 	var c = Vector2(W, H) * 0.5
 	if player == null:
 		return
+	_draw_el_boss(Vector2(size.x, size.y) * 0.5)
 	var g = player.gun()
 	# ---- ammo (inside the green weapon panel)
 	var wr = Rect2(W - 136, H - 56, 124, 44)
@@ -565,6 +588,14 @@ func _draw_map() -> void:
 		var sp: Vector2 = tf.call(Vector2(WD.stations[i][0], WD.stations[i][1]))
 		draw_rect(Rect2(sp - Vector2(3, 3), Vector2(6, 6)), Color(0.9, 0.95, 1.0))
 		_txt(sp + Vector2(6, -4), String(WD.station_names[i]), 8, Color(0.75, 0.9, 1.0, 0.9))
+	var ELM = level.world.el
+	if ELM:
+		for lr in ELM.lairs:
+			var ep: Vector2 = tf.call(Vector2(lr.door.x, lr.door.z))
+			var ec: Color = LIB_COL if lr.cleared else Color(0.95, 0.78, 0.22)
+			draw_colored_polygon(PackedVector2Array([ep + Vector2(0, -6), ep + Vector2(5, 0), ep + Vector2(0, 6), ep + Vector2(-5, 0)]), Color(0, 0, 0, 0.85))
+			draw_colored_polygon(PackedVector2Array([ep + Vector2(0, -4), ep + Vector2(3, 0), ep + Vector2(0, 4), ep + Vector2(-3, 0)]), ec)
+			_txt(ep + Vector2(8, -4), str(lr.name).to_upper(), 8, ec)
 	var SH = level.world.strong
 	if SH:      # 1B: one Hong Shing stronghold per block (diamond + tier; green = liberated)
 		for s in SH.list:
@@ -781,6 +812,14 @@ func _mm_clip_draw() -> void:
 	var ef: Dictionary = level.world.W.el_frame
 	var a := Vector2(ef.a[0], ef.a[1]); var tt := Vector2(ef.t[0], ef.t[1])
 	mm_clip.draw_line(a, a + tt * float(ef.len), Color(0.45, 0.85, 0.95, 0.9), 2.0 / k)
+	var ELM = level.world.el
+	if ELM:
+		for lr in ELM.lairs:
+			var qe := Vector2(lr.door.x, lr.door.z)
+			if qe.distance_to(p2) > 140.0: continue
+			var re: float = 4.2 / k
+			var lec: Color = LIB_COL if lr.cleared else Color(0.95, 0.78, 0.22)
+			mm_clip.draw_colored_polygon(PackedVector2Array([qe + Vector2(0, -re), qe + Vector2(re, 0), qe + Vector2(0, re), qe + Vector2(-re, 0)]), lec)
 	if B.bounds.size() > 2:
 		var bl := PackedVector2Array(B.bounds); bl.append(B.bounds[0])
 		mm_clip.draw_polyline(bl, Color(0.95, 0.28, 0.2, 0.95), 2.0 / k)
