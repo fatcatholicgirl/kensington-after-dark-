@@ -30,7 +30,12 @@ var extracting := false       # still phase 2 so doors, traps and combat remain 
 var wave_index := 0
 var wave_timer := 0.0
 var prior_objective := ""
-const COUNTER_CREW := ["rusher", "rusher", "rifleman"]
+const COUNTER_WAVE := ["rusher", "rusher", "rifleman", "rusher"]
+const WAVE_COUNT := 3
+var counter_total := WAVE_COUNT * COUNTER_WAVE.size()
+var blocked_time := 0.0
+var roof_y := INF
+var roof_return := Vector3.INF
 var breach_stage := 0
 var breach_t := 0.0
 var slow_real := 0.0                   # remaining real seconds of slow motion
@@ -172,6 +177,7 @@ var PORTALS := [
 var adj := {}
 
 func room_of(p: Vector3) -> String:
+	if on_roof(p): return "street"
 	for k in ROOMS:
 		var r: Array = ROOMS[k]
 		if p.x >= r[0] and p.x <= r[1] and p.z >= r[2] and p.z <= r[3] and p.y >= r[4] and p.y < r[5]:
@@ -577,7 +583,7 @@ func use(p: Vector3) -> void:
 		if mtype == "stash_apt" and _room_alive(LAY.stash_room) > 0:
 			_say("CLEAR THE ROOM FIRST - %d STILL IN THERE" % _room_alive(LAY.stash_room), 1.6)
 			return
-		if mtype == "hostage":
+		if mtype == "hostage" or mtype == "escort":
 			if hostage == null or hostage.dead: return
 			var left := _room_alive(room_of(stash_pos))
 			if left > 0:
@@ -587,8 +593,12 @@ func use(p: Vector3) -> void:
 			hos_t = -1.0
 			hostage.set_meta("freed", true)
 			L.audio.play("ui", 0)
-			_say("HOSTAGE FREE - YOU'RE GOOD, STAY DOWN", 2.5)
-			L.hud.objective = "Hostage is safe. Finish the crew." if hvt and not hvt.dead else "Hostage is safe."
+			if mtype == "escort":
+				_say("STAY ON ME - WE'RE WALKING OUT", 2.2)
+				L.hud.objective = "Escort is with you. Clear a path to the street."
+			else:
+				_say("HOSTAGE FREE - YOU'RE GOOD, STAY DOWN", 2.5)
+				L.hud.objective = "Hostage is safe. Finish the crew." if hvt and not hvt.dead else "Hostage is safe."
 			_check_done()
 			return
 		secured = true
@@ -597,6 +607,9 @@ func use(p: Vector3) -> void:
 		if mtype == "bodega": _say("REGISTER CASH SECURED" if (hvt and not hvt.dead) == false else "CASH SECURED - STORE BOSS STILL ACTIVE", 2.5)
 		elif mtype == "chop_shop": _say("VIN BOOK BAGGED - THAT'S HALF THE STOLEN CARS IN THE CITY" if (hvt and not hvt.dead) == false else "VIN BOOK BAGGED - SHOP BOSS STILL ACTIVE", 2.5)
 		elif mtype == "stash_apt": _say("STASH BAGGED BEFORE THE FLUSH - JAWN'S EVIDENCE NOW" if (hvt and not hvt.dead) == false else "STASH BAGGED - CREW BOSS STILL ACTIVE", 2.5)
+		elif mtype == "intel": _say("CASE FILE BAGGED", 2.2)
+		elif mtype == "sabotage": _say("CHARGE IS HOT - MOVE", 2.2)
+		elif mtype == "defend": _say("POST IS OURS - HERE THEY COME", 2.2)
 		else: _say("EVIDENCE SECURED" if (hvt and not hvt.dead) == false else "STASH SECURED - HVT STILL ACTIVE", 2.5)
 		_check_done()
 		return
@@ -672,6 +685,16 @@ func _enter(how: String) -> void:
 		L.hud.objective = "Check every doorway. Cut the wires [G], clear the house, take the stash (%s)." % _where(LAY.stash_room)
 	elif mtype == "bodega":
 		L.hud.objective = "Clear the store. Drop the boss (%s), take the register cash (%s)." % [_where(LAY.hvt_room), _where(LAY.stash_room)]
+	elif mtype == "intel":
+		L.hud.objective = "Find the case file in the %s and bag it [G]." % _where(LAY.stash_room)
+	elif mtype == "sabotage":
+		L.hud.objective = "Rig the stash in the %s [G], then fight out." % _where(LAY.stash_room)
+	elif mtype == "hvt":
+		L.hud.objective = "Drop the target in the %s, then fight out to the street." % _where(LAY.hvt_room)
+	elif mtype == "escort":
+		L.hud.objective = "Reach the escort in the %s [G] and walk them out." % _where(LAY.stash_room)
+	elif mtype == "defend":
+		L.hud.objective = "Secure the post in the %s [G], then hold through the retake." % _where(LAY.stash_room)
 	elif not LAY.is_empty():
 		L.hud.objective = "Clear the house. Find the stash (%s) + HVT (%s)." % [_where(LAY.stash_room), _where(LAY.hvt_room)]
 	else:
@@ -691,13 +714,14 @@ func squad_slot(n) -> Vector3:
 	# walk back along the breadcrumb trail
 	var acc = 0.0
 	var prev: Vector3 = lp(pl)
+	if on_roof(prev): prev = roof_return if roof_return != Vector3.INF else stash_pos
 	for i in range(crumbs.size() - 1, -1, -1):
 		var c: Vector3 = crumbs[i]
 		acc += c.distance_to(prev)
 		prev = c
 		if acc >= back:
 			return c
-	return crumbs[0] if crumbs.size() > 0 else lp(pl)
+	return crumbs[0] if crumbs.size() > 0 else prev
 
 var entry_clock := 0.0
 ## c16: what a squadmate should do right now: {pos, face?, hold?, fixed?}
@@ -766,6 +790,7 @@ func flank_goal(n, tp: Vector3):
 
 func _update_crumbs() -> void:
 	var p: Vector3 = lp(L.player)
+	if on_roof(p): return
 	if L.player.is_on_floor() or abs(L.player.velocity.y) < 2.0:
 		if crumbs.is_empty() or (crumbs[-1] as Vector3).distance_to(p) > 0.5:
 			crumbs.append(p)
@@ -859,6 +884,7 @@ func build(lv) -> void:
 		if mtype != "":       # t108u: the same deli sign / police tape you saw on the block, on this facade
 			var dn := Node3D.new(); dn.name = "mis_deco"; exterior.add_child(dn); dn.position = Vector3(-1.6, 0, FACE_Z if inworld else 0.02)     # t160u: on the redrawn facade, like on the street
 			preload("res://scripts/game/missions.gd").build_door(dn, mtype, preload("res://scripts/game/missions.gd").make_mats(), false, 0.0, false)
+	_build_roof()
 	if not door_by.has(edoor): edoor = "front"
 	if mtype == "trap_house":
 		traps = preload("res://scripts/game/traps.gd").new()
@@ -967,6 +993,71 @@ func _alt_stack(pl) -> void:
 		var dv: Vector3 = p_in - p_out; dv.y = 0
 		inside = [[p_in, "", 0.2], [p_in + dv.normalized() * 1.2, "", 0.4]]
 	BOT_ROUTE = [[me, "wait", 2.2], [me, "breach", 2.4]] + inside + rest
+
+## Flat deck over the objective so the counterattack can be fought from the roof.
+func _build_roof() -> void:
+	roof_y = 6.7
+	if not LAY.is_empty():
+		roof_y = 0.0
+		for b in LAY.boxes:
+			if b[9] and b[4] <= 0 and b[2] >= LAY.X0 and b[2] <= LAY.X1:
+				roof_y = maxf(roof_y, b[3] + b[6] * 0.5)
+		for wall in LAY.walls:
+			if wall[11]: roof_y = maxf(roof_y, wall[5])
+	if inworld:
+		for key in L.world.chunks:
+			if not L.world._cut_hits_chunk(key): continue
+			for h in L.world.chunks[key].get("houses", []):
+				var center := LP(Vector3(h[0], h[4], h[1]))
+				if absf(center.x - 0.5) < h[3] * 0.5 + 3.0 and absf(center.z) < 1.1:
+					roof_y = maxf(roof_y, center.y)
+	roof_y += 0.14
+	var deck := Node3D.new()
+	deck.name = "RoofAccess"
+	exterior.add_child(deck)
+	deck.position.y = roof_y
+	box(deck, Vector3(0.5, -0.12, -1.9), Vector3(6.0, 0.24, 5.6), M.asphalt)
+	for x in [-2.41, 3.41]:
+		box(deck, Vector3(x, 0.42, -1.9), Vector3(0.18, 0.84, 5.6), M.brick)
+	box(deck, Vector3(0.5, 0.42, -4.62), Vector3(6.0, 0.84, 0.16), M.brick)
+	box(deck, Vector3(2.62, 0.48, 0.61), Vector3(1.36, 0.96, 0.54), M.concrete)
+	var stripe := _flat(Color("e6ac32"))
+	stripe.emission_enabled = true
+	stripe.emission = Color("87591c")
+	box(deck, Vector3(0.5, 0.008, 0.79), Vector3(5.6, 0.016, 0.08), stripe, false)
+	box(deck, Vector3(0, 0.02, -1.55), Vector3(1.5, 0.04, 1.7), stripe, false)
+	box(deck, Vector3(0, 0.045, -1.55), Vector3(1.35, 0.03, 1.55), _flat(Color("353c42")), false)
+	for z in [-1.9, -1.55, -1.2]:
+		box(deck, Vector3(0, 0.07, z), Vector3(0.88, 0.03, 0.05), M.concrete, false)
+
+func on_roof(p: Vector3) -> bool:
+	return p.y >= roof_y - 0.15 and p.x > -2.8 and p.x < 3.8 and p.z > -5.0 and p.z < 1.3
+
+func _roof_prompt(p: Vector3) -> String:
+	if not extracting: return ""
+	if on_roof(p): return "[G] RETURN INSIDE"
+	if p.distance_to(stash_pos) < 2.0: return "[G] TAKE THE ROOF"
+	return ""
+
+func _use_roof() -> void:
+	var pl = L.player
+	var p := lp(pl)
+	var up := not on_roof(p)
+	var spots := []
+	if up:
+		for x in ([1, 0, -1] if netc else [0, 1, -1]):
+			spots.append(Vector3(x, roof_y, 0.44))
+		spots.append(Vector3(0, roof_y, -1.55))
+	else:
+		if roof_return != Vector3.INF: spots.append(roof_return)
+		for radius in [1.25, 1.65, 0.8, 1.9]:
+			for i in 16:
+				var candidate: Vector3 = stash_pos + Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 16.0) * radius
+				if room_of(candidate) == room_of(stash_pos): spots.append(candidate)
+	for i in spots.size(): spots[i] = G(spots[i])
+	if pl.climb_to(spots, fyaw + PI, -atan2(roof_y + 0.5, 10.0) if up else 0.0):
+		if up: roof_return = p
+		vis_t = 0.0
 
 func _build_street() -> void:
 	var S: Node3D = rnodes["street"]
@@ -1738,10 +1829,21 @@ func tick(dt: float) -> void:
 	elif not netc and phase == 2 and hvt and hvt.dead and not secured and mtype == "" and L.hud.objective.begins_with("Clear"):
 		L.hud.objective = "HVT down. Secure the stash in the %s [G]." % (_where(LAY.stash_room) if not LAY.is_empty() else "basement")
 		_say("HVT DOWN", 1.6)
-	# prompt
+	if mtype == "escort" and secured and hostage and is_instance_valid(hostage) and not hostage.dead:
+		var belt: Vector3 = pl.global_position + Vector3(0.65, 0, 0.35)
+		hostage.global_position = hostage.global_position.lerp(belt, 0.5)
+		hostage.reset_physics_interpolation()
+	if not netc and mtype == "hvt" and phase == 2 and hvt and hvt.dead and not secured:
+		secured = true
+		_say("HVT IS DOWN - GET OUT", 2.0)
+		L.hud.objective = "Target down. Fight back out to the street."
+		_check_done()
+	# prompt: roof access wins over the stash grab once the counterattack starts
+	var roof_prompt := _roof_prompt(lp(pl))
 	var prompt := ""
 	var d2 = _nd(lp(pl), 1.6)
-	if phase >= 2 and phase < 3 and not secured and lp(pl).distance_to(stash_pos) < 2.0:
+	if roof_prompt != "": prompt = roof_prompt
+	elif phase >= 2 and phase < 3 and not secured and lp(pl).distance_to(stash_pos) < 2.0:
 		prompt = {"hostage": "[G] CUT THE HOSTAGE LOOSE", "bodega": "[G] TAKE THE REGISTER CASH", "chop_shop": "[G] GRAB THE VIN BOOK", "stash_apt": "[G] BAG THE STASH"}.get(mtype, "[G] SECURE STASH")
 	elif traps and traps.prompt_at(lp(pl)) != "":
 		prompt = traps.prompt_at(lp(pl))
@@ -1754,7 +1856,8 @@ func tick(dt: float) -> void:
 			prompt = "[G] CLOSE"
 	if not inworld or prompt != "" or room_of(lp(pl)) != "street" or lp(pl).length() < 6.0: L.hud.prompt = prompt
 	if Input.is_action_just_pressed("use") and pl.bot == null and not pl.dead:
-		use(pl.global_position)
+		if roof_prompt != "": _use_roof()
+		else: use(pl.global_position)
 	# indoor blend: tighter camera, fog mostly off, warmer + lower ambient
 	var inside = pr != "street" and pr != "sidealley" and pr != "backalley"
 	L.indoor_k = move_toward(L.indoor_k, 1.0 if inside else 0.0, dt * 2.2)
@@ -1872,7 +1975,10 @@ func on_npc_dead(n) -> void:
 		if not failed and phase < 3 and not extracting: _fail("hit")
 		return
 	if n == hvt:
-		_say({"hostage": "HOSTAGE TAKER DOWN", "bodega": "STORE BOSS DOWN", "chop_shop": "SHOP BOSS DOWN", "stash_apt": "CREW BOSS DOWN", "trap_house": "TRAP BOSS DOWN"}.get(mtype, "HVT DOWN"), 1.6)
+		_say({"hostage": "HOSTAGE TAKER DOWN", "bodega": "STORE BOSS DOWN", "chop_shop": "SHOP BOSS DOWN", "stash_apt": "CREW BOSS DOWN", "trap_house": "TRAP BOSS DOWN", "hvt": "TARGET DOWN"}.get(mtype, "HVT DOWN"), 1.6)
+		if mtype == "hvt" and not secured:
+			secured = true
+			L.hud.objective = "Target down. Fight back out to the street."
 	_check_done()
 
 func mission_title() -> String:
@@ -1926,8 +2032,9 @@ func _check_done() -> void:
 		return          # verification runs: every guard in the house has to go down
 	extracting = true
 	_leave_t = 0.0
-	L.hud.objective = "Fight back through the front door and reach the street." if not coop else "Fight back out. Reach the street together."
-	_say("COUNTERATTACK - THEY'RE COMING IN THE FRONT!", 3.0)
+	wave_timer = 3.0
+	L.hud.objective = "Hold the house. [G] at the objective for roof access."
+	_say("COUNTERATTACK  /  FRONT DOOR", 2.8)
 
 # Spawn on the actual street, accounting for raised stoops, props and parked cars.
 # The first two search toward the objective through the room graph. The last
@@ -1951,8 +2058,10 @@ func _raider_spawn() -> Vector3:
 	path.collision_mask = 1
 	var approach := G(door_pos + Vector3(0, 1.05, 1.0))
 	var fallback := Vector3.INF
-	for offset in [0.0, -1.6, 1.6, -3.2, 3.2]:
-		for depth in [4.5, 6.5, 3.0, 8.0, 2.0]:
+	var lanes := [0.0, -3.2, 3.2, -1.6, 1.6, -4.8, 4.8]
+	for depth in [11.0, 9.0, 7.0, 5.0, 3.0, 2.0]:
+		for i in lanes.size():
+			var offset: float = lanes[(i + wave_index) % lanes.size()]
 			var point := G(door_pos + Vector3(offset, 0, depth))
 			var floor_hit: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(point + Vector3.UP * 1.9, point - Vector3.UP * 2.0, 1))
 			if floor_hit.is_empty() or floor_hit.normal.y < 0.8 or floor_hit.position.y > point.y + 0.35: continue
@@ -1971,7 +2080,7 @@ func _raider_spawn() -> Vector3:
 func _send_raider() -> bool:
 	var feet := _raider_spawn()
 	if feet == Vector3.INF: return false
-	var arch: String = COUNTER_CREW[wave_index]
+	var arch: String = COUNTER_WAVE[wave_index % COUNTER_WAVE.size()]
 	var kit := _lay_kit(int(cfg.get("tier", 3)), arch, wave_index)
 	var n = L.spawn_npc(kit[0], kit[1], "enemy", arch, feet, fyaw + PI)
 	n.raid_npc = true
@@ -1983,11 +2092,24 @@ func _send_raider() -> bool:
 
 func _counter_tick(dt: float) -> void:
 	if L.finished or failed: return
-	if wave_index < COUNTER_CREW.size():
+	if wave_index < counter_total:
 		wave_timer -= dt
-		if wave_timer <= 0.0:
-			if _send_raider(): wave_index += 1
-			wave_timer = 0.65
+		if wave_timer > 0.0: return
+		if _send_raider():
+			blocked_time = 0.0
+			if wave_index % COUNTER_WAVE.size() == 0:
+				var wave := 1 + floori(float(wave_index) / COUNTER_WAVE.size())
+				L.hud.objective = "Hold the house  •  Wave %d / %d  •  [G] roof at objective" % [wave, WAVE_COUNT]
+				_say("RETAKE  /  WAVE %d OF %d" % [wave, WAVE_COUNT], 1.6)
+			wave_index += 1
+			wave_timer = 3.2 if wave_index % COUNTER_WAVE.size() == 0 else 0.65
+		else:
+			wave_timer = 0.5
+			blocked_time += wave_timer
+			if blocked_time >= 6.0: wave_index = counter_total
+		if wave_index == counter_total:
+			L.hud.objective = "Fight back out. Reach the street together." if coop else "Fight your way out to the street."
+		return
 	# Living partners must make it back together. A wiped team never wins.
 	var survivors := 0
 	for pl in L.players_list():
@@ -2328,7 +2450,7 @@ func _spawn_lay() -> void:
 			hvt = n
 			var hp: float = [220.0, 240.0, 260.0, 280.0, 300.0][clampi(tier, 1, 5) - 1]
 			hvt.hp = hp; hvt.max_hp = hp
-	if mtype == "hostage":
+	if mtype == "hostage" or mtype == "escort":
 		# kneeling where the stash table would stand (that footprint is guaranteed free + reachable)
 		hostage = L.spawn_npc(String(cfg.get("hostage_model", "cit_commuter")), "glock17", "hostage", "hostage", G(stash_pos + Vector3(0, 0.02, 0)), PI + fyaw)
 		hostage.gun.visible = false
@@ -2632,7 +2754,7 @@ func _world_result(res: Dictionary) -> void:
 	L.main.raid_result(res)
 
 func _out(p: Vector3) -> bool:
-	return p.z > 2.6 and room_of(p) == "street"
+	return p.z > 2.6 and p.y < 1.5 and room_of(p) == "street"
 
 ## breach fires from the stoop right away; the house closes up again once everybody is back out on the street
 var _been_in := false
@@ -2672,7 +2794,7 @@ func _beacon_tick() -> void:
 	var show := phase >= 1 and phase < 3 and not secured and not failed
 	if mtype == "hostage" and show and not netc:
 		show = hostage != null and is_instance_valid(hostage) and not hostage.dead and _room_alive(room_of(stash_pos)) == 0
-	beacon.visible = show
+	beacon.visible = show or (extracting and not on_roof(lp(L.player)))
 
 ## everything this house put into the open world goes again: rooms, crew, dogs, cover spots, its ammo crates
 func teardown() -> void:

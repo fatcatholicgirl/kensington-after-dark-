@@ -2,8 +2,9 @@
 ## throw and reconcile the effect at the host's final position.
 extends CharacterBody3D
 
-const FUSE := 1.65
-const RADIUS := 5.5
+const CAPACITY := 5
+const FUSE := 1.9
+const RADIUS := 11.0
 var L
 var source
 var serial: int
@@ -53,19 +54,35 @@ func _physics_process(dt: float) -> void:
 			queue_free()
 		return
 	if resting: return
-	velocity.y -= 18.0 * dt
-	var hit := move_and_collide(velocity * dt)
-	if hit:
-		velocity = velocity.bounce(hit.get_normal()) * 0.44
-		if velocity.length() > 2.0: L.audio.play3d("casing", global_position, -4)
-		resting = hit.get_normal().y > 0.65 and velocity.length() < 1.5
+	velocity.y -= 16.0 * dt
+	var time := dt
+	for bounce in 3:
+		var motion := velocity * time
+		if motion.is_zero_approx(): break
+		var hit := move_and_collide(motion)
+		if not hit: break
+		var normal := hit.get_normal()
+		var impact := maxf(0.0, -velocity.dot(normal))
+		time *= clampf(hit.get_remainder().length() / motion.length(), 0.0, 1.0)
+		velocity = velocity.slide(normal) * 0.78 + normal * impact * 0.46
+		if impact > 2.0: L.audio.play3d("casing", global_position, -4)
+		if normal.y > 0.65 and velocity.length() < 1.5:
+			resting = true
+			velocity = Vector3.ZERO
+			break
 
+## Enemies take the blast through cover. Walls still stop it for the thrower.
 func _damage(at: Vector3) -> float:
 	var d := global_position.distance_to(at)
 	if d >= RADIUS: return 0.0
+	return 260.0 * (1.0 - smoothstep(4.0, RADIUS, d))
+
+func _self_damage(at: Vector3) -> float:
+	var harm := _damage(at)
+	if harm <= 0.0: return 0.0
 	var ray := PhysicsRayQueryParameters3D.create(global_position, at, 1)
 	if not get_world_3d().direct_space_state.intersect_ray(ray).is_empty(): return 0.0
-	return 175.0 * (1.0 - smoothstep(1.5, RADIUS, d))
+	return harm
 
 func detonate() -> void:
 	if replica or is_queued_for_deletion(): return
@@ -81,7 +98,7 @@ func detonate() -> void:
 		var killed: bool = n.take_damage(damage, global_position.direction_to(at), false, thrower)
 		hits.append([at, damage, killed])
 	if thrower and not thrower.dead:
-		var harm := _damage(thrower.global_position + Vector3.UP)
+		var harm := _self_damage(thrower.global_position + Vector3.UP)
 		if harm > 0.0: thrower.take_damage(harm, global_position)
 	if thrower == L.player: credit(L, hits)
 	L.notify_shot(global_position, 38.0, thrower)
@@ -97,10 +114,10 @@ static func credit(level, hits: Array) -> void:
 
 static func effect(level, pos: Vector3) -> void:
 	level.audio.play3d("breach_boom", pos, 0.0, 0.04)
-	level.fx.flash_light(pos, 10.0)
+	level.fx.flash_light(pos, 16.0)
 	for i in 10:
 		var normal := Vector3(1, 0.45, 0).rotated(Vector3.UP, TAU * i / 10.0)
 		level.fx.puff(pos + normal * 0.25, "spark", normal)
-		level.fx.puff(pos + normal * 0.4, "dust", normal)
+		level.fx.puff(pos + normal * 1.4, "dust", normal)
 	var dist: float = level.player.global_position.distance_to(pos)
-	if dist < 12.0: level.player.shake = maxf(level.player.shake, 1.0 - dist / 12.0)
+	if dist < 18.0: level.player.shake = maxf(level.player.shake, 1.0 - dist / 18.0)

@@ -204,6 +204,21 @@ func _mis_icon(ci: CanvasItem, ty: String, q: Vector2, r: float, done: bool) -> 
 		"pursuit":       # red dot (the corner lamp)
 			ci.draw_circle(q, r * 1.25, bk)
 			ci.draw_circle(q, r * 0.85, LIB_COL if done else Color(1.0, 0.18, 0.12))
+		"intel":
+			ci.draw_rect(Rect2(q - Vector2(r * 0.9, r * 1.15), Vector2(r * 1.8, r * 2.2)), bk)
+			ci.draw_rect(Rect2(q - Vector2(r * 0.6, r * 0.85), Vector2(r * 1.2, r * 1.6)), LIB_COL if done else Color(0.95, 0.85, 0.45))
+		"sabotage":
+			ci.draw_circle(q, r * 1.15, bk)
+			ci.draw_circle(q, r * 0.75, LIB_COL if done else Color(0.9, 0.15, 0.08))
+		"hvt":
+			ci.draw_circle(q, r * 1.2, bk)
+			ci.draw_rect(Rect2(q - Vector2(r * 0.18, r * 0.85), Vector2(r * 0.36, r * 1.7)), LIB_COL if done else Color(0.95, 0.78, 0.2))
+		"escort":
+			ci.draw_circle(q + Vector2(-r * 0.35, 0), r * 0.7, bk)
+			ci.draw_circle(q + Vector2(r * 0.4, 0), r * 0.7, LIB_COL if done else Color(0.35, 0.55, 1.0))
+		"defend":
+			ci.draw_rect(Rect2(q - Vector2(r * 1.2, r * 0.55), Vector2(r * 2.4, r * 1.1)), bk)
+			ci.draw_rect(Rect2(q - Vector2(r * 0.9, r * 0.35), Vector2(r * 1.8, r * 0.7)), LIB_COL if done else Color(0.55, 0.42, 0.22))
 		_:
 			ci.draw_colored_polygon(PackedVector2Array([q + Vector2(0, -r * 1.4), q + Vector2(r * 1.3, r * 1.0), q + Vector2(-r * 1.3, r * 1.0)]), bk)
 			ci.draw_colored_polygon(PackedVector2Array([q + Vector2(0, -r * 0.95), q + Vector2(r * 0.85, r * 0.65), q + Vector2(-r * 0.85, r * 0.65)]), LIB_COL if done else Color(1.0, 0.5, 0.08))
@@ -249,6 +264,7 @@ func _draw_x() -> void:
 	draw_line(icon + Vector2(0, -10), icon + Vector2(9, -7), frag_color, 2.0)
 	_txt(fr.position + Vector2(40, 21), str(player.frags), 15, frag_color, true)
 	_txt(fr.position + Vector2(29, 37), "FRAG [H]", 10, frag_color, true)
+	if g.suppressed: _txt(wr.position + Vector2(47, -19), "SUPPRESSED", 11, FILL)
 	var mag: int = int(g.d.mag)
 	var tw: float = min(8.6, 104.0 / mag)
 	for i in mag:
@@ -392,7 +408,7 @@ func _draw_street_banner(W: float, H: float) -> void:
 	var sz := 20
 	var w: float = font.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x
 	var x1: float = W - 16.0 + slide
-	var y: float = H - 92.0
+	var y: float = H - 110.0
 	# soft dark plate + gold underline, right aligned (GTA style)
 	draw_rect(Rect2(x1 - w - 22, y - 22, w + 26, 40), Color(0, 0, 0, 0.42 * a))
 	draw_rect(Rect2(x1 - w - 22, y + 4, w + 26, 2), Color(0.95, 0.78, 0.3, 0.9 * a))

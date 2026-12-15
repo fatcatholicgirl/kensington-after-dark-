@@ -18,10 +18,15 @@ var flash_t := 0.0
 var ammo := 0
 var reserve := 0
 var next_shot := 0.0      # seconds (game clock)
+var suppressed := false
 
-func setup(wid: String) -> void:
+func setup(wid: String, player_owned := false) -> void:
 	id = wid
 	d = DB.W[wid]
+	if player_owned:
+		d = d.duplicate()
+		d.mag = DB.PLAYER_MAG[wid]
+		suppressed = d.sfx in DB.SUPPRESSED_SFX
 	name = wid
 	model = AS.load_glb("assets/guns/%s.glb" % wid)
 	add_child(model)
@@ -32,6 +37,23 @@ func setup(wid: String) -> void:
 			part_rest[p] = (n as Node3D).position
 	muzzle = AS.find_node(model, "muzzle")
 	eject = AS.find_node(model, "eject")
+	if suppressed:
+		var tip := MeshInstance3D.new()
+		tip.name = "Suppressor"
+		var mesh := CylinderMesh.new()
+		mesh.height = 0.18 if wid == "mp5" else 0.13
+		mesh.top_radius = 0.024
+		mesh.bottom_radius = 0.024
+		mesh.radial_segments = 12
+		var finish := StandardMaterial3D.new()
+		finish.albedo_color = Color("2e3134")
+		finish.metallic = 0.45
+		finish.roughness = 0.65
+		mesh.material = finish
+		tip.mesh = mesh
+		tip.rotation.x = PI * 0.5
+		tip.position.z = mesh.height * 0.5 - 0.015
+		muzzle.add_child(tip)
 	flash = AS.load_glb("assets/guns/muzzle_flash_%d.glb" % (1 + randi() % 2))
 	muzzle.add_child(flash)
 	flash.visible = false
@@ -52,6 +74,7 @@ func part_offset(p: String, off: Vector3, show := true) -> void:
 		n.visible = show
 
 func show_flash() -> void:
+	if suppressed: return
 	flash.visible = true
 	flash.rotation.z = randf() * TAU
 	flash.scale = Vector3.ONE * float(d.flash) * randf_range(0.8, 1.2)

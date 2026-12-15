@@ -78,10 +78,10 @@ func show_shot() -> void:
 	actor.kick(0.8)
 
 ## the client's bullet / melee landed on this ghost -> ask the host
-func take_damage(dmg: float, dir: Vector3, head: bool, _from, melee := false) -> bool:
+func take_damage(dmg: float, dir: Vector3, head: bool, _from, melee := false, quiet := false) -> bool:
 	if dead: return false
 	actor.hit(actor.global_transform.basis.inverse() * dir, 1.3 if head else 0.9)
-	level.net.claim_hit(nid, dmg, dir, head, melee)
+	level.net.claim_hit(nid, dmg, dir, head, melee, quiet)
 	return false
 
 func push(t: float, r: PackedFloat32Array) -> void:

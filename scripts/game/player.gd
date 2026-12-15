@@ -2,6 +2,7 @@
 ## Fixed 60 Hz physics with interpolation for movement; aiming/firing are processed straight from input
 ## events (not on the next physics tick) for minimum input-to-shot latency.
 extends CharacterBody3D
+const FRAG = preload("res://scripts/game/frag.gd")
 const PROF = preload("res://scripts/game/prof.gd")
 
 const ACTOR = preload("res://scripts/game/actor.gd")
@@ -30,7 +31,7 @@ var level = null
 var cam: Camera3D
 var actor
 var guns: Array = []
-var frags := 1
+var frags := FRAG.CAPACITY
 var gi := 0
 var pending_gi := -1
 
@@ -73,6 +74,8 @@ var vault_len := 0.45
 var in_cover := false
 var cover_n := Vector3.ZERO
 var cover_low := false
+var cover_rid := RID()          # the body we took cover on
+var cover_point := Vector3.ZERO # the face we are tucked against
 var cover_peek := 0.0
 var cover_enter_t := -1.0
 var cover_goal := Vector3.ZERO
@@ -128,7 +131,7 @@ func _ready() -> void:
 	actor.anim_event.connect(_on_anim)
 	for wid in DB.ORDER:
 		var w = WEAPON.new()
-		w.setup(wid)
+		w.setup(wid, true)
 		guns.append(w)
 	actor.equip(guns[0])
 	actor.stow(guns[1], "back2")
@@ -147,6 +150,42 @@ func snap_face() -> void:
 	body_yaw = wrapf(yaw + PI, -PI, PI)
 	body_yaw_v = 0.0
 	if actor: actor.rotation.y = body_yaw
+
+## First clear landing in the list. Used by roof ladders and the raid roof hatch.
+func _climb_landing(spots: Array) -> Vector3:
+	var space = get_world_3d().direct_space_state
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = shape.shape
+	q.exclude = [get_rid()]
+	q.collision_mask = 1 | 2
+	for candidate in spots:
+		var feet: Vector3 = candidate
+		var ray := PhysicsRayQueryParameters3D.create(feet + Vector3.UP * 0.45, feet - Vector3.UP * 0.95, 1)
+		var floor_hit: Dictionary = space.intersect_ray(ray)
+		if floor_hit.is_empty() or floor_hit.normal.y < 0.75: continue
+		feet = floor_hit.position + Vector3.UP * 0.04
+		q.transform = Transform3D(Basis.IDENTITY, feet + shape.position)
+		if space.intersect_shape(q, 1).is_empty(): return feet
+	return Vector3.INF
+
+func climb_to(spots: Array, face: float, tilt: float) -> bool:
+	var spot := _climb_landing(spots)
+	if spot == Vector3.INF:
+		level.hud.say("LANDING BLOCKED", 1.2)
+		return false
+	_leave_cover()
+	vault_t = -1.0
+	slide_t = -1.0
+	velocity = Vector3.ZERO
+	acc_s = Vector3.ZERO
+	global_position = spot
+	yaw = face
+	pitch = tilt
+	snap_face()
+	reset_physics_interpolation()
+	piv_s = Vector3.ZERO
+	level.audio.play("door_creak", -4.0)
+	return true
 
 # ------------------------------------------------------------------ input
 func _unhandled_input(ev: InputEvent) -> void:
@@ -257,6 +296,8 @@ func press_cover() -> void:
 	var r = _ray(from, from + fwd * 2.2, 1)
 	if r and abs(r.normal.y) < 0.4:
 		cover_n = Vector3(r.normal.x, 0, r.normal.z).normalized()
+		cover_point = r.position
+		cover_rid = r.rid
 		var hi = _ray(global_position + Vector3(0, 1.5, 0), global_position + Vector3(0, 1.5, 0) + fwd * 2.4, 1)
 		cover_low = not hi
 		cover_goal = Vector3(r.position.x, global_position.y, r.position.z) + cover_n * 0.42
@@ -267,8 +308,64 @@ func press_cover() -> void:
 func _leave_cover() -> void:
 	in_cover = false
 	cover_enter_t = -1.0
+	cover_rid = RID()
+	cover_point = Vector3.ZERO
 	actor.blind = 0
 	actor.lean = 0.0
+
+## Lean (Z/X or an aimed corner peek) or an aimed stand-up over low cover.
+## Blind fire stays behind the lip, so it can still strike the cover.
+func _cover_clearing() -> bool:
+	if not in_cover: return false
+	if absf(lean_s) >= 0.45: return true
+	if cover_low and ads >= 0.4: return true
+	return false
+
+## First muzzle position that has actually stepped past the cover being used.
+## A candidate inside any solid, or whose barrel still meets that cover, is rejected.
+## Anything else in the way is a real obstruction and is left for the shot trace.
+static func cleared_origin(space: PhysicsDirectSpaceState3D, chest: Vector3, aim: Vector3, cover_n: Vector3, cover_low: bool, lean: float, ads: float, exclude: Array, cover_rid: RID, face_yaw: float) -> Vector3:
+	var clearing := absf(lean) >= 0.45 or (cover_low and ads >= 0.4)
+	var n := Vector3(cover_n.x, 0.0, cover_n.z)
+	if space == null or not clearing or n.length_squared() < 0.01: return chest
+	n = n.normalized()
+	var lean_dir := Vector3.ZERO
+	if absf(lean) >= 0.2:
+		lean_dir = Basis(Vector3.UP, face_yaw).x * (-signf(lean))
+	var wish := Vector3(aim.x, 0.0, aim.z)
+	if wish.length_squared() < 0.01: wish = -n
+	else: wish = wish.normalized()
+	var rid := cover_rid
+	if not rid.is_valid():
+		var back := PhysicsRayQueryParameters3D.create(chest, chest - n * 1.6, 1)
+		back.exclude = exclude
+		var found: Dictionary = space.intersect_ray(back)
+		if not found.is_empty(): rid = found.rid
+	var lifts: Array = [0.0, 0.2]
+	if cover_low and ads >= 0.4: lifts = [0.2, 0.5, 0.8, 1.15]
+	var alongs: Array = [0.0]
+	if lean_dir != Vector3.ZERO: alongs = [0.0, 0.4, 0.75, 1.1, 1.45]
+	for lift in lifts:
+		for dist in alongs:
+			var candidate: Vector3 = chest + lean_dir * float(dist) + Vector3.UP * float(lift) + n * 0.14
+			if _solid_at(space, candidate, exclude): continue
+			var q := PhysicsRayQueryParameters3D.create(candidate, candidate + wish * 3.2, 1)
+			q.exclude = exclude
+			var hit: Dictionary = space.intersect_ray(q)
+			if not hit.is_empty() and rid.is_valid() and hit.rid == rid: continue
+			return candidate
+	return chest
+
+static func _solid_at(space: PhysicsDirectSpaceState3D, point: Vector3, exclude: Array) -> bool:
+	var q := PhysicsPointQueryParameters3D.new()
+	q.position = point
+	q.collision_mask = 1
+	q.exclude = exclude
+	return not space.intersect_point(q, 4).is_empty()
+
+func _cleared_origin(chest: Vector3, aim: Vector3) -> Vector3:
+	if not _cover_clearing(): return chest
+	return cleared_origin(get_world_3d().direct_space_state, chest, aim, cover_n, cover_low, lean_s, ads, [get_rid()], cover_rid, yaw)
 
 # ------------------------------------------------------------------ firing
 func _can_shoot() -> bool:
@@ -316,15 +413,21 @@ func _try_fire() -> bool:
 	return true
 
 # Both the reticle (centre, no spread) and actual shots use the shoulder camera
-# and the same second ray from the body. Only world geometry can warn.
+# and the same second ray. While leaned or peeked, that ray starts where the
+# muzzle has cleared the cover being used, so the lip you are shooting around
+# is not a hit. Any other solid between that muzzle and the aim point still blocks.
 func _shot_trace(forward: Vector3, dir: Vector3) -> Dictionary:
 	var eye := global_position + Vector3.UP * 1.4
 	var start := cam.global_position + forward * maxf(0.0, (eye - cam.global_position).dot(forward))
 	var hit := _ray(start, start + dir * 220.0, 1 | 4)
 	var point: Vector3 = hit.position if hit else start + dir * 220.0
 	var chest := global_position + Vector3.UP * (1.35 - 0.4 * float(actor.crouch))
-	var direction := (point - chest).normalized()
-	var block := _ray(chest, point + direction * 0.05, 1 | 4)
+	if in_cover and cover_low and ads >= 0.4:
+		chest.y = maxf(chest.y, global_position.y + 1.5)
+	var origin := _cleared_origin(chest, dir)
+	var direction := (point - origin).normalized()
+	if direction.length_squared() < 0.01: direction = dir.normalized()
+	var block := _ray(origin, point + direction * 0.05, 1 | 4)
 	var intercepted := not block.is_empty() and point.distance_to(block.position) > 0.25
 	if intercepted:
 		hit = block
@@ -354,11 +457,14 @@ func _shoot() -> void:
 	var mz: Vector3 = g.muzzle_pos()
 	if trace.hit:
 		_apply_hit(trace.hit, trace.direction, d)
-	level.fx.tracer(mz, aimp, 0.05)
 	if level.net and level.net.role != "": level.net.local_shot(mz, aimp, d.sfx)     # t96u co-op
-	g.show_flash()
-	level.fx.flash_light(mz, 1.3)
-	level.audio.play(d.sfx + "_shot", 0.0, 0.05)
+	if g.suppressed:
+		level.audio.play(d.sfx + "_quiet", -9.0, 0.05)
+	else:
+		level.fx.tracer(mz, aimp, 0.05)
+		g.show_flash()
+		level.fx.flash_light(mz, 1.3)
+		level.audio.play(d.sfx + "_shot", 0.0, 0.05)
 	if g.eject:
 		level.fx.casing(g.eject.global_position, actor.global_transform.basis * Vector3(-2.2, 1.6, -0.4) + velocity, g.id == "fn_fal")
 	# recoil: most of the kick returns (Fortnite-style), a little stays (pattern climbs slightly)
@@ -376,7 +482,7 @@ func _shoot() -> void:
 	if lat_pending >= 0:
 		lat_samples.append(Time.get_ticks_usec() - lat_pending)   # input -> shot issued (frame time added by main.gd)
 		lat_pending = -1
-	level.notify_shot(global_position, 45.0, self)
+	if not g.suppressed: level.notify_shot(global_position, 45.0, self)
 
 func _apply_hit(hit: Dictionary, dir: Vector3, d: Dictionary) -> void:
 	var col = hit.collider
@@ -389,7 +495,7 @@ func _apply_hit(hit: Dictionary, dir: Vector3, d: Dictionary) -> void:
 		var dmg = float(d.dmg) * fall * (float(d.head) if head else 1.0)
 		if npc.dead:
 			return
-		var killed: bool = npc.take_damage(dmg, dir, head, self)
+		var killed: bool = npc.take_damage(dmg, dir, head, self, false, d.sfx in DB.SUPPRESSED_SFX)
 		level.fx.puff(hit.position, "blood", -dir)
 		if npc.team == "enemy" or npc.is_dummy:
 			stats.hits += 1
@@ -807,8 +913,11 @@ func _camera(dt: float) -> void:
 		side *= lerpf(1.0, 0.84, ik)
 	# t161u lean: the camera (and with it the shot line, which starts on the camera ray) slides out past the corner and rolls a little
 	if absf(lean_s) > 0.01:
-		side += basis.x * (-lean_s) * 0.62
+		# Far enough past the corner that the view and the muzzle clear the same edge.
+		side += basis.x * (-lean_s) * 0.9
 		basis = basis * Basis(Vector3.BACK, lean_s * 0.09)
+	if in_cover and cover_low and ads > 0.35:
+		pivot.y += 0.45 * ads
 	var want = pivot + side + basis.z * dist + Vector3(0, lerpf(0.08, 0.02, ads_e), 0)
 	# camera collision: sphere-cast pivot -> shoulder -> camera, pull in instantly, ease back out
 	var space = get_world_3d().direct_space_state
