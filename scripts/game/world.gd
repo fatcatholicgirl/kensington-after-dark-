@@ -26,6 +26,7 @@ static var SAVE := "user://save/kad_save_v3.json"   # 1A.3 map cut: v1 saves bel
 static var SAVE_DIR := "user://save"
 const PROPS := ["rh_trash_can", "rh_trash_bag", "prop_trash_bags", "rh_dumpster", "rh_recycle_bin", "rh_mailbox_usps", "prop_news_box", "grass_tufts", "rubble_wood", "rubble_concrete"]
 
+var city = preload("res://scripts/game/city.gd").new()
 var L
 var W: Dictionary
 var CH := 96.0
@@ -64,7 +65,7 @@ func build(level) -> void:
 		LAMP_POOL = int(L._arg("lamps", str(LAMP_POOL)))
 		R_LOAD = float(L._arg("rload", str(R_LOAD))); R_DROP = R_LOAD + 50.0
 	W = _json("data/world.json")
-	var lay: Dictionary = _json("data/world_layout.json")
+	var lay: Dictionary = city.layout(self)
 	CH = float(lay.chunk)
 	chunks = lay.chunks
 	blocks = BLOCKS.new()
@@ -76,6 +77,7 @@ func build(level) -> void:
 	moon.rotation_degrees = Vector3(-52, 35, 0)
 	add_child(moon)
 	_materials()
+	city.materials(self)
 	_ground()
 	_impostors()
 	_stations()
@@ -219,7 +221,7 @@ func _materials() -> void:
 	house_mesh = _house_mesh()
 
 ## unit rowhouse box: x -0.5..0.5, y 0..1, z -1..0; front face (z = 0) carries COLOR.r = 1 and UV (v = 0 at the cornice)
-func _house_mesh() -> ArrayMesh:
+func _house_mesh(front_only := false) -> ArrayMesh:
 	var st = SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var faces = [
 		[Vector3(0, 0, 1), [Vector3(-0.5, 0, 0), Vector3(0.5, 0, 0), Vector3(0.5, 1, 0), Vector3(-0.5, 1, 0)], 1.0],
@@ -228,6 +230,7 @@ func _house_mesh() -> ArrayMesh:
 		[Vector3(-1, 0, 0), [Vector3(-0.5, 0, -1), Vector3(-0.5, 0, 0), Vector3(-0.5, 1, 0), Vector3(-0.5, 1, -1)], 0.0],
 		[Vector3(0, 1, 0), [Vector3(-0.5, 1, 0), Vector3(0.5, 1, 0), Vector3(0.5, 1, -1), Vector3(-0.5, 1, -1)], 0.0]]
 	for f in faces:
+		if front_only and f[2] == 0.0: continue
 		var q: Array = f[1]
 		for j in [0, 2, 1, 0, 3, 2]:
 			var v: Vector3 = q[j]
@@ -323,6 +326,7 @@ func _stations() -> void:
 		var p = Vector3(s[0], 0, s[1])
 		var a = Vector3(W.el_frame.a[0], 0, W.el_frame.a[1])
 		p = a + tv * clampf((p - a).dot(tv), 0.0, float(W.el_frame.len))
+		if city.enabled: city.station(self,p,tv,nv,nm)
 		if nm == "ALLEGHENY" and W.has("ka_station"):
 			# t111u: K&A headhouse set piece (brick-banded piers, green windows, teal truss canopy, side stair); BoxShapes in the layout
 			var ks: Array = W.ka_station      # [s, l]
@@ -366,7 +370,7 @@ func _stations() -> void:
 		tr.position = Vector3(k[0], k[6] + k[4] - 0.17, k[1]); tr.basis = bas
 		tr.visibility_range_end = 170.0
 		add_child(tr)
-		var lb = Label3D.new(); lb.text = "EL  TRAIN"; lb.font_size = 40; lb.pixel_size = 0.008; lb.outline_size = 6
+		var lb = Label3D.new(); lb.text = "TIOGA   /   M" if city.enabled else "EL  TRAIN"; lb.font_size = 40; lb.pixel_size = 0.008; lb.outline_size = 6
 		lb.billboard = BaseMaterial3D.BILLBOARD_ENABLED; lb.modulate = Color(0.9, 0.95, 1.0)
 		lb.position = Vector3(k[0], k[6] + k[4] + 0.35, k[1]); lb.visibility_range_end = 80.0
 		add_child(lb)
@@ -479,7 +483,11 @@ func _parts(model: String) -> Array:
 	if parts.has(model):
 		return parts[model]
 	var out: Array = []
-	if model in ["el_deck", "el_cols"]:
+	if model in ["porch","seat"] or model.begins_with("mural"):
+		out = city.parts(self,model)
+		parts[model] = out
+		return out
+	elif model in ["el_deck", "el_cols"]:
 		_el_split()
 		return parts[model]
 	if model in ["stoop", "pole", "wire", "hydrant", "treepit", "crosswalk", "cwbar", "ka_zebra", "awning_g", "awning_r", "awning_w", "awning_b", "awning_y", "awning_k",
@@ -519,9 +527,12 @@ func _parts(model: String) -> Array:
 		var cy = CylinderMesh.new(); cy.top_radius = 0.12; cy.bottom_radius = 0.18; cy.height = 3.0; cy.radial_segments = 6; cy.rings = 1
 		cy.material = mat.trunk
 		out.append([cy, Transform3D(Basis.IDENTITY, Vector3(0, 1.5, 0))])
-		var sp = SphereMesh.new(); sp.radius = 1.9; sp.height = 3.0; sp.radial_segments = 7; sp.rings = 4
-		sp.material = mat.leaf
-		out.append([sp, Transform3D(Basis.IDENTITY, Vector3(0, 3.9, 0))])
+		if city.enabled:
+			out.append([city.canopy(), Transform3D.IDENTITY])
+		else:
+			var sp = SphereMesh.new(); sp.radius = 1.9; sp.height = 3.0; sp.radial_segments = 7; sp.rings = 4
+			sp.material = mat.leaf
+			out.append([sp, Transform3D(Basis.IDENTITY, Vector3(0, 3.9, 0))])
 	else:
 		var n: Node3D = AS.load_glb("assets/env/%s.glb" % model)
 		for mi in n.find_children("*", "MeshInstance3D", true, false):
@@ -531,6 +542,7 @@ func _parts(model: String) -> Array:
 	return out
 
 func _vis_end(model: String) -> float:
+	if model in ["seat","porch"] or model.begins_with("mural"): return 89.0
 	if model in PROPS or model in ["hydrant", "treepit"]: return 60.0
 	if model.begins_with("veh_") or model == "rh_sedan" or model == "fence_chainlink": return 110.0
 	if model.begins_with("awning") or model in ["stoop", "crosswalk", "cwbar", "ka_zebra", "wire"]: return 100.0
@@ -681,11 +693,10 @@ func _el_split() -> void:
 			var ns = arr[Mesh.ARRAY_NORMAL]; var uvs = arr[Mesh.ARRAY_TEX_UV]; var idx = arr[Mesh.ARRAY_INDEX]
 			# t113u: variant masks for the K&A long span (open world only): bit 0 = drop the -n column at local x -5, bit 1 = the -n column at x +5
 			var masks: Array = [0]
-			for q in W.get("el_col_skip", []):
-				for bit in [1, 2]:
-					var mk: int = bit
-					if not masks.has(mk): masks.append(mk)
-			if masks.size() > 1 and not masks.has(3): masks.append(3)
+			for c in chunks.values():
+				for e in c.inst.get("el_cols", []):
+					var mask := _el_variant_mask(e)
+					if not masks.has(mask): masks.append(mask)
 			var o := {}
 			for mk in masks:
 				o[mk] = {"d": [PackedVector3Array(), PackedVector3Array(), PackedVector2Array()], "c": [PackedVector3Array(), PackedVector3Array(), PackedVector2Array()]}
@@ -736,13 +747,14 @@ func _el_station_col_slot(p: Array) -> int:
 	var dy: float = float(W.get("el_col_top", 5.65)) - 5.65
 	var lo := Vector3(1e9, 1e9, 1e9); var hi := -lo
 	for q in p: lo = lo.min(q); hi = hi.max(q)
-	if lo.z < 1.9 or hi.z > 3.5: return 0
+	var side := 2 if hi.z <= -1.9 and lo.z >= -3.5 else 0
+	if side == 0 and (lo.z < 1.9 or hi.z > 3.5): return 0
 	if hi.y - lo.y < 0.15 and hi.z - lo.z > 3.0: return 0
 	if hi.y > 8.45 + dy: return 0
 	if hi.x - lo.x > 1.3: return 0
 	var cx := (lo.x + hi.x) * 0.5
-	if absf(cx + 5.0) < 0.75: return 1
-	if absf(cx - 5.0) < 0.75: return 2
+	if absf(cx + 5.0) < 0.75: return 1 << side
+	if absf(cx - 5.0) < 0.75: return 2 << side
 	return 0
 
 ## t113u: K&A long span - El sections whose -n column(s) are listed in world.json "el_col_skip" ([s, l]) draw a variant mesh without
@@ -753,9 +765,9 @@ func _el_variant_mask(e: Array) -> int:
 	var c := Vector2(e[0] - a2[0], e[1] - a2[1]); var cs := c.dot(t2)
 	var mk := 0
 	for q in W.get("el_col_skip", []):
-		if float(q[1]) > 0.0: continue
-		if absf(float(q[0]) - (cs - 5.0)) < 0.6: mk |= 1
-		if absf(float(q[0]) - (cs + 5.0)) < 0.6: mk |= 2
+		var bit := 4 if float(q[1]) > 0.0 else 1
+		if absf(float(q[0]) - (cs - 5.0)) < 0.6: mk |= bit
+		if absf(float(q[0]) - (cs + 5.0)) < 0.6: mk |= (bit << 1)
 	return mk
 
 func _build_el_variants(root: Node3D, model: String, arr: Array, ve: float) -> void:
@@ -821,11 +833,14 @@ func _build_chunk(key: String) -> void:
 		var mmi = MultiMeshInstance3D.new(); mmi.multimesh = mm
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(mmi)
+	if city.enabled: city.facades(self,root,c,cutc)
+	var city_collision := []
 	for m in c.get("tris", {}):
 		if m == "imp" or c.tris[m].is_empty(): continue
 		var trs: Array = _cut_tris(c.tris[m]) if cutc else c.tris[m]
 		if trs.is_empty(): continue
 		root.add_child(_tri_mesh(trs, mat[m]))
+		if m in ["citywall", "citytop"]: city_collision.append_array(trs)
 	# collision: everything that is drawn and solid, nothing else
 	var sb = StaticBody3D.new(); root.add_child(sb)
 	for bx in c.boxes:
@@ -845,6 +860,7 @@ func _build_chunk(key: String) -> void:
 		sb.add_child(cs)
 	var col: Array = c.get("col", [])
 	if cutc and not col.is_empty(): col = _cut_tris(col)
+	if not city_collision.is_empty(): col = col + city_collision
 	if not col.is_empty():
 		var f := PackedVector3Array(); f.resize(col.size() / 3)
 		for k in range(0, col.size(), 3):
@@ -1526,6 +1542,7 @@ func _cut_inst_hidden(model: String, e: Array) -> bool:
 	if q.x > r[0] and q.x < r[1] and q.y > r[2] and q.y < r[3] - 0.45: return true
 	# t160u: what hangs on the facade (awnings, window AC units, tags) and the stoop of a raised house stay: the front
 	# must look the same as before the door went in; only loose clutter on the doorway apron is cleared away
+	if model in ["porch","seat"] or model.begins_with("mural"): return _cut_in(p,cut.r,1.0)
 	if model.begins_with("awning") or model in ["winac", "graf"]: return false
 	if model == "stoop" and bool(cut.get("keep_stoop", false)): return false
 	if _cut_in(p, cut.ap, 0.0) and not model in ["dec", "cwbar", "crosswalk", "ka_zebra", "wire", "pole", "rh_street_lamp", "tree", "treepit"]: return true

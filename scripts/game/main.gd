@@ -23,6 +23,9 @@ var cl: CanvasLayer
 var mode := "mission"
 var args := {}
 var frame_ms: Array = []
+var meter: Label
+var meter_samples := 0
+var meter_ms := 0.0
 var latency_ms: Array = []
 var perf_log: Array = []
 var prof_proc: Array = []
@@ -71,6 +74,7 @@ func _ready() -> void:
 		DisplayServer.window_set_title("Kensington: After Dark (playtest)")
 	mode = _arg("mode", "mission")
 	_save_redirect()
+	if args.has("meter"): _toggle_meter()
 	if mode == "raid" and args.has("raidblock"):      # t91u test hook: one block's raid variant, standalone
 		RAID.cfg = RAIDS.entry(_arg("raidblock"))
 		if args.has("raiddead"): RAID.cfg["dead"] = Array(_arg("raiddead").split(",")).map(func(x): return int(x))
@@ -134,7 +138,7 @@ func _ready() -> void:
 
 ## t98u save safety: only a plain launch (--mode / --windowed / --fullscreen) may touch the real save. Every test / bot /
 ## co-op CLI run writes to user://testsave[_NAME]/ instead (--savedir=NAME picks the folder).
-const USER_ARGS := ["mode", "windowed", "fullscreen"]
+const USER_ARGS := ["mode", "windowed", "fullscreen", "meter"]
 func _save_redirect() -> void:
 	var test := args.has("savedir")
 	for k in args:
@@ -529,7 +533,33 @@ func _opts_input(ev: InputEvent) -> void:
 					if q2.x >= b.position.x - 8 and q2.x <= b.end.x + 8: opts_drag = i; _opts_bar_set(i, q2)
 				else: _opts_activate(i)
 
+func _toggle_meter() -> void:
+	if meter:
+		meter.visible = not meter.visible
+		return
+	var overlay := CanvasLayer.new()
+	overlay.layer = 110
+	add_child(overlay)
+	meter = Label.new()
+	overlay.add_child(meter)
+	meter.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
+	meter.position = Vector2(get_viewport().get_visible_rect().size.x - 134, get_viewport().get_visible_rect().size.y * .5 - 28)
+	meter.custom_minimum_size = Vector2(118, 50)
+	meter.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	meter.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	meter.add_theme_font_size_override("font_size", 16)
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(.012, .024, .026, .83)
+	bg.border_width_left = 3
+	bg.border_color = Color(.42, .85, .74)
+	meter.add_theme_stylebox_override("normal", bg)
+	meter.text = "FPS"
+
 func _input(ev: InputEvent) -> void:
+	if ev is InputEventKey and ev.keycode == KEY_F3 and ev.pressed and not ev.echo:
+		_toggle_meter()
+		get_viewport().set_input_as_handled()
+		return
 	if hud and hud.opts_on:
 		_opts_input(ev)
 		get_viewport().set_input_as_handled()
@@ -624,6 +654,13 @@ func _process(dt: float) -> void:
 	last_us = now
 	t_run += dt
 	if args.has("audiotest") and t_run > 2.0 + at_step * 0.5 and int((t_run - 2.0) / 0.5) > at_step: _audiotest()
+	if meter and meter.visible and not frame_ms.is_empty():
+		meter_ms += ms
+		meter_samples += 1
+		if meter_ms >= 500.0:
+			meter.text = "%.0f FPS\n%.1f ms" % [1000.0 * meter_samples / meter_ms, meter_ms / meter_samples]
+			meter_ms = 0.0
+			meter_samples = 0
 	frame_ms.append(ms)
 	if frame_ms.size() > 120: frame_ms.pop_front()
 	if args.has("perftest") and t_run > float(_arg("perfat", "3")):

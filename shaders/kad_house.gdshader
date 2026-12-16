@@ -23,7 +23,12 @@ void vertex() {
 	cdat = INSTANCE_CUSTOM.rgb;
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
-	front = NORMAL.z;     // local (object) space: +1 front facade, -1 rear wall
+	// Custom alpha selects the shaded return or a window-only industrial bay.
+	front = INSTANCE_CUSTOM.a > 0.5 ? -2.0 : NORMAL.z;
+	if (INSTANCE_CUSTOM.a > 0.25 && INSTANCE_CUSTOM.a < 0.45) {
+		UV.y = mix(0.113, 0.51, UV.y);
+		front = -2.0;
+	}
 	float w = length(MODEL_MATRIX[0].xyz);
 	float h = length(MODEL_MATRIX[1].xyz);
 	// nominal painted cell size in metres (the painter paints 4.8 m wide / 7.6 or 10.4 m tall, warehouses 9.6 x 9.0)
@@ -49,7 +54,7 @@ void fragment() {
 	} else if (front < -0.5) {
 		// rear wall: the same row's windows (mirrored, no door light), darker - Philly rear walls have windows too
 		vec2 cell = vec2(mod(v, 8.0), floor(v / 8.0));
-		vec2 uv = (cell + clamp(vec2(1.0 - UV.x, UV.y), vec2(0.005), vec2(0.995))) / vec2(8.0, rows);
+		vec2 uv = (cell + clamp(front < -1.5 ? UV : vec2(1.0 - UV.x, UV.y), vec2(0.005), vec2(0.995))) / vec2(8.0, rows);
 		col = texture(atlas, uv).rgb * mix(0.4, 0.55, tint);
 		em = texture(emis, uv).rgb * cdat.g * emis_k * 0.35;
 	} else if (abs(wn.y) > 0.5) {
