@@ -23,6 +23,10 @@ var cl: CanvasLayer
 var mode := "mission"
 var args := {}
 var frame_ms: Array = []
+# The optional --highfps launcher starts uncapped. F4 compares visual
+# presets without changing the simulation, collision layer or save path.
+const DETAIL_NAMES := ["Full", "Balanced", "Fast"]
+var detail_index := 0
 var meter: Label
 var meter_samples := 0
 var meter_ms := 0.0
@@ -74,6 +78,7 @@ func _ready() -> void:
 		DisplayServer.window_set_title("Kensington: After Dark (playtest)")
 	mode = _arg("mode", "mission")
 	_save_redirect()
+	detail_index = clampi(int(_arg("highfps", "0")), 0, 2)
 	if args.has("meter"): _toggle_meter()
 	if mode == "raid" and args.has("raidblock"):      # t91u test hook: one block's raid variant, standalone
 		RAID.cfg = RAIDS.entry(_arg("raidblock"))
@@ -96,7 +101,7 @@ func _ready() -> void:
 	Engine.max_physics_steps_per_frame = 4
 	get_tree().physics_interpolation = true
 	Input.use_accumulated_input = false
-	if args.has("novsync"):
+	if args.has("novsync") or args.has("highfps"):
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	else:
 		# adaptive: synced at 60 when we make it, tears instead of halving to 30 when a frame runs long
@@ -132,13 +137,14 @@ func _ready() -> void:
 		if args.has("coopbot"): level.player.bot = NET.CoopBot.new(net, _arg("coopbot") == "hold")
 	if args.has("join"):
 		_coop_join_addr(_arg("join"))
-	RenderingServer.viewport_set_measure_render_time(svp.get_viewport_rid(), true)
+	if args.has("perftest"):
+		RenderingServer.viewport_set_measure_render_time(svp.get_viewport_rid(), true)
 	RenderingServer.frame_post_draw.connect(_post_draw)
 	last_us = Time.get_ticks_usec()
 
 ## t98u save safety: only a plain launch (--mode / --windowed / --fullscreen) may touch the real save. Every test / bot /
 ## co-op CLI run writes to user://testsave[_NAME]/ instead (--savedir=NAME picks the folder).
-const USER_ARGS := ["mode", "windowed", "fullscreen", "meter"]
+const USER_ARGS := ["mode", "windowed", "fullscreen", "meter", "highfps"]
 func _save_redirect() -> void:
 	var test := args.has("savedir")
 	for k in args:
@@ -210,6 +216,7 @@ func _build() -> void:
 	level.process_mode = Node.PROCESS_MODE_PAUSABLE
 	svp.add_child(level)
 	level.build(mode, cam, hud)
+	if args.has("highfps"): _apply_detail()
 	level.god = args.has("god")
 	if args.has("abl"):
 		_ablate(_arg("abl").split(","))
@@ -533,6 +540,18 @@ func _opts_input(ev: InputEvent) -> void:
 					if q2.x >= b.position.x - 8 and q2.x <= b.end.x + 8: opts_drag = i; _opts_bar_set(i, q2)
 				else: _opts_activate(i)
 
+func _apply_detail() -> void:
+	# Scale the 3D pass alone so the HUD, map and menu stay at full resolution.
+	svp.scaling_3d_scale = [1.0, 1.0, 0.75][detail_index]
+	if level and level.world and not args.has("aerial"):
+		cam.far = [300.0, 190.0, 148.0][detail_index]
+		level.world.set_detail(detail_index)
+	meter_ms = 0.0
+	meter_samples = 0
+	if meter: meter.text = DETAIL_NAMES[detail_index]
+	print("DISPLAY ", DETAIL_NAMES[detail_index], " scale=", svp.scaling_3d_scale,
+		" far=", cam.far, " vsync=", DisplayServer.window_get_vsync_mode())
+
 func _toggle_meter() -> void:
 	if meter:
 		meter.visible = not meter.visible
@@ -544,7 +563,7 @@ func _toggle_meter() -> void:
 	overlay.add_child(meter)
 	meter.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
 	meter.position = Vector2(get_viewport().get_visible_rect().size.x - 134, get_viewport().get_visible_rect().size.y * .5 - 28)
-	meter.custom_minimum_size = Vector2(118, 50)
+	meter.custom_minimum_size = Vector2(118, 72 if args.has("highfps") else 50)
 	meter.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	meter.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	meter.add_theme_font_size_override("font_size", 16)
@@ -556,6 +575,13 @@ func _toggle_meter() -> void:
 	meter.text = "FPS"
 
 func _input(ev: InputEvent) -> void:
+	if args.has("highfps") and ev is InputEventKey and ev.keycode == KEY_F4 and ev.pressed and not ev.echo and not ev.alt_pressed:
+		if is_instance_valid(level) and not level.is_queued_for_deletion():
+			detail_index = (detail_index + 1) % DETAIL_NAMES.size()
+			if not meter or not meter.visible: _toggle_meter()
+			_apply_detail()
+		get_viewport().set_input_as_handled()
+		return
 	if ev is InputEventKey and ev.keycode == KEY_F3 and ev.pressed and not ev.echo:
 		_toggle_meter()
 		get_viewport().set_input_as_handled()
@@ -659,6 +685,7 @@ func _process(dt: float) -> void:
 		meter_samples += 1
 		if meter_ms >= 500.0:
 			meter.text = "%.0f FPS\n%.1f ms" % [1000.0 * meter_samples / meter_ms, meter_ms / meter_samples]
+			if args.has("highfps"): meter.text += "\n" + DETAIL_NAMES[detail_index]
 			meter_ms = 0.0
 			meter_samples = 0
 	frame_ms.append(ms)

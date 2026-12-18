@@ -32,6 +32,9 @@ var W: Dictionary
 var CH := 96.0
 var chunks: Dictionary = {}
 var live := {}
+var chunk_centers := {}
+var detail_index := 0
+var active_lamps := 8
 var parts := {}            # model -> [[Mesh, Transform3D], ...]
 var lamp_grid := {}        # "i,j" -> [Vector3 head]
 var pool: Array = []
@@ -61,13 +64,19 @@ const NO_COL := ["awning_g", "awning_r", "awning_w", "awning_b", "awning_y", "aw
 func build(level) -> void:
 	L = level
 	net_client = L.main != null and L.main.net != null and L.main.net.role == "client"
-	if L.has_method("_arg"):     # perf knobs: --lamps=N  --rload=metres
-		LAMP_POOL = int(L._arg("lamps", str(LAMP_POOL)))
-		R_LOAD = float(L._arg("rload", str(R_LOAD))); R_DROP = R_LOAD + 50.0
+	if L.main and L.main.has_method("_arg"):     # perf knobs: --lamps=N  --rload=metres
+		LAMP_POOL = clampi(int(L.main._arg("lamps", str(LAMP_POOL))), 0, 32)
+		R_LOAD = maxf(120.0, float(L.main._arg("rload", str(R_LOAD))))
+		R_DROP = R_LOAD + 50.0
+	active_lamps = LAMP_POOL
 	W = _json("data/world.json")
 	var lay: Dictionary = city.layout(self)
 	CH = float(lay.chunk)
 	chunks = lay.chunks
+	# Avoid allocating and parsing the same grid coordinates every frame.
+	for key in chunks:
+		var ij = key.split(",")
+		chunk_centers[key] = Vector2((float(ij[0]) + 0.5) * CH, (float(ij[1]) + 0.5) * CH)
 	blocks = BLOCKS.new()
 	blocks.setup(W)
 	L._environment(true)
@@ -790,6 +799,23 @@ func _build_el_variants(root: Node3D, model: String, arr: Array, ve: float) -> v
 			if ve > 0.0: mmi.visibility_range_end = ve + CH * 0.5
 			root.add_child(mmi)
 
+# Only non-solid decorative meshes have adjustable ranges. Loading of
+# playable chunks, surfaces, vehicles and characters is independent of F4.
+const TRIM := ["dec", "sneakers", "steam", "shaft", "winac", "grass_tufts", "treepit", "graf", "wire", "porch"]
+func _trim_range(mi: MultiMeshInstance3D) -> void:
+	var original: float = mi.get_meta("trim_end")
+	mi.visibility_range_end = minf(original, [10000.0, 84.0, 69.0][detail_index])
+
+func set_detail(index: int) -> void:
+	detail_index = index
+	active_lamps = mini(LAMP_POOL, [LAMP_POOL, 4, 2][index])
+	_lamps()
+	if L.rain_node:
+		L.rain_node.amount = [500, 300, 150][index]
+	for root in live.values():
+		for mi in root.get_children():
+			if mi.has_meta("trim_end"): _trim_range(mi)
+
 func _build_chunk(key: String) -> void:
 	var c: Dictionary = chunks[key]
 	var root = Node3D.new()
@@ -816,6 +842,9 @@ func _build_chunk(key: String) -> void:
 			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			if ve > 0.0:
 				mmi.visibility_range_end = ve + CH * 0.5
+				if model in TRIM:
+					mmi.set_meta("trim_end", mmi.visibility_range_end)
+					_trim_range(mmi)
 			root.add_child(mmi)
 	# rowhouses: one MultiMesh, facade variant / lit windows / brick tint in the custom data
 	var hs: Array = c.get("houses", [])
@@ -893,8 +922,7 @@ func _stream(all_now := false) -> void:
 	var fs := stream_foci()
 	for key in chunks:
 		if live.has(key): continue
-		var ij = key.split(",")
-		var cc = Vector2((float(ij[0]) + 0.5) * CH, (float(ij[1]) + 0.5) * CH)
+		var cc: Vector2 = chunk_centers[key]
 		var d = _dmin(cc, fs)
 		if d < R_LOAD: want.append([d, key])
 	want.sort_custom(func(a, b): return a[0] < b[0])
@@ -902,8 +930,7 @@ func _stream(all_now := false) -> void:
 		_build_chunk(want[i][1])
 		if not all_now: break
 	for key in live.keys():
-		var ij = key.split(",")
-		var cc = Vector2((float(ij[0]) + 0.5) * CH, (float(ij[1]) + 0.5) * CH)
+		var cc: Vector2 = chunk_centers[key]
 		if _dmin(cc, fs) > R_DROP:
 			live[key].queue_free(); live.erase(key)
 
@@ -917,7 +944,7 @@ func _lamps() -> void:
 	near.sort_custom(func(a, b): return a[0] < b[0])
 	for i in pool.size():
 		var l: SpotLight3D = pool[i]
-		if i < near.size() and near[i][0] < 60.0:
+		if i < active_lamps and i < near.size() and near[i][0] < 60.0:
 			l.visible = true; l.position = near[i][1]
 		else:
 			l.visible = false
