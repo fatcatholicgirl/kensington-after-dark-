@@ -25,7 +25,10 @@ var args := {}
 var frame_ms: Array = []
 # The optional --highfps launcher starts uncapped. F4 compares visual
 # presets without changing the simulation, collision layer or save path.
-const DETAIL_NAMES := ["Full", "Balanced", "Fast"]
+enum Detail { FULL, BALANCED, FAST, AUTO, HD }
+const DETAIL_NAMES := ["Full", "Balanced", "Fast", "Auto", "HD"]
+const SCALE = preload("res://scripts/game/render_scale.gd")
+var adaptive := SCALE.new()
 var detail_index := 0
 var meter: Label
 var meter_samples := 0
@@ -74,11 +77,12 @@ func _ready() -> void:
 	if args.has("host") and not args.has("mode"): args["mode"] = "open"
 	if OS.has_feature("playtest"):        # friend playtest export: no launcher args -> title menu, fullscreen
 		if not args.has("mode"): args["mode"] = "menu"
+		if not args.has("highfps"): args["highfps"] = "3"
 		if not args.has("windowed"): DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 		DisplayServer.window_set_title("Kensington: After Dark (playtest)")
 	mode = _arg("mode", "mission")
 	_save_redirect()
-	detail_index = clampi(int(_arg("highfps", "0")), 0, 2)
+	detail_index = clampi(int(_arg("highfps", "0")), 0, Detail.HD)
 	if args.has("meter"): _toggle_meter()
 	if mode == "raid" and args.has("raidblock"):      # t91u test hook: one block's raid variant, standalone
 		RAID.cfg = RAIDS.entry(_arg("raidblock"))
@@ -108,6 +112,7 @@ func _ready() -> void:
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ADAPTIVE)
 	_input_map()
 	svp = SubViewport.new()
+	svp.use_occlusion_culling = not args.has("noocclusion")
 	svp.size = VR.SVP
 	if args.has("bigshot"):
 		svp.size = VR.SVP * 2      # overview renders only (HUD hidden)
@@ -203,7 +208,7 @@ func _build() -> void:
 	cl.scale = Vector2(svp.size) / Vector2(VR.SVP)     # 1A.3: HUD keeps its 854x480 layout when the view renders at 2x (--bigshot shots)
 	svp.add_child(cl)
 	hud = HUD.new()
-	hud.set_anchors_preset(Control.PRESET_FULL_RECT)
+	hud.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	hud.size = Vector2(VR.SVP)
 	cl.add_child(hud)
 	hud.set_deferred("size", Vector2(VR.SVP))
@@ -540,15 +545,31 @@ func _opts_input(ev: InputEvent) -> void:
 					if q2.x >= b.position.x - 8 and q2.x <= b.end.x + 8: opts_drag = i; _opts_bar_set(i, q2)
 				else: _opts_activate(i)
 
+func _render_size() -> void:
+	# Keep HUD layout at 854 x 480, including when HD increases the render target.
+	if args.has("bigshot") or args.has("shot32"): return
+	var h: int = SCALE.HEIGHTS[adaptive.step] if detail_index == Detail.AUTO else [480, 480, 360, 480, 720][detail_index]
+	var size := VR.SVP if h <= 480 else Vector2i(roundi(h * 16.0 / 9.0), h)
+	if svp.size != size:
+		svp.size = size
+		cl.scale = Vector2(size) / Vector2(VR.SVP)
+	svp.scaling_3d_scale = minf(1.0, float(h) / VR.SVP.y)
+	if detail_index == Detail.AUTO: print("AUTO height=", h)
+
+func _detail_label() -> String:
+	if detail_index == Detail.AUTO: return "Auto %dp" % SCALE.HEIGHTS[adaptive.step]
+	return DETAIL_NAMES[detail_index]
+
 func _apply_detail() -> void:
-	# Scale the 3D pass alone so the HUD, map and menu stay at full resolution.
-	svp.scaling_3d_scale = [1.0, 1.0, 0.75][detail_index]
+	adaptive.reset()
+	_render_size()
 	if level and level.world and not args.has("aerial"):
-		cam.far = [300.0, 190.0, 148.0][detail_index]
-		level.world.set_detail(detail_index)
+		var world_detail := detail_index if detail_index <= Detail.FAST else Detail.FULL
+		cam.far = [300.0, 190.0, 148.0][world_detail]
+		level.world.set_detail(world_detail)
 	meter_ms = 0.0
 	meter_samples = 0
-	if meter: meter.text = DETAIL_NAMES[detail_index]
+	if meter: meter.text = _detail_label()
 	print("DISPLAY ", DETAIL_NAMES[detail_index], " scale=", svp.scaling_3d_scale,
 		" far=", cam.far, " vsync=", DisplayServer.window_get_vsync_mode())
 
@@ -680,12 +701,17 @@ func _process(dt: float) -> void:
 	last_us = now
 	t_run += dt
 	if args.has("audiotest") and t_run > 2.0 + at_step * 0.5 and int((t_run - 2.0) / 0.5) > at_step: _audiotest()
+	if detail_index == Detail.AUTO:
+		if menu_on or get_tree().paused or raid_busy or not is_instance_valid(level) or not hud or hud.map_open:
+			adaptive.settle()
+		elif adaptive.sample(ms):
+			_render_size()
 	if meter and meter.visible and not frame_ms.is_empty():
 		meter_ms += ms
 		meter_samples += 1
 		if meter_ms >= 500.0:
 			meter.text = "%.0f FPS\n%.1f ms" % [1000.0 * meter_samples / meter_ms, meter_ms / meter_samples]
-			if args.has("highfps"): meter.text += "\n" + DETAIL_NAMES[detail_index]
+			if args.has("highfps"): meter.text += "\n" + _detail_label()
 			meter_ms = 0.0
 			meter_samples = 0
 	frame_ms.append(ms)

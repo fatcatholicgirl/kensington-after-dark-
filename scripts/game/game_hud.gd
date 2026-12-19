@@ -319,7 +319,7 @@ func _draw_x() -> void:
 			var wp: Vector3 = m[1] + Vector3(0, t * 0.9, 0)
 			if cam.is_position_behind(wp):
 				continue
-			var sp2 = cam.unproject_position(wp)
+			var sp2 = cam.unproject_position(wp) * (size / Vector2(cam.get_viewport().size))
 			var a2: float = clamp(1.6 - t * 1.8, 0.0, 1.0)
 			var col2 = Color(1.0, 0.85, 0.15, a2) if m[3] else Color(1, 1, 1, a2)
 			var pop: int = 16 if t < 0.08 else (14 if m[3] else 12)

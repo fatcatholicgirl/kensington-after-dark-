@@ -33,6 +33,10 @@ var CH := 96.0
 var chunks: Dictionary = {}
 var live := {}
 var chunk_centers := {}
+var stream_last: Array = []
+var stream_slack := 0.0
+var textures := {}
+var horizontal_materials := {}
 var detail_index := 0
 var active_lamps := 8
 var parts := {}            # model -> [[Mesh, Transform3D], ...]
@@ -144,9 +148,12 @@ func _tex(name: String) -> Texture2D:
 	return _tex_rel("assets/env/%s.png" % name)
 
 func _tex_rel(rel: String) -> Texture2D:
+	if textures.has(rel): return textures[rel]
 	var img = Image.load_from_file(AS.path_abs(rel))
 	img.generate_mipmaps()
-	return ImageTexture.create_from_image(img)
+	var tex = ImageTexture.create_from_image(img)
+	textures[rel] = tex
+	return tex
 
 func _tri_mat(tex: String, sc: float, col: Color) -> StandardMaterial3D:
 	var m = StandardMaterial3D.new()
@@ -250,14 +257,40 @@ func _house_mesh(front_only := false) -> ArrayMesh:
 	return m
 
 # ------------------------------------------------------------------ static pieces
+# All horizontal faces have unit Y weight in Godot's triplanar material.
+# Use the same world XZ coordinates with one texture sample instead of three.
+const FLAT_TILES := ["citytop", "roof", "sidewalk", "sidewalk_brick", "earth", "green", "paving", "walk"]
+
+func _horizontal_material(base: StandardMaterial3D) -> StandardMaterial3D:
+	if not horizontal_materials.has(base):
+		var tile: StandardMaterial3D = base.duplicate()
+		tile.uv1_world_triplanar = false
+		tile.uv1_triplanar = false
+		horizontal_materials[base] = tile
+	return horizontal_materials[base]
+
+func _pave(mi: MeshInstance3D, plane: PlaneMesh) -> void:
+	var arrays := plane.get_mesh_arrays()
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var uv := PackedVector2Array()
+	for v in points:
+		var pos: Vector3 = mi.transform * v
+		uv.append(Vector2(pos.x, pos.z))
+	arrays[Mesh.ARRAY_TEX_UV] = uv
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	mi.mesh = mesh
+	mi.material_override = _horizontal_material(mat.asphalt)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
 func _ground() -> void:
 	var b: Array = _bounds(W.skyline_outer)
 	var cx = (b[0] + b[2]) * 0.5; var cz = (b[1] + b[3]) * 0.5
 	var sx = b[2] - b[0] + 400.0; var sz = b[3] - b[1] + 400.0
 	var mi = MeshInstance3D.new()
 	var pm = PlaneMesh.new(); pm.size = Vector2(sx, sz)
-	mi.mesh = pm; mi.material_override = mat.asphalt; mi.position = Vector3(cx, 0, cz)
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position = Vector3(cx, 0, cz)
+	_pave(mi, pm)
 	add_child(mi)
 	var sb = StaticBody3D.new(); var cs = CollisionShape3D.new(); var bs = BoxShape3D.new()
 	bs.size = Vector3(sx, 1.0, sz); cs.shape = bs; sb.add_child(cs); sb.position = Vector3(cx, -0.5, cz)
@@ -420,18 +453,26 @@ func _impostors() -> void:
 		add_child(mi)
 		imps.append(mi)
 
-func _tri_mesh(fl: Array, m: Material) -> MeshInstance3D:
+func _tri_mesh(fl: Array, m: Material, horizontal := false) -> MeshInstance3D:
 	var vs := PackedVector3Array(); var ns := PackedVector3Array()
 	vs.resize(fl.size() / 3); ns.resize(fl.size() / 3)
 	for k in range(0, fl.size(), 9):
 		var p0 = Vector3(fl[k], fl[k + 1], fl[k + 2]); var p1 = Vector3(fl[k + 3], fl[k + 4], fl[k + 5]); var p2 = Vector3(fl[k + 6], fl[k + 7], fl[k + 8])
-		var nn = (p1 - p0).cross(p2 - p0)
-		nn = nn.normalized() if nn.length() > 1e-6 else Vector3.UP
-		if nn.y < -0.5: nn = -nn
+		var nn := Vector3.UP
+		if not horizontal:
+			nn = (p1 - p0).cross(p2 - p0)
+			nn = nn.normalized() if nn.length() > 1e-6 else Vector3.UP
+			if nn.y < -0.5: nn = -nn
 		var i = k / 3
 		vs[i] = p0; vs[i + 1] = p1; vs[i + 2] = p2; ns[i] = nn; ns[i + 1] = nn; ns[i + 2] = nn
 	var arr = []; arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = vs; arr[Mesh.ARRAY_NORMAL] = ns
+	if horizontal:
+		var uv := PackedVector2Array()
+		uv.resize(vs.size())
+		for i in vs.size(): uv[i] = Vector2(vs[i].x, vs[i].z)
+		arr[Mesh.ARRAY_TEX_UV] = uv
+		m = _horizontal_material(m)
 	var am = ArrayMesh.new(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	var mi = MeshInstance3D.new(); mi.mesh = am; mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -868,7 +909,7 @@ func _build_chunk(key: String) -> void:
 		if m == "imp" or c.tris[m].is_empty(): continue
 		var trs: Array = _cut_tris(c.tris[m]) if cutc else c.tris[m]
 		if trs.is_empty(): continue
-		root.add_child(_tri_mesh(trs, mat[m]))
+		root.add_child(_tri_mesh(trs, mat[m], m in FLAT_TILES))
 		if m in ["citywall", "citytop"]: city_collision.append_array(trs)
 	# collision: everything that is drawn and solid, nothing else
 	var sb = StaticBody3D.new(); root.add_child(sb)
@@ -894,6 +935,15 @@ func _build_chunk(key: String) -> void:
 		var f := PackedVector3Array(); f.resize(col.size() / 3)
 		for k in range(0, col.size(), 3):
 			f[k / 3] = Vector3(col[k], col[k + 1], col[k + 2])
+		# Use only the opaque wall and roof triangles, after any doorway
+		# cut. The occluder follows the lifetime of this exact chunk.
+		if not city_collision.is_empty() and L.main and L.main.svp.use_occlusion_culling:
+			var points := f.slice(f.size() - city_collision.size() / 3)
+			var occ := ArrayOccluder3D.new()
+			occ.set_arrays(points, PackedInt32Array(range(points.size())))
+			var node := OccluderInstance3D.new()
+			node.occluder = occ
+			root.add_child(node)
 		var cp = ConcavePolygonShape3D.new(); cp.set_faces(f); cp.backface_collision = true
 		var cs = CollisionShape3D.new(); cs.shape = cp; sb.add_child(cs)
 	add_child(root)
@@ -917,22 +967,42 @@ static func _dmin(c: Vector2, fs: Array) -> float:
 	for f in fs: b = minf(b, c.distance_to(f))
 	return b
 
+# No chunk can cross its load/drop threshold until at least one player
+# moves as far as the nearest threshold. Compare against the last scan,
+# not the last frame. Forced loads always rescan (teleports, map changes).
+func _same_stream_region(fs: Array) -> bool:
+	if stream_slack <= 0.0 or fs.size() != stream_last.size(): return false
+	for i in fs.size():
+		if fs[i].distance_squared_to(stream_last[i]) >= stream_slack * stream_slack:
+			return false
+	return true
+
 func _stream(all_now := false) -> void:
-	var want: Array = []
 	var fs := stream_foci()
+	if not all_now and _same_stream_region(fs): return
+	stream_last = fs
+	stream_slack = R_LOAD
+	var want: Array = []
 	for key in chunks:
 		if live.has(key): continue
-		var cc: Vector2 = chunk_centers[key]
-		var d = _dmin(cc, fs)
-		if d < R_LOAD: want.append([d, key])
+		var d := _dmin(chunk_centers[key], fs)
+		if d < R_LOAD:
+			want.append([d, key])
+		else:
+			stream_slack = minf(stream_slack, d - R_LOAD)
 	want.sort_custom(func(a, b): return a[0] < b[0])
-	for i in want.size():
-		_build_chunk(want[i][1])
+	for item in want:
+		_build_chunk(item[1])
 		if not all_now: break
+	if not all_now and want.size() > 1: stream_slack = 0.0
 	for key in live.keys():
-		var cc: Vector2 = chunk_centers[key]
-		if _dmin(cc, fs) > R_DROP:
-			live[key].queue_free(); live.erase(key)
+		var d := _dmin(chunk_centers[key], fs)
+		if d > R_DROP:
+			live[key].queue_free()
+			live.erase(key)
+			stream_slack = minf(stream_slack, d - R_LOAD)
+		else:
+			stream_slack = minf(stream_slack, R_DROP - d)
 
 func _lamps() -> void:
 	var near: Array = []
@@ -1514,9 +1584,9 @@ func raid_cut_begin(xf: Transform3D, r: Array, ap: Array, keep_stoop := false) -
 		var wc := xf * Vector3((q[0] + q[1]) * 0.5, 0, (qz0 + q[3]) * 0.5)
 		cs.transform = Transform3D(xf.basis, Vector3(wc.x, -0.5, wc.z))
 		sb.add_child(cs)
-		var mi := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(q[1] - q[0], q[3] - q[2]); mi.mesh = pm
-		mi.material_override = mat.asphalt; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var mi := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(q[1] - q[0], q[3] - q[2])
 		mi.transform = Transform3D(xf.basis, Vector3(w.x, 0, w.z))
+		_pave(mi, pm)
 		cut_ground.add_child(mi)
 	print("RAIDCUT begin chunks=%s %.1f ms" % [str(cut_keys.keys()), (Time.get_ticks_usec() - t0) / 1000.0])
 
