@@ -14,7 +14,7 @@ const CIV = preload("res://scripts/game/civ.gd")
 const DB = preload("res://scripts/game/weapons_db.gd")
 const RAID = preload("res://scripts/game/raid.gd")
 const PORT := 24565
-const VER := "kad-coop-12"     # Both peers need the same exterior geometry and collision.
+const VER := "kad-coop-13"     # Both peers need the same exterior geometry and collision.
 const NAMES := ["Jawn Wick", "Youngbol", "Wooder Ice", "Hoagie Mike", "Jimmies Joe", "Kenzo Bol", "Frankford Fran",
 	"Septa Steve", "Wit' Whiz Wes", "Tastykake Tay", "Down the Shore Sal", "Broad St. Bully", "Gritty Gary", "Water Ice Wanda",
 	"Allegheny Al", "Somerset Sam", "Cheesesteak Chuck", "Fishtown Frankie"]

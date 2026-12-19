@@ -24,6 +24,22 @@ func run() -> void:
 	level.set_process(false)
 	level.audio.muted = true
 	if not world.city.enabled: failures.append("Missing city layer")
+	if world.blocks.parts.size() != 72: failures.append("Expected 72 blocks")
+	for id in world.blocks.parts:
+		var polygons: Array = world.blocks.parts[id]
+		if polygons.size() != 1 or polygons[0].size() < 4:
+			failures.append("Curb outline missing or split at " + id)
+	var tones := {}
+	var mapped_lights := 0
+	var patches := 0
+	for c in world.chunks.values():
+		for name in world.ROOF_TONES:
+			if not c.tris.get(name, []).is_empty(): tones[name] = true
+		patches += c.inst.get("light_pool", []).size()
+		mapped_lights += c.inst.get("arm_light", []).size() + c.inst.get("el_light", []).size()
+	if patches != (0 if world.daysky else mapped_lights): failures.append("Street light pools")
+	if tones.size() != 3: failures.append("Incomplete roof tones")
+	if mapped_lights < 400: failures.append("Missing street light inventory")
 	var ev := InputEventKey.new()
 	ev.keycode = KEY_F3
 	ev.pressed = true

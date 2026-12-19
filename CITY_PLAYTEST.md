@@ -1,8 +1,8 @@
-# Kensington · Philadelphia exterior playtest
+# Kensington · Streets playtest
 
 ## Play
 
-Run the Windows executable for the main menu, or use one of the location shortcuts in the playtest ZIP. F3 shows the average frame rate and frame time over the last half second. M opens the map. The City Playtest uses its own Godot user directory. Both co-op clients need this version.
+Run the Windows executable for the main menu, or use one of the location shortcuts in the playtest ZIP. F3 shows the average frame rate and frame time over the last half second. M opens the map. The Windows Streets build uses its own Godot user directory to keep earlier playtest saves separate. Both co-op clients need this version.
 
 To launch from source with Godot 4.7.2, run the following command from the project root.
 
@@ -12,15 +12,21 @@ godot res://game.tscn -- --mode=open --windowed --meter --savedir=city
 
 ## Map
 
-The game uses a baked layer over the existing street network. Its 72 blocks use 3,219 of 3,295 building outlines. The generator drops 25 where more recent vacancy records cover most of a footprint. Another 51 are cut away by streets, access paths and gameplay clearances or are too small after clipping. It preserves 234 playable exterior shells at existing activity locations. These counts describe input records and game pieces. Some buildings have several parts.
+The 72 playable blocks follow Philadelphia's mapped curb outlines in the game's meter-scale coordinate frame. The sidewalk mesh, curb ramps, territory map and parcel clipping use the same outlines. This replaces 11 blocks that had invented mid-block street cuts. It also removes or realigns parked cars along the altered curbs. The Russell Street cover test and mission vehicles keep their existing anchors.
 
-Openings, ground level and corner clearances are adjusted for the player. Approximate heights come from L&I, with story-based estimates for gaps. OPA use and construction descriptions guide facade selection. The illustrated materials, colors, windows, porches, signs, door positions, original mural designs and fictional shops are artistic interpretations. Current street photography has not been verified facade by facade.
+The build uses 3,239 of 3,295 building outlines. More recent vacancy records cover most of 25 footprints. Another 31 lose too much usable area to street, doorway or gameplay clearances. The game preserves 234 playable exterior shells at existing activity locations. An additional 2,265 footprints beyond the boundary contribute to the distant skyline only. Adjacent background roofs of similar height are merged.
 
-The game marks usable portions of 201 vacant parcels supported by both Water Department parcel boundaries and property assessments. It uses 257 inventoried tree positions after sidewalk, entrance and path clearance checks. Harrowgate Park follows the municipal boundary with approximate paths. A few gameplay entrances remain at the perimeter. Existing street alignments, vehicles, electrical poles and transit models are retained. Added platforms, canopies and signs at Allegheny and Tioga use the existing El alignment. The generator clears 29 column positions at side streets, including their collision boxes. Station geometry, remaining supports, street furniture and landscaping are estimates.
+Approximate heights come from L&I, with story-based estimates for gaps. OPA descriptions guide facade selection, supplemented by 95 city land-use matches. The generator assigns one of three roof shades from median brightness within each footprint in the city's 2025 aerial imagery. These estimates can include tree cover, shadows and neighboring roofs. The illustrated materials, windows, trim, porches, doors, murals and fictional shop signs are artistic interpretations. Current street photography has not been verified facade by facade.
+
+The game marks usable portions of 201 vacant parcels supported by both Water Department parcel boundaries and property assessments. It uses 309 inventoried tree positions after clearance checks. Harrowgate Park follows the municipal boundary with approximate paths. Platforms, canopies and signs at Allegheny and Tioga follow the existing El alignment. The generator clears 29 column positions at side streets, including their collision boxes.
+
+Municipal pole and intersection records guide placement of 395 wooden poles, 312 attached lamps, 116 under-track lights and 54 additional signal poles. The generator skips obstructed fixtures, moves some onto the nearest curb and hangs signs at 90 street junctions. At night, light from the attached fixtures falls on the road using instanced patches. Freestanding lamps use the existing pool of dynamic spotlights. Signals are static scenery. Station models, wires, remaining supports, fences, road markings and cars are approximations. Some streets end at the existing gameplay barriers.
 
 ## Rebuild
 
 The compressed reference in `tools/philadelphia_geometry.json.gz` contains only geometry and selected classifications. The building records store the block ID, rings, approximate height in meters, property category, construction class, street and story count. The map frame uses meters east and south of the game's origin. The existing `world_layout.json` supplies authored entrances, streets and props. Preserve it as input and fallback.
+
+The companion `tools/philadelphia_streets.json.gz` contains local curb rings in block order, use codes and roof classes in building order, larger land-use polygons, pole and control points and simplified background footprints. Keep both references together. These files store derived geometry and classes without any aerial tiles or property owner information.
 
 Run `python3 tools/build_city.py` with Shapely 2.2 to regenerate `data/philadelphia.world` offline. It is gzip JSON prefixed with its little-endian uncompressed length. Run `python3 tools/city_paint.py` with Pillow to regenerate the original murals. Include the data, assets and shaders folders alongside the exported Windows executable and pack. The game should log "CITY Philadelphia exterior layer" when entering the open world.
 
@@ -33,6 +39,10 @@ City of Philadelphia open data is supplied as is and can lag changes on the grou
 - [Water Department parcel boundaries](https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/PWD_PARCELS/FeatureServer/0)
 - [Parks & Recreation property boundaries](https://opendataphilly.org/datasets/ppr-properties/)
 - [Parks & Recreation tree inventory](https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/ppr_tree_inventory_2026/FeatureServer/0)
+- [Curb outlines](https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/Curbs_No_Cartways/FeatureServer/0)
+- [Street poles](https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/Street_Poles/FeatureServer/0)
+- [Intersection controls](https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/Intersection_Controls/FeatureServer/0)
+- [Land use](https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/Land_Use/FeatureServer/0)
 - [Philadelphia 2025 aerial photographs](https://www.arcgis.com/home/item.html?id=d8bd8046bf0e445ab071698aa05217bf)
 - [City terms and disclaimers](https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/)
 - Street network © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Street database and street-derived database components are available under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/).

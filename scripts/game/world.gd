@@ -61,7 +61,7 @@ var house_mesh: ArrayMesh
 var net_client := false     # t96u co-op client: static map + visuals only, the host runs every NPC and the save
 var foci: Array = []        # t96u: every player position (strongholds man / wake / secure around any of them)
 var imps: Array = []
-const NO_COL := ["awning_g", "awning_r", "awning_w", "awning_b", "awning_y", "awning_k", "wire", "grass_tufts", "crosswalk", "cwbar", "ka_zebra", "treepit", "el_deck",
+const NO_COL := ["light_pool", "contact", "cornice", "arm_light", "el_light", "awning_g", "awning_r", "awning_w", "awning_b", "awning_y", "awning_k", "wire", "grass_tufts", "crosswalk", "cwbar", "ka_zebra", "treepit", "el_deck",
 	"winac", "sneakers", "steam", "shaft", "rh_manhole", "dec", "graf", "ka_blades", "ka_signal", "rh_storm_drain"]   # t111u: K&A column signs ride the column's box   # 1A.3 grime: flat decals / wall tags / overhead details
 
 # ------------------------------------------------------------------ build
@@ -93,6 +93,9 @@ func build(level) -> void:
 	city.materials(self)
 	_ground()
 	_impostors()
+	if city.enabled:
+		for faces in lay.get("skyline", {}).values():
+			add_child(_tri_mesh(faces, mat.imp))
 	_stations()
 	_garage()
 	_ave_lines()
@@ -226,6 +229,7 @@ func _materials() -> void:
 		mat["awning_" + a] = am
 	var sh = Shader.new(); sh.code = FileAccess.get_file_as_string(AS.path_abs("shaders/kad_house.gdshader"))
 	var hm = ShaderMaterial.new(); hm.shader = sh
+	hm.set_shader_parameter("city_fronts", city.enabled)
 	hm.set_shader_parameter("atlas", _tex_rel("assets/kad/facade_atlas.png"))
 	hm.set_shader_parameter("emis", _tex_rel("assets/kad/facade_emis.png"))
 	hm.set_shader_parameter("bdetail", _tex_rel("assets/kad/brick_detail.png"))      # t110u: world-aligned brick relief, masked by the atlas alpha
@@ -259,7 +263,8 @@ func _house_mesh(front_only := false) -> ArrayMesh:
 # ------------------------------------------------------------------ static pieces
 # All horizontal faces have unit Y weight in Godot's triplanar material.
 # Use the same world XZ coordinates with one texture sample instead of three.
-const FLAT_TILES := ["citytop", "roof", "sidewalk", "sidewalk_brick", "earth", "green", "paving", "walk"]
+const ROOF_TONES := {"citytop": Color(.23,.22,.225), "top_gray": Color(.505,.49,.47), "top_pale": Color(.855,.84,.805)}
+const FLAT_TILES := ["roof", "sidewalk", "sidewalk_brick", "earth", "green", "paving", "walk"]
 
 func _horizontal_material(base: StandardMaterial3D) -> StandardMaterial3D:
 	if not horizontal_materials.has(base):
@@ -453,7 +458,7 @@ func _impostors() -> void:
 		add_child(mi)
 		imps.append(mi)
 
-func _tri_mesh(fl: Array, m: Material, horizontal := false) -> MeshInstance3D:
+func _tri_mesh(fl: Array, m: Material, horizontal := false, colors := PackedColorArray()) -> MeshInstance3D:
 	var vs := PackedVector3Array(); var ns := PackedVector3Array()
 	vs.resize(fl.size() / 3); ns.resize(fl.size() / 3)
 	for k in range(0, fl.size(), 9):
@@ -467,6 +472,7 @@ func _tri_mesh(fl: Array, m: Material, horizontal := false) -> MeshInstance3D:
 		vs[i] = p0; vs[i + 1] = p1; vs[i + 2] = p2; ns[i] = nn; ns[i + 1] = nn; ns[i + 2] = nn
 	var arr = []; arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = vs; arr[Mesh.ARRAY_NORMAL] = ns
+	if not colors.is_empty(): arr[Mesh.ARRAY_COLOR] = colors
 	if horizontal:
 		var uv := PackedVector2Array()
 		uv.resize(vs.size())
@@ -521,19 +527,20 @@ func _garage() -> void:
 
 func _lamp_index() -> void:
 	for key in chunks:
-		var arr: Array = chunks[key].inst.get("rh_street_lamp", [])
-		for e in arr:
-			var head = Vector3(e[0], e[6] if e.size() > 6 else 0.0, e[1]) + Basis(Vector3.UP, e[2]) * Vector3(1.6, 6.3, 0)
+		var fixtures: Dictionary = chunks[key].inst
+		for e in fixtures.get("rh_street_lamp", []):
+			var head := _ixf(e) * Vector3(1.6,6.3,0)
 			var k = "%d,%d" % [floori(head.x / 32.0), floori(head.z / 32.0)]
 			if not lamp_grid.has(k): lamp_grid[k] = []
 			lamp_grid[k].append(head)
+		if city.enabled and not daysky: city.light_pools(fixtures)
 
 # ------------------------------------------------------------------ meshes for instancing
 func _parts(model: String) -> Array:
 	if parts.has(model):
 		return parts[model]
 	var out: Array = []
-	if model in ["porch","seat"] or model.begins_with("mural"):
+	if model in ["light_pool", "contact","porch","seat","cornice","arm_light","el_light"] or model.begins_with("mural"):
 		out = city.parts(self,model)
 		parts[model] = out
 		return out
@@ -592,7 +599,7 @@ func _parts(model: String) -> Array:
 	return out
 
 func _vis_end(model: String) -> float:
-	if model in ["seat","porch"] or model.begins_with("mural"): return 89.0
+	if model in ["light_pool", "contact","seat","porch","cornice","arm_light","el_light"] or model.begins_with("mural"): return 89.0
 	if model in PROPS or model in ["hydrant", "treepit"]: return 60.0
 	if model.begins_with("veh_") or model == "rh_sedan" or model == "fence_chainlink": return 110.0
 	if model.begins_with("awning") or model in ["stoop", "crosswalk", "cwbar", "ka_zebra", "wire"]: return 100.0
@@ -842,7 +849,7 @@ func _build_el_variants(root: Node3D, model: String, arr: Array, ve: float) -> v
 
 # Only non-solid decorative meshes have adjustable ranges. Loading of
 # playable chunks, surfaces, vehicles and characters is independent of F4.
-const TRIM := ["dec", "sneakers", "steam", "shaft", "winac", "grass_tufts", "treepit", "graf", "wire", "porch"]
+const TRIM := ["dec", "sneakers", "steam", "shaft", "winac", "grass_tufts", "treepit", "graf", "wire", "porch", "cornice", "contact"]
 func _trim_range(mi: MultiMeshInstance3D) -> void:
 	var original: float = mi.get_meta("trim_end")
 	mi.visibility_range_end = minf(original, [10000.0, 84.0, 69.0][detail_index])
@@ -905,12 +912,25 @@ func _build_chunk(key: String) -> void:
 		root.add_child(mmi)
 	if city.enabled: city.facades(self,root,c,cutc)
 	var city_collision := []
+	var roof_faces := []
+	var roof_colors := PackedColorArray()
 	for m in c.get("tris", {}):
 		if m == "imp" or c.tris[m].is_empty(): continue
 		var trs: Array = _cut_tris(c.tris[m]) if cutc else c.tris[m]
 		if trs.is_empty(): continue
+		# Color the clipped triangles so a streamed chunk still uses a single roof draw.
+		if m in ROOF_TONES:
+			roof_faces.append_array(trs)
+			var tint := PackedColorArray()
+			tint.resize(trs.size() / 3)
+			tint.fill(ROOF_TONES[m])
+			roof_colors.append_array(tint)
+			continue
 		root.add_child(_tri_mesh(trs, mat[m], m in FLAT_TILES))
-		if m in ["citywall", "citytop"]: city_collision.append_array(trs)
+		if m == "citywall": city_collision.append_array(trs)
+	if not roof_faces.is_empty():
+		root.add_child(_tri_mesh(roof_faces, mat.citytop, true, roof_colors))
+		city_collision.append_array(roof_faces)
 	# collision: everything that is drawn and solid, nothing else
 	var sb = StaticBody3D.new(); root.add_child(sb)
 	for bx in c.boxes:
@@ -1527,12 +1547,14 @@ func raid_frame(door: Vector3, ang: float) -> Transform3D:
 	# Fast travel can open an address before its sidewalk streams in. Sampling
 	# the underlying road instead puts a 15 cm step across the exit. Load just
 	# the chunks whose geometry can reach the sample, including overhangs.
-	var sample := door + f * 1.2
+	# A surveyed narrow sidewalk can end before the old 1.2 m sample.
+	# Match the sill to the surface just outside the raid cutout.
+	var sample := door + f * (.12 if city.enabled else 1.2)
 	for i in range(floori((sample.x - 24.0) / CH), floori((sample.x + 24.0) / CH) + 1):
 		for j in range(floori((sample.z - 24.0) / CH), floori((sample.z + 24.0) / CH) + 1):
 			var key := "%d,%d" % [i, j]
 			if chunks.has(key) and not live.has(key): _build_chunk(key)
-	var q := PhysicsRayQueryParameters3D.create(door + f * 1.2 + Vector3(0, 2.0, 0), door + f * 1.2 + Vector3(0, -1.0, 0), 1)
+	var q := PhysicsRayQueryParameters3D.create(sample + Vector3(0, 2.0, 0), sample + Vector3(0, -1.0, 0), 1)
 	var hit: Dictionary = L.get_world_3d().direct_space_state.intersect_ray(q)
 	if not hit.is_empty() and absf(hit.position.y - 0.15) < 0.3: o.y = hit.position.y
 	var sy := stoop_at(door, ang)
@@ -1639,10 +1661,12 @@ func _cut_inst_hidden(model: String, e: Array) -> bool:
 	if q.x > r[0] and q.x < r[1] and q.y > r[2] and q.y < r[3] - 0.45: return true
 	# t160u: what hangs on the facade (awnings, window AC units, tags) and the stoop of a raised house stay: the front
 	# must look the same as before the door went in; only loose clutter on the doorway apron is cleared away
+	if model == "contact" and e[6] > .1 and bool(cut.get("keep_stoop", false)): return false
+	if model == "cornice": return _cut_in(p,cut.r,float(e[3]) * .52)
 	if model in ["porch","seat"] or model.begins_with("mural"): return _cut_in(p,cut.r,1.0)
 	if model.begins_with("awning") or model in ["winac", "graf"]: return false
 	if model == "stoop" and bool(cut.get("keep_stoop", false)): return false
-	if _cut_in(p, cut.ap, 0.0) and not model in ["dec", "cwbar", "crosswalk", "ka_zebra", "wire", "pole", "rh_street_lamp", "tree", "treepit"]: return true
+	if _cut_in(p, cut.ap, 0.0) and not model in ["dec", "cwbar", "crosswalk", "ka_zebra", "wire", "pole", "rh_street_lamp", "light_pool", "arm_light", "el_light", "tree", "treepit"]: return true
 	return false
 
 ## the 4 convex regions that make up "everything but the footprint"

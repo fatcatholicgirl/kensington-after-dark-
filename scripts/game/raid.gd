@@ -1376,6 +1376,10 @@ func _build_front_inworld() -> void:
 	if not stoop:
 		# sidewalk -> threshold: the plateau is at floor height; a flat strip under the doorway closes the facade gap
 		box(exterior, Vector3(-1.6, -0.075, 0.2), Vector3(1.1, 0.15, 0.24), M.concrete)
+		# At tight curb returns the bevel can start under the sill itself.
+		# Continue the collision down to asphalt, buried if the walk is wider.
+		if L.world.city.enabled and XF.origin.y > .01:
+			ramp(exterior, -1.6, 1.1, .79, -XF.origin.y, .32, 0.)
 	var MSg = preload("res://scripts/game/missions.gd")
 	var fr := Node3D.new(); fr.name = "street_door"; exterior.add_child(fr); fr.position = Vector3(-1.6, 0.0, FACE_Z)
 	if mtype == "":

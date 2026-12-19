@@ -19,7 +19,9 @@ func layout(world) -> Dictionary:
 			if data is Dictionary and data.get("city") == 1 and data.has("chunks"):
 				enabled = true
 				world.W.el_col_skip.append_array(data.get("open_spans", []))
-				for b in world.W.blocks:
+				for i in world.W.blocks.size():
+					var b: Dictionary = world.W.blocks[i]
+					if data.has("curbs"): b.parts = [data.curbs[i]]
 					b.erase("garage")
 					if b.id == "K-070": b.kind = "park"
 				print("CITY Philadelphia exterior layer ", data.counts)
@@ -30,8 +32,19 @@ func layout(world) -> Dictionary:
 func materials(world) -> void:
 	if not enabled: return
 	var mat: Dictionary = world.mat
-	mat.citywall = mat.mass
-	mat.citytop = mat.roof
+	mat.citywall = world._tri_mat("tile_rh_brick", .56, Color(.51,.40,.36))
+	mat.citywall.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.marble = world._flat(Color(.55,.535,.49))
+	mat.roof.albedo_color = Color(.37,.356,.35)
+	mat.citytop = world._tri_mat("tile_rh_concrete", .2, Color.WHITE)
+	mat.citytop.vertex_color_use_as_albedo = true
+	mat.citytop.vertex_color_is_srgb = true
+	mat.citytop.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.cornice = world._flat(Color(.43,.395,.34))
+	mat.bulb = world._flat(Color(.98,.85,.63))
+	mat.bulb.emission_enabled = true
+	mat.bulb.emission = Color(1,.74,.46)
+	mat.bulb.emission_energy_multiplier = .95
 	mat.earth = world._tri_mat("tile_rh_concrete", 0.25, Color(.41,.36,.31))
 	mat.green = world._tri_mat("tile_rh_concrete", 0.26, Color(.25,.40,.21))
 	mat.paving = world._tri_mat("tile_rh_asphalt", 0.18, Color(.43,.44,.46))
@@ -96,6 +109,18 @@ func signboard(root: Node3D, p: Vector3, rot: Basis, text: String, material: Mat
 		label.visibility_range_end = distance
 		board.add_child(label)
 
+# Under the El, pairs of fixtures repeat every few columns. Project one cheap
+# patch per head on wet asphalt. Keep the spot pool for freestanding lamps.
+func light_pools(fixtures: Dictionary) -> void:
+	var patches := []
+	for model in ["el_light","arm_light"]:
+		for e in fixtures.get(model, []):
+			var arm: bool = model == "arm_light"
+			var offset := 1.72 if arm else 0.
+			var d := 11.0 if arm else 8.0
+			patches.append([e[0]+cos(e[2])*offset,e[1]-sin(e[2])*offset,0.,d,1.,d,.027])
+	if not patches.is_empty(): fixtures.light_pool = patches
+
 func parts(w, model: String) -> Array:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -103,6 +128,44 @@ func parts(w, model: String) -> Array:
 		w._quad(st,[Vector3(-.5,0,0),Vector3(.5,0,0),Vector3(.5,1,0),Vector3(-.5,1,0)],
 			[Vector2(0,1),Vector2(1,1),Vector2(1,0),Vector2(0,0)],Vector3.BACK)
 		return [w._commit(st,w.mat[model])]
+	if model == "contact" or model == "light_pool":
+		# Share the same falloff geometry for instanced lighting and shade.
+		var fade := GradientTexture2D.new()
+		fade.width = 64
+		fade.height = 64
+		fade.fill = GradientTexture2D.FILL_RADIAL
+		fade.fill_from = Vector2(.5,.5)
+		fade.fill_to = Vector2(1,.5)
+		fade.gradient = Gradient.new()
+		var tint := Color(.82,.55,.29,.13) if model == "light_pool" else Color(0,0,0,.63)
+		fade.gradient.colors = PackedColorArray([tint,Color(tint,0.)])
+		var shade := StandardMaterial3D.new()
+		shade.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		shade.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		shade.albedo_texture = fade
+		var plane := PlaneMesh.new()
+		plane.size = Vector2.ONE
+		plane.material = shade
+		return [[plane,Transform3D.IDENTITY]]
+	if model == "cornice":
+		# Shallow pressed-metal coping, fascia and lower lip, sized to the bay.
+		w._bx(st,Vector3(0,.983,.065),Vector3(1,.022,.18))
+		w._bx(st,Vector3(0,.996,.12),Vector3(1,.008,.32))
+		w._bx(st,Vector3(0,.971,.094),Vector3(1,.006,.24))
+		w._bx(st,Vector3(-.488,.49,.075),Vector3(.017,.96,.095))
+		return [w._commit(st,w.mat.cornice)]
+	if model == "arm_light" or model == "el_light":
+		var arm: bool = model == "arm_light"
+		var x := 1.72 if arm else 0.
+		if arm:
+			w._bx(st,Vector3(.85,.03,0),Vector3(1.7,.082,.082))
+			w._bx(st,Vector3(.06,-.13,0),Vector3(.22,.57,.22))
+		w._bx(st,Vector3(x,.09,0),Vector3(.76,.19,.38))
+		var casing = w._commit(st,w.mat.iron)
+		var lens := SurfaceTool.new()
+		lens.begin(Mesh.PRIMITIVE_TRIANGLES)
+		w._bx(lens,Vector3(x,-.025,0),Vector3(.63,.06,.29))
+		return [casing,w._commit(lens,w.mat.bulb)]
 	if model == "porch":
 		for dir in [-.76,.76]:
 			w._bx(st,Vector3(dir,1.45,.78),Vector3(.055,2.56,.055))

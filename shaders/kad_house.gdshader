@@ -14,6 +14,7 @@ uniform float emis_k = 1.25;
 uniform float nvar = 96.0;
 uniform float rows = 12.0;      // t111u: atlas rows (8 x rows cells)
 uniform float bd_k = 0.9;
+uniform bool city_fronts = false;
 varying vec3 cdat;
 varying vec3 wpos;
 varying vec3 wn;
@@ -50,6 +51,13 @@ void fragment() {
 			col *= mix(1.0, d, a.a * bd_k);
 		}
 		col *= mix(0.78, 1.04, tint);
+		if (city_fronts) {
+			// Contact shade beneath projecting caps, at adjoining bays and at grade.
+			float jamb = smoothstep(0.0, 0.035, min(UV.x, 1.0 - UV.x));
+			float coping = smoothstep(0.012, 0.068, UV.y);
+			float base = smoothstep(0.12, 1.15, wpos.y);
+			col *= (0.72 + 0.28 * jamb) * (0.57 + 0.43 * coping) * (0.54 + 0.38 * base);
+		}
 		em = texture(emis, uv).rgb * cdat.g * emis_k;
 	} else if (front < -0.5) {
 		// rear wall: the same row's windows (mirrored, no door light), darker - Philly rear walls have windows too
