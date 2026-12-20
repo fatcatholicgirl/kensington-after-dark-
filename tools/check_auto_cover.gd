@@ -37,6 +37,46 @@ func stand(x: float, z := 1.5) -> void:
 	p.reset_physics_interpolation()
 	drive(15)
 
+func check_soft_entry() -> void:
+	stand(0.0, 0.68)
+	drive(4, ["fwd"])
+	drive(18)
+	check(not p.in_cover and p.position.z > 0.45, "short tap pulled player into cover")
+	stand(-1.5, 0.43)
+	drive(32, ["fwd", "right"])
+	check(not p.in_cover and p.position.x > -0.2, "diagonal brush slowed strafe")
+	stand(0.0, 0.43)
+	# After the 0.20 input dead zone these are 35% and 55% movement.
+	Input.action_press("fwd", 0.48)
+	drive(24)
+	Input.action_release("fwd")
+	check(not p.in_cover, "light stick pressure caught")
+	Input.action_press("fwd", 0.64)
+	drive(18)
+	Input.action_release("fwd")
+	check(p.in_cover, "deliberate pressure did not engage")
+	p.yaw = -0.30
+	drive(6, ["right"])
+	check(not p.in_cover, "shallow move away held player to wall")
+	stand(0.0, 2.15)
+	p.press_cover()
+	var peak_speed := 0.0
+	var peak_turn := 0.0
+	for i in 68:
+		var previous_yaw: float = p.body_yaw
+		drive(1)
+		if i == 2: check(p.velocity.length() < 0.8, "manual approach lunged from rest")
+		peak_speed = maxf(peak_speed, p.velocity.length())
+		peak_turn = maxf(peak_turn, absf(angle_difference(previous_yaw, p.body_yaw)) / DT)
+	check(p.in_cover and absf(p.position.z - 0.37) < 0.04, "manual approach from full reach")
+	check(peak_speed < 3.35, "manual approach too fast")
+	check(rad_to_deg(peak_turn) < 740.0, "body snapped around entering cover")
+	stand(0.0)
+	p.press_cover()
+	drive(6)
+	drive(8, ["right"])
+	check(not p.in_cover and p.cover_enter_t < 0 and p.velocity.x > 3.0, "lateral cancel lost control")
+
 func run() -> void:
 	var args := OS.get_cmdline_user_args()
 	if not ("--mode=open" in args and "--savedir=auto_cover" in args and "--god" in args):
@@ -64,6 +104,7 @@ func run() -> void:
 	level._sbox(Vector3(31, 61.2, -0.1), Vector3(4, 2.4, 0.2), null)
 	level._sbox(Vector3(33.1, 61.2, 2), Vector3(0.2, 2.4, 4), null)
 	for i in 3: await physics_frame
+	check_soft_entry()
 	stand(0.0, 0.5)
 	check(not p.in_cover, "resting by a wall")
 	drive(2, ["fwd"])

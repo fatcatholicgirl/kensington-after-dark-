@@ -17,6 +17,9 @@ const CROUCH := 2.3
 const COVER_PROBE := 0.66
 const COVER_GAP := 0.37
 const COVER_SPEED := 2.75
+const COVER_AUTO_REACH := 0.53
+const COVER_AUTO_HOLD := 0.095
+const COVER_APPROACH_SPEED := 3.25
 const DECEL := 52.0
 # Ground velocity eases up to speed, with a shorter response on braking and turns.
 const RUN_RESPONSE := 27.0
@@ -82,6 +85,7 @@ var cover_point := Vector3.ZERO # the face we are tucked against
 var cover_peek := 0.0
 var cover_enter_t := -1.0
 var cover_press_t := 0.0
+var cover_press_n := Vector3.ZERO
 var cover_cooldown := 0.0
 var cover_ignore := Vector3.ZERO
 var cover_override := 0.0
@@ -440,23 +444,28 @@ func _cover_velocity(wish: Vector3, dt: float, grounded: bool, jumping: bool) ->
 		cover_press_t = 0.0
 		return Vector3.ZERO
 	if not in_cover and cover_enter_t < 0.0:
-		# Scripted routes use explicit cover commands. A human must keep pressing
-		# toward a nearby face for several ticks, even when already aiming.
-		if bot != null or not input_enabled or cover_cooldown > 0.0 or wish.length() < 0.24:
+		# Require a sustained push into the same face. Glancing diagonals
+		# stay free, but still round corners once cover has been taken.
+		if bot != null or not input_enabled or cover_cooldown > 0.0 or wish.length() < 0.42:
 			cover_press_t = 0.0
 			return Vector3.ZERO
-		var candidate := _cover_candidate(dir, 0.78)
-		if not candidate or cover_ignore.dot(candidate.normal) > 0.9:
+		var candidate := _cover_candidate(dir, COVER_AUTO_REACH)
+		if not candidate or dir.dot(candidate.normal) > -0.76 or cover_ignore.dot(candidate.normal) > 0.9:
 			cover_press_t = 0.0
 			return Vector3.ZERO
+		if cover_press_n.dot(candidate.normal) < 0.94:
+			cover_press_t = 0.0
+		cover_press_n = candidate.normal
 		cover_press_t += dt
-		if cover_press_t < 0.05: return Vector3.ZERO
+		if cover_press_t < COVER_AUTO_HOLD: return Vector3.ZERO
 		cover_n = candidate.normal
 	if cover_turn != Vector3.ZERO: return _turn_velocity(wish, dt)
 	# A held diagonal continues down the new wall until the stick changes.
 	if cover_follow != Vector3.ZERO and dir.dot(cover_follow) < 0.97:
 		cover_follow = Vector3.ZERO
-	if cover_follow == Vector3.ZERO and dir.dot(cover_n) > 0.38:
+	var pulling_away := dir.dot(cover_n) > 0.22
+	var steering_past := cover_enter_t >= 0.0 and absf(dir.dot(cover_n)) < 0.2 and wish.length() > 0.3
+	if cover_follow == Vector3.ZERO and (pulling_away or steering_past):
 		_leave_cover()
 		return Vector3.ZERO
 	if cover_enter_t >= 0.0:
@@ -464,10 +473,13 @@ func _cover_velocity(wish: Vector3, dt: float, grounded: bool, jumping: bool) ->
 		var to := cover_point + cover_n * COVER_GAP - global_position
 		to.y = 0.0
 		var approach := _cover_face(global_position, (to - cover_n * COVER_GAP).normalized(), 2.35)
-		if cover_enter_t > 0.8 or not approach or cover_n.dot(approach.normal) < 0.94:
+		if cover_enter_t > 1.1 or not approach or cover_n.dot(approach.normal) < 0.94:
 			_leave_cover()
 			return Vector3.ZERO
-		if to.length() > 0.12: return (to * 8.0).limit_length(5.5)
+		# Q/LB eases in from rest and brakes over the final half metre.
+		if to.length() > 0.11:
+			var limit := COVER_APPROACH_SPEED * smoothstep(0.0, 0.14, cover_enter_t)
+			return (to * 5.5).limit_length(limit)
 	var tangent := cover_n.cross(Vector3.UP)
 	var along := wish.dot(tangent)
 	var out := tangent * signf(along)
@@ -494,7 +506,10 @@ func _cover_velocity(wish: Vector3, dt: float, grounded: bool, jumping: bool) ->
 	along = clampf(wish.dot(tangent) * 1.35, -wish.length(), wish.length())
 	var gap := (global_position - cover_point).dot(cover_n)
 	var speed := 1.85 if want_aim or crouched else COVER_SPEED
-	return tangent * along * speed + cover_n * clampf((COVER_GAP - gap) * 12.0, -3.0, 1.2)
+	# Ignore small changes in wall depth so a seam cannot tug the player
+	# sideways. Keep the correction independent of the strafe speed.
+	var error := move_toward(COVER_GAP - gap, 0.0, 0.01)
+	return tangent * along * speed + cover_n * clampf(error * 7.5, -0.85, 0.35)
 
 ## Lean (Z/X or an aimed corner peek) or an aimed stand-up over low cover.
 ## Blind fire stays behind the lip, so it can still strike the cover.
@@ -1020,7 +1035,9 @@ func _process_x(dt: float) -> void:
 	elif abs(wrapf(cam_face - body_yaw, -PI, PI)) > deg_to_rad(70):
 		target_yaw = cam_face
 	# critically damped turn-to-face (no instant angular velocity -> no hip/leg pops)
-	var w = 30.0 if combat else 16.0
+	var w := 30.0 if combat else 16.0
+	if not combat and actor.sprint_target < 0.5 and (in_cover or cover_cooldown > 0.0):
+		w = 10.0
 	var err = wrapf(target_yaw - body_yaw, -PI, PI)
 	var st = spring(0.0, body_yaw_v, err, w, dt)
 	body_yaw = wrapf(body_yaw + st.x, -PI, PI)

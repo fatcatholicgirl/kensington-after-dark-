@@ -6,8 +6,10 @@ mission IDs and previous first clears carry over. No station bosses are included
 
 ## Moving in cover
 
-Walk into a wall, parked car or barricade to take cover. Let go to
-stay there. Move sideways to follow the surface. At an outside corner,
+Hold movement directly into a nearby wall, parked car or barricade
+for about a tenth of a second to take cover. A quick tap or a diagonal
+brush lets you keep moving. Once in cover, let go to stay there or
+move sideways to follow the surface. At an outside corner,
 keep pressing diagonally into the wall to round it, or move straight
 past the edge to leave cover. Pull away or sprint to break contact.
 
@@ -16,8 +18,9 @@ to tuck back in. The camera returns to your usual shoulder when you
 leave. E or a right stick click changes shoulders. Hold Z or X, or
 D-pad Left or Right, for manual lean.
 
-Q or LB still lets you move into cover from a few steps away. Press
-it again to cancel or release. Space or A vaults a low obstacle.
+Use Q or LB to ease into cover from a few steps away. Steer sideways
+or pull back to cancel the approach. Press Q or LB again to cancel or
+leave cover. Space or A vaults a low obstacle.
 
 ## Four jobs to try
 
