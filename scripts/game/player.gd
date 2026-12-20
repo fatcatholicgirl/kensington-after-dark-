@@ -44,6 +44,7 @@ var pending_gi := -1
 # ---- input intent (filled from devices or from a scripted bot)
 var bot = null
 var mv := Vector2.ZERO
+var riding := false
 var want_fire := false
 var want_aim := false
 var want_sprint := false
@@ -130,7 +131,7 @@ static func spring(x: float, v: float, target: float, w: float, dt: float) -> Ve
 
 func _ready() -> void:
 	collision_layer = 2
-	collision_mask = 1 | 2
+	collision_mask = 1 | 2 | 32 # station guard rails
 	floor_snap_length = 0.35
 	floor_max_angle = deg_to_rad(50)
 	shape = CollisionShape3D.new()
@@ -203,6 +204,24 @@ func climb_to(spots: Array, face: float, tilt: float) -> bool:
 	return true
 
 # ------------------------------------------------------------------ input
+func set_riding(active: bool) -> void:
+	riding = active
+	visible = not active
+	_leave_cover()
+	velocity = Vector3.ZERO
+	acc_s = Vector3.ZERO
+	mv = Vector2.ZERO
+	buf_fire = -1.
+	buf_reload = -1.
+	buf_jump = -1.
+	want_fire = false
+	want_aim = false
+	ads = 0.
+	ads_e = 0.
+	slide_t = -1.
+	vault_t = -1.
+	piv_s = Vector3.ZERO
+
 func _unhandled_input(ev: InputEvent) -> void:
 	if not input_enabled or bot != null or dead:
 		return
@@ -212,6 +231,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 			s *= 1.0 + clamp((ev.relative.length() - 4.0) * 0.012, 0.0, 0.6)
 		yaw -= ev.relative.x * s
 		pitch = clamp(pitch - ev.relative.y * s, deg_to_rad(-70), deg_to_rad(75))
+	if riding: return
 	# A trigger sends many motion events during one squeeze.
 	if ev.is_action_pressed("fire") and not want_fire:
 		want_fire = true
@@ -831,6 +851,7 @@ func _physics_process(dt: float) -> void:
 	PROF.add("player_phys", _pt0)
 
 func _physics_process_x(dt: float) -> void:
+	if riding: return
 	# Sample before the sweep, even when several physics ticks share a render frame.
 	if bot == null: _poll_movement()
 	if dead:
@@ -981,6 +1002,11 @@ func _process(dt: float) -> void:
 func _process_x(dt: float) -> void:
 	clock += dt
 	_poll_devices(dt)
+	if riding:
+		want_aim = false
+		cam.global_transform = Transform3D(Basis(Vector3.UP,yaw)*Basis(Vector3.RIGHT,pitch),global_position+Vector3.UP*1.52)
+		cam.fov = FOV
+		return
 	if dead:
 		_camera(dt)
 		return
@@ -1109,7 +1135,7 @@ func _camera(dt: float) -> void:
 	var sph = SphereShape3D.new(); sph.radius = 0.18
 	var q = PhysicsShapeQueryParameters3D.new()
 	q.shape = sph
-	q.collision_mask = 1              # world: pull in fast (2 frames) so walls never show through
+	q.collision_mask = 1 | 64         # world and camera-only boundaries at El stations
 	q.exclude = [get_rid()]
 	q.transform = Transform3D(Basis.IDENTITY, pivot)
 	q.motion = want - pivot

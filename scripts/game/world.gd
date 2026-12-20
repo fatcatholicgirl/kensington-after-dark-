@@ -26,6 +26,7 @@ static var SAVE := "user://save/kad_save_v3.json"   # 1A.3 map cut: v1 saves bel
 static var SAVE_DIR := "user://save"
 const PROPS := ["rh_trash_can", "rh_trash_bag", "prop_trash_bags", "rh_dumpster", "rh_recycle_bin", "rh_mailbox_usps", "prop_news_box", "grass_tufts", "rubble_wood", "rubble_concrete"]
 
+var transit
 var city = preload("res://scripts/game/city.gd").new()
 var L
 var W: Dictionary
@@ -364,6 +365,9 @@ func _day_env(sun: DirectionalLight3D) -> void:
 	sun.light_color = Color(1.0, 0.98, 0.94); sun.light_energy = 0.6; sun.rotation_degrees = Vector3(-58, 25, 0)
 
 func _stations() -> void:
+	transit = preload("res://scripts/game/transit.gd").new()
+	add_child(transit)
+	transit.setup(self)
 	var t: Array = W.el_frame.t; var n: Array = W.el_frame.n
 	var tv = Vector3(t[0], 0, t[1]); var nv = Vector3(n[0], 0, n[1])
 	var lat: float = W.get("el_col_lateral", 7.0)
@@ -373,7 +377,6 @@ func _stations() -> void:
 		var p = Vector3(s[0], 0, s[1])
 		var a = Vector3(W.el_frame.a[0], 0, W.el_frame.a[1])
 		p = a + tv * clampf((p - a).dot(tv), 0.0, float(W.el_frame.len))
-		if city.enabled: city.station(self,p,tv,nv,nm)
 		if nm == "ALLEGHENY" and W.has("ka_station"):
 			# t111u: K&A headhouse set piece (brick-banded piers, green windows, teal truss canopy, side stair); BoxShapes in the layout
 			var ks: Array = W.ka_station      # [s, l]
@@ -382,6 +385,7 @@ func _stations() -> void:
 			hn.rotation.y = atan2(-tv.z, tv.x)
 			ka_station_xf = Transform3D(Basis(Vector3.UP, hn.rotation.y), hn.position)
 			for mi in hn.find_children("*", "MeshInstance3D", true, false):
+				transit.clear_canopy(mi)
 				(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				(mi as MeshInstance3D).visibility_range_end = 420.0
 			add_child(hn)
@@ -1112,6 +1116,7 @@ func tick(dt: float) -> void:
 		if missions: missions.tick(dt, focus)
 		if pop: pop.tick(dt, focus)
 		strong.ladder_tick()
+		transit.interact_tick()
 		if patrols: patrols.tick()
 		var hl: String = strong.hud_line()
 		if hl == "" and raids: hl = raids.hint(focus)
@@ -1140,8 +1145,9 @@ func save_game() -> void:
 	if net_client: return          # t96u: the client never writes a save (not the host's, not its own)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(SAVE_DIR))
 	var p = L.player
+	var feet: Vector3 = transit.save_position(p)
 	var d = {"version": 3, "map": "osm_clearfield_tioga_g_frankford", "saved": Time.get_datetime_string_from_system(), "play_time": play_time,
-		"player": [p.global_position.x, p.global_position.y, p.global_position.z, p.yaw], "world": blocks.to_save(),
+		"player": [feet.x, feet.y, feet.z, p.yaw], "world": blocks.to_save(),
 		"raids": raids.to_save() if raids else {}, "missions": missions.to_save() if missions else {}}
 	var f = FileAccess.open(SAVE, FileAccess.WRITE)
 	if f:

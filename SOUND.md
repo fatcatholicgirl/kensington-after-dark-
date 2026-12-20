@@ -6,7 +6,7 @@ The FAL uses two shots captured at 1.5 m behind the rifle and 25 m in front of i
 
 The player MP5 and Glock 17 have **hybrid suppressed mixes**. Each uses its own weapon recording plus the sound of a suppressed 9 mm SIG Sauer P226. Neither source for the MP5 or Glock documents a suppressor. The original stealth, ammo and damage rules still apply.
 
-Inside houses, rain and traffic drop in level. Doors, footfalls, reloads and shots reflect off the room. A wall between the player and a gun can take the high frequencies out of the shot. Outside, the elevated railway has its own reflection and a passing train effect positioned along the track. The train is an audio effect.
+Inside houses, rain and traffic drop in level. Doors, footfalls, reloads and shots reflect off the room. A wall between the player and a gun can take the high frequencies out of the shot. Under the El, shots reflect off the viaduct. Each moving train carries its own rail sound. Pitch and volume follow its speed and fade as it stops at the platform.
 
 Use the SFX slider for combat and movement. Music / Ambience controls rain, street wash, trains and TV hum. Voice controls residents. The original voice recordings remain in place. A low cut and compressor even out their levels, and the second voice bus applies less pitch shifting.
 

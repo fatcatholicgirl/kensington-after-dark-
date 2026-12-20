@@ -56,9 +56,20 @@ func run() -> void:
 	check(audio.city != null and (audio.rain == null) == ("--daysky" in args), "weather")
 	var f: Dictionary = level.world.W.el_frame
 	player.global_position = Vector3(f.a[0], 0.1, f.a[1])
-	audio.rail_countdown = 0.0
 	audio._update_listener()
-	check(audio.room_bus == "UnderEl" and audio.rail_countdown > 0.0, "rail proximity")
+	check(audio.room_bus == "UnderEl", "under viaduct")
+	var el = level.world.transit
+	el.clock = 23.
+	el._physics_process(.016)
+	player.global_position = el.trains[0].body.global_position - Vector3.UP*11.
+	audio._update_listener()
+	audio._physics_process(.016)
+	check(audio.rail[0].playing and not audio.rail[1].playing, "only the nearby train sounds")
+	check(audio.rail[0].global_position.is_equal_approx(el.trains[0].body.global_position), "rail position")
+	el.clock = 1.
+	el._physics_process(.016)
+	audio._physics_process(1.)
+	check(not audio.rail[0].playing, "quiet at stop")
 	var id := "K-014-C"
 	level.world.prov(id).park(id)
 	main.enter_raid(id, "KICK")

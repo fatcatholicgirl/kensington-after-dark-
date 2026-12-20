@@ -381,9 +381,10 @@ func _pack_player(pl) -> PackedFloat32Array:
 	if pl.is_on_floor(): flags |= 128
 	flags |= clampi(pl.frags, 0, FRAG.CAPACITY) << 8
 	var p: Vector3 = pl.global_position
+	var el_time: float = pl.level.world.transit.clock if pl.level.world else -1.
 	return PackedFloat32Array([p.x, p.y, p.z, pl.yaw, pl.body_yaw, pl.pitch, pl.velocity.x, pl.velocity.y, pl.velocity.z,
 		a.crouch_target, a.raise_target, a.sprint_target, a.slide_target, a.aim_pitch, float(pl.gi), pl.hp, float(flags), float(a.blind), a.lean, float(scene_code()),
-		pl.cover_n.x, pl.cover_n.z, 1.0 if pl.cover_low else 0.0])
+		pl.cover_n.x, pl.cover_n.z, 1.0 if pl.cover_low else 0.0, el_time])
 
 ## t98u: which scene this machine shows (0 open world, 1+N row house K-0NN) - the partner's puppet only shows in the same one
 func scene_code() -> int:
@@ -396,6 +397,10 @@ func x_pstate(d: PackedFloat32Array) -> void:
 	var id := multiplayer.get_remote_sender_id()
 	if role == "client": id = 1
 	if puppets.has(id) and is_instance_valid(puppets[id]):
+		if role == "client" and d.size()>23 and d[23]>=0 and main.level and main.level.world:
+			# Late joiners get the host timetable. Ignore normal packet jitter.
+			var el = main.level.world.transit
+			if absf(wrapf(d[23]-el.clock,-el.LEG,el.LEG))>.25: el.clock = d[23]
 		puppets[id].push(d)
 		st.ps_rx += 1
 

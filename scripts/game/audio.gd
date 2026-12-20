@@ -17,10 +17,7 @@ var room_bus := "SFX"
 var rain: AudioStreamPlayer
 var city: AudioStreamPlayer
 var rain_db := -14.0
-var rail: AudioStreamPlayer3D
-var rail_start := Vector3.ZERO
-var rail_dir := Vector3.ZERO
-var rail_countdown := 6.0
+var rail: Array[AudioStreamPlayer3D] = []
 var update_in := 0.0
 var impact_cooldown := 0.0
 var casing_cooldown := 0.0
@@ -88,23 +85,16 @@ func _update_listener() -> void:
 	listener = level.player.global_position
 	indoors = _inside(listener + Vector3.UP * 0.65)
 	room_bus = "Inside" if indoors else "SFX"
-	if not rail: return
+	if rail.is_empty(): return
 	var f: Dictionary = level.world.W.el_frame
 	var a := Vector3(f.a[0], 0.0, f.a[1])
 	var t := Vector3(f.t[0], 0.0, f.t[1])
 	var closest := a + t * clampf((listener-a).dot(t), 0.0, f.len)
 	var dist := closest.distance_to(listener)
 	if not indoors and dist < 10.5 and listener.y < 6.0: room_bus = "UnderEl"
-	if rail_countdown <= 0.0 and dist < 55.0 and not indoors and not muted:
-		rail_dir = t if random.randf() < 0.5 else -t
-		rail_start = closest + Vector3.UP * 7.0 - rail_dir * 60.0
-		rail.global_position = rail_start
-		rail.play()
-		rail_countdown = random.randf_range(42.0, 76.0)
 
 func _physics_process(dt: float) -> void:
 	update_in -= dt
-	rail_countdown -= dt
 	impact_cooldown -= dt
 	casing_cooldown -= dt
 	if update_in <= 0.0:
@@ -113,9 +103,17 @@ func _physics_process(dt: float) -> void:
 	# Fade across thresholds, including fast entry or the roof shortcut.
 	if rain: rain.volume_db = move_toward(rain.volume_db, rain_db - (17.0 if indoors else 0.0), 31.0 * dt)
 	if city: city.volume_db = move_toward(city.volume_db, -21.0 if indoors else -9.0, 22.0 * dt)
-	if rail and rail.playing:
-		rail.global_position = rail_start + rail_dir * rail.get_playback_position() * 13.5
-		rail.volume_db = move_toward(rail.volume_db, -14.0 if indoors else -5.0, 21.0 * dt)
+	for i in rail.size():
+		var source := rail[i]
+		var train: Dictionary = level.world.transit.trains[i]
+		source.global_position = train.body.global_position
+		var audible: bool = not muted and train.speed>.02 and listener.distance_squared_to(source.global_position)<85.*85.
+		if audible and not source.playing: source.play()
+		if not source.playing: continue
+		var volume: float = lerpf(-24.,-5.,train.speed) - (10. if indoors else 0.)
+		source.pitch_scale = lerpf(.71,1.,train.speed)
+		source.volume_db = move_toward(source.volume_db,volume if audible else -48.,45.*dt)
+		if source.volume_db<=-48.: source.stop()
 
 func footstep(pos: Vector3, db: float) -> void:
 	if muted or listener.distance_squared_to(pos) > 26.0 * 26.0: return
@@ -227,12 +225,14 @@ func ambience(n: String, db: float) -> void:
 	if not level.world or not level.world.daysky:
 		rain = _bed(n, db)
 	if level.world and level.world.W.has("el_frame"):
-		rail = AudioStreamPlayer3D.new()
-		rail.stream = streams.rail_pass
-		rail.unit_size = 16
-		rail.max_distance = 85
-		rail.max_db = -3
-		rail.volume_db = -5
-		rail.bus = "Music"
-		add_child(rail)
+		for train in level.world.transit.trains:
+			var source := AudioStreamPlayer3D.new()
+			source.stream = streams.rail_pass
+			source.unit_size = 16
+			source.max_distance = 85
+			source.max_db = -3
+			source.volume_db = -24
+			source.bus = "Music"
+			add_child(source)
+			rail.append(source)
 	_update_listener()

@@ -276,7 +276,7 @@ func _draw_x() -> void:
 	if not player.dead and not map_open:
 		for cue in sniper_alerts: _draw_sniper_alert(c, cue)
 	# ---- crosshair (gap grows with real bloom/spread)
-	if show_cross and not player.dead:
+	if show_cross and not player.dead and not player.riding:
 		var sp: float = player.spread_deg()
 		var fov: float = player.cam.fov
 		var gap: float = 3.0 + tan(deg_to_rad(sp)) / tan(deg_to_rad(fov * 0.5)) * H * 0.5

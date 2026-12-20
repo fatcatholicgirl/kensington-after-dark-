@@ -187,34 +187,6 @@ func parts(w, model: String) -> Array:
 		return [base,w._commit(slats,w.mat.wood)]
 	return []
 
-func station(w, p: Vector3, tv: Vector3, nv: Vector3, name: String) -> void:
-	# The elevated platforms share the El tangent. The two approach signs
-	# face along the avenue. Keep all new canopy detail over the street.
-	var along := Basis(Vector3.UP,atan2(-tv.z,tv.x))
-	var frame := SurfaceTool.new()
-	frame.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var roof := SurfaceTool.new()
-	roof.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for side in [-1.,1.]:
-		var z: float = side*4.4
-		w._bx(frame,Vector3(0,8.63,z),Vector3(78,.33,2.6))
-		w._bx(frame,Vector3(0,9.3,side*5.63),Vector3(78,.91,.11))
-		w._bx(roof,Vector3(0,11.9,z),Vector3(73,.19,3.5))
-		w._bx(roof,Vector3(0,11.64,side*6.1),Vector3(73,.48,.12))
-		for k in range(-9,10):
-			w._bx(frame,Vector3(4.*k,10.26,side*5.48),Vector3(.14,3.04,.14))
-			w._bx(frame,Vector3(4.*k,11.74,z),Vector3(.17,.19,3.2))
-		var facing := Basis(Vector3.UP,atan2(nv.x*side,nv.z*side))
-		signboard(w,p+nv*side*6.21+Vector3.UP*10.55,facing,name+"   /   M",w.mat.kiosk_trim,8,1.23,180.)
-		var end := Basis(Vector3.UP,atan2(tv.x*side,tv.z*side))
-		signboard(w,p+tv*side*30+Vector3.UP*6.45,end,name+"   STATION",w.mat.kiosk_trim,8,.85,160.)
-	for pair in [w._commit(frame,w.mat.iron),w._commit(roof,w.mat.kiosk_trim)]:
-		var mi := MeshInstance3D.new()
-		mi.mesh = pair[0]
-		mi.transform = Transform3D(along,p)
-		mi.visibility_range_end = 300
-		w.add_child(mi)
-
 # Four uneven lobes in one mesh. Reuse the existing instanced trunk.
 func canopy() -> ArrayMesh:
 	var leaf := SphereMesh.new()

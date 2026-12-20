@@ -4,6 +4,19 @@ Open World has 206 jobs across 72 blocks. The 145 indoor missions and
 10 row houses each have their own room arrangement. Street entrances,
 mission IDs and previous first clears carry over. No station bosses are included.
 
+## Ride the El
+
+Find Allegheny or Tioga on the Open World map. Follow the M signs to
+the sidewalk stairs on either side of Kensington Avenue. At a marked
+kiosk or the Allegheny headhouse, G or D-pad Up goes straight to the
+platform. The EXIT sign upstairs marks the shortcut back to the street.
+
+Watch the countdown and approach an open door. Press G or D-pad Up to
+board. You can step off again before the doors close. The trip takes
+36 seconds once the train starts moving. Look around from the window
+and your squad will rejoin you on the other platform when the doors
+open. A save made in transit resumes on the departure platform.
+
 ## Moving in cover
 
 Hold movement directly into a nearby wall, parked car or barricade

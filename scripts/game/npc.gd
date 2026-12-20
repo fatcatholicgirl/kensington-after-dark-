@@ -101,6 +101,7 @@ func setup(lv, model: String, wid: String, _team: String, _arch: String) -> void
 	react *= randf_range(0.85, 1.2)
 	think = randf() * 0.15                # stagger the AI so 18 guards never think on the same frame
 	if team == "squad":
+		collision_mask |= 32 # El platform edges
 		state = S.FOLLOW
 		combat_t = -10.0
 	actor.footstep.connect(func(_s): level.audio.footstep(global_position, -12.0))
@@ -281,6 +282,7 @@ func _physics_process(dt: float) -> void:
 	PROF.add("npc_phys", _pt0)
 
 func _physics_process_x(dt: float) -> void:
+	if team == "squad" and level.player.riding: return
 	clock += dt
 	if _still < 3 or Engine.get_physics_frames() % 4 == 0: _update_hitboxes()   # standing guards: hit boxes at 15 Hz
 	if dead:
