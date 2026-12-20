@@ -72,6 +72,7 @@ func build(m: String, camera: Camera3D, h) -> void:
 		raid = RAID.new()
 		add_child(raid)
 		raid.build(self)
+		audio.ambience("rain_loop", -14)
 	elif mode == "open":
 		world = WORLD.new()
 		add_child(world)

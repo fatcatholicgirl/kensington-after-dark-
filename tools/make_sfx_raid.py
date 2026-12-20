@@ -1,10 +1,12 @@
 """AF-5 raid sfx (22.05 kHz mono 16-bit, same as tools/make_sfx.py): door kick, breach charge, flashbang, door creak, tv hum."""
 import numpy as np, wave
+import os
+os.makedirs("build/legacy_sfx", exist_ok=True)
 SR = 22050
 rng = np.random.default_rng(7)
 def save(n, x):
     x = np.clip(x / max(1e-6, np.abs(x).max()) * 0.92, -1, 1)
-    w = wave.open(f'assets/sfx/{n}.wav', 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
+    w = wave.open(f'build/legacy_sfx/{n}.wav', 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
     w.writeframes((x * 32767).astype('<i2').tobytes()); w.close(); print(n, len(x) / SR)
 def t(d): return np.arange(int(SR * d)) / SR
 def lp(x, a):

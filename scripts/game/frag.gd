@@ -65,7 +65,7 @@ func _physics_process(dt: float) -> void:
 		var impact := maxf(0.0, -velocity.dot(normal))
 		time *= clampf(hit.get_remainder().length() / motion.length(), 0.0, 1.0)
 		velocity = velocity.slide(normal) * 0.78 + normal * impact * 0.46
-		if impact > 2.0: L.audio.play3d("casing", global_position, -4)
+		if impact > 2.0: L.audio.play3d("frag_bounce", global_position, clampf(impact - 13.0, -11.0, -2.0))
 		if normal.y > 0.65 and velocity.length() < 1.5:
 			resting = true
 			velocity = Vector3.ZERO
@@ -113,7 +113,7 @@ static func credit(level, hits: Array) -> void:
 		if h[2]: level.player.stats.kills += 1
 
 static func effect(level, pos: Vector3) -> void:
-	level.audio.play3d("breach_boom", pos, 0.0, 0.04)
+	level.audio.play3d("grenade_boom", pos, 0.0, 0.04)
 	level.fx.flash_light(pos, 16.0)
 	for i in 10:
 		var normal := Vector3(1, 0.45, 0).rotated(Vector3.UP, TAU * i / 10.0)

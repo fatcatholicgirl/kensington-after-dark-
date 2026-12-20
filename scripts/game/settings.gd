@@ -6,7 +6,7 @@ extends RefCounted
 
 const PATH := "user://settings.cfg"
 const KEYS := ["master", "sfx", "music", "voice"]
-const LABELS := ["MASTER", "SFX  (guns, steps, hits)", "MUSIC / AMBIENCE  (rain)", "VOICE  (residents)"]
+const LABELS := ["MASTER", "SFX  (guns, steps, hits)", "MUSIC / AMBIENCE  (city, rain)", "VOICE  (residents)"]
 const BUS := {"master": "Master", "sfx": "SFX", "music": "Music", "voice": "Voice"}
 const DEF := {"master": 0.8, "sfx": 0.85, "music": 0.6, "voice": 1.0}
 static var vol := {}
@@ -26,8 +26,44 @@ static func ensure_buses() -> void:
 		var j := AudioServer.bus_count - 1
 		AudioServer.set_bus_name(j, "VoiceF")
 		AudioServer.set_bus_send(j, "Voice")
-		var ps := AudioEffectPitchShift.new(); ps.pitch_scale = 1.3; ps.oversampling = 4
+		var ps := AudioEffectPitchShift.new(); ps.pitch_scale = 1.12; ps.oversampling = 4
 		AudioServer.add_bus_effect(j, ps)
+
+	# Bus creation is shared by the menu, level reloads and the sliders.
+	for b in ["Inside", "UnderEl", "Obstructed"]:
+		if AudioServer.get_bus_index(b) >= 0: continue
+		AudioServer.add_bus()
+		var i := AudioServer.bus_count - 1
+		AudioServer.set_bus_name(i, b)
+		AudioServer.set_bus_send(i, "SFX")
+		if b == "Obstructed":
+			var wall := AudioEffectLowPassFilter.new()
+			wall.cutoff_hz = 1450.0
+			wall.resonance = 0.25
+			AudioServer.add_bus_effect(i, wall)
+		else:
+			var room := AudioEffectReverb.new()
+			room.room_size = 0.26 if b == "Inside" else 0.48
+			room.predelay_msec = 9.0 if b == "Inside" else 33.0
+			room.damping = 0.71 if b == "Inside" else 0.38
+			room.wet = 0.18 if b == "Inside" else 0.13
+			room.dry = 0.96
+			AudioServer.add_bus_effect(i, room)
+	var voice := AudioServer.get_bus_index("Voice")
+	if AudioServer.get_bus_effect_count(voice) == 0:
+		var cut := AudioEffectHighPassFilter.new()
+		cut.cutoff_hz = 82.0
+		cut.resonance = 0.2
+		AudioServer.add_bus_effect(voice, cut)
+		var comp := AudioEffectCompressor.new()
+		comp.threshold = -18.0
+		comp.ratio = 2.7
+		comp.gain = 2.0
+		AudioServer.add_bus_effect(voice, comp)
+	if AudioServer.get_bus_effect_count(0) == 0:
+		var limiter := AudioEffectHardLimiter.new()
+		limiter.ceiling_db = -1.2
+		AudioServer.add_bus_effect(0, limiter)
 
 static func load_apply() -> void:
 	ensure_buses()

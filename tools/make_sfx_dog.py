@@ -1,6 +1,7 @@
-"""t109u phase 3: procedural guard-dog sfx (no assets licence needed) -> assets/sfx/dog_bark.wav, dog_growl.wav (22050 Hz mono 16-bit)"""
+"""t109u phase 3: procedural guard-dog sfx (no assets licence needed) -> build/legacy_sfx/dog_bark.wav, dog_growl.wav (22050 Hz mono 16-bit)"""
 import numpy as np, wave, os
 os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+os.makedirs("build/legacy_sfx", exist_ok=True)
 SR = 22050
 rng = np.random.default_rng(1977)
 
@@ -22,7 +23,7 @@ def bark(dur, f0, f1, gain):
 def write(name, x):
     x = x / (np.max(np.abs(x)) + 1e-9) * 0.89
     x = np.concatenate([x, np.zeros(int(SR * 0.04))])
-    with wave.open('assets/sfx/%s.wav' % name, 'wb') as w:
+    with wave.open('build/legacy_sfx/%s.wav' % name, 'wb') as w:
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
         w.writeframes((x * 32767).astype('<i2').tobytes())
     print(name, len(x) / SR, 's')

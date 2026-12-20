@@ -53,7 +53,7 @@ func setup(lv, id: int, k: int, model: String, wid: String, tm: String) -> void:
 		actor.raise_speed = 9.0
 	if kind == 1:
 		actor.lod = true; actor.lod_div = 2
-	actor.footstep.connect(func(_s): if not actor.lod: level.audio.play3d("step_%d" % (randi() % 3), global_position, -12.0, 0.1))
+	actor.footstep.connect(func(_s): if not actor.lod: level.audio.footstep(global_position, -12.0))
 	body_b = _box("body", 0.0)
 	head_b = _box("head", 0.15)
 	visible = false              # until the first snapshot places it

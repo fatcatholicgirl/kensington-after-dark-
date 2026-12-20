@@ -69,6 +69,11 @@ func speak(n, cat: String, hud, urgent := false) -> float:
 			p = AudioStreamPlayer3D.new(); p.unit_size = 6.0; p.max_distance = HEAR + 8.0; p.max_db = 4.0
 			p.position = Vector3(0, 1.6, 0); n.add_child(p); n.vplayer = p
 		p.bus = "VoiceF" if n.female else "Voice"
+		# Keep the Voice slider and the speaker's pitch even across a wall.
+		var pos: Vector3 = p.global_position
+		var muffled: bool = n.L.audio.obstructed(pos, n.L.audio.listener.distance_to(pos))
+		p.attenuation_filter_cutoff_hz = 1850.0 if muffled else 8200.0
+		p.volume_db = -8.0 if muffled else 0.0
 		p.pitch_scale = n.vpitch
 		p.stream = s; p.play()
 	busy_until = clock + dur / n.vpitch + 0.7

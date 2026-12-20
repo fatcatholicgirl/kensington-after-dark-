@@ -103,7 +103,7 @@ func setup(lv, model: String, wid: String, _team: String, _arch: String) -> void
 	if team == "squad":
 		state = S.FOLLOW
 		combat_t = -10.0
-	actor.footstep.connect(func(_s): level.audio.play3d("step_%d" % (randi() % 3), global_position, -12.0, 0.1))
+	actor.footstep.connect(func(_s): level.audio.footstep(global_position, -12.0))
 
 func _hitbox(part: String, sh: Shape3D, r: float) -> StaticBody3D:
 	var b = StaticBody3D.new()
@@ -903,6 +903,7 @@ func _fire_at(tgt, acc_scale := 1.0, blind := false) -> void:
 		hit = false
 		level.fx.puff(end, "spark", r.normal)
 		level.fx.hole(end, r.normal)
+		level.audio.impact(r, -9.0)
 	level.fx.tracer(mz, end, 0.07)
 	gun.show_flash()
 	actor.kick(0.8)

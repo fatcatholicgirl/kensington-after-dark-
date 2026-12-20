@@ -933,10 +933,20 @@ func _build_chunk(key: String) -> void:
 		city_collision.append_array(roof_faces)
 	# collision: everything that is drawn and solid, nothing else
 	var sb = StaticBody3D.new(); root.add_child(sb)
+	var surfaces := {}
+	for prop in ["pole", "rh_street_lamp", "rh_street_lamp_dead", "hydrant", "ka_signal_pole", "rh_trash_can", "ka_bus", "rubble_wood"]:
+		for inst in c.inst.get(prop, []):
+			surfaces[Vector2(inst[0], inst[1])] = "wood" if prop == "rubble_wood" else "metal"
 	for bx in c.boxes:
 		if cutc and _cut_box(sb, bx, cleared_props): continue
 		var cs = CollisionShape3D.new(); var bs = BoxShape3D.new()
 		bs.size = Vector3(max(bx[3], 0.05), max(bx[4], 0.05), max(bx[5], 0.05)); cs.shape = bs
+		# A single physics body can contain both a vehicle and a brick wall.
+		var material_key := Vector2(bx[0], bx[1])
+		if bx[6] == 0.02 and bs.size.x >= 4.6 and bs.size.x <= 5.2 and bs.size.z >= 1.8 and bs.size.z < 2.1:
+			cs.set_meta("surface", "metal")
+		elif surfaces.has(material_key):
+			cs.set_meta("surface", surfaces[material_key])
 		cs.transform = Transform3D(Basis(Vector3.UP, bx[2]), Vector3(bx[0], bx[6] + bx[4] * 0.5, bx[1]))
 		sb.add_child(cs)
 	for r in c.get("ramps", []):

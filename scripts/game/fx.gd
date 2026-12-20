@@ -200,6 +200,8 @@ func _process_x(dt: float) -> void:
 				m.global_position += v * dt
 				m.rotate_x(d[3].x * dt); m.rotate_z(d[3].z * dt)
 				if m.global_position.y < d[4] + 0.02:
+					if v.y < -3.0 and m.mesh == casing_mesh:
+						get_parent().audio.casing(m.global_position)
 					m.global_position.y = d[4] + 0.02
 					v = Vector3(v.x * 0.3, -v.y * 0.25 if abs(v.y) > 1.5 else 0.0, v.z * 0.3)
 					d[3] = (d[3] as Vector3) * 0.4

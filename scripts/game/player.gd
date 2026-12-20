@@ -282,7 +282,7 @@ func press_frag() -> void:
 		level.hud.say("NO FRAGS  -  FIND AN AMMO CRATE", 1.5)
 		return
 	actor.throw_t = 0.0
-	level.audio.play("switch", -5)
+	level.audio.play("frag_pin", -4)
 
 func press_switch(i: int) -> void:
 	if i == gi or actor.throw_t >= 0.0 or actor.switch_t >= 0.0 or dead:
@@ -642,12 +642,12 @@ func _shoot() -> void:
 		_apply_hit(trace.hit, trace.direction, d)
 	if level.net and level.net.role != "": level.net.local_shot(mz, aimp, d.sfx)     # t96u co-op
 	if g.suppressed:
-		level.audio.play(d.sfx + "_quiet", -9.0, 0.05)
+		level.audio.play(d.sfx + "_quiet", -9.0, 0.018)
 	else:
 		level.fx.tracer(mz, aimp, 0.05)
 		g.show_flash()
 		level.fx.flash_light(mz, 1.3)
-		level.audio.play(d.sfx + "_shot", 0.0, 0.05)
+		level.audio.play(d.sfx + "_shot", 0.0, 0.018)
 	if g.eject:
 		level.fx.casing(g.eject.global_position, actor.global_transform.basis * Vector3(-2.2, 1.6, -0.4) + velocity, g.id == "fn_fal")
 	# recoil: most of the kick returns (Fortnite-style), a little stays (pattern climbs slightly)
@@ -680,6 +680,7 @@ func _apply_hit(hit: Dictionary, dir: Vector3, d: Dictionary) -> void:
 			return
 		var killed: bool = npc.take_damage(dmg, dir, head, self, false, d.sfx in DB.SUPPRESSED_SFX)
 		level.fx.puff(hit.position, "blood", -dir)
+		level.audio.play3d("hit_body", hit.position, -7.0)
 		if npc.team == "enemy" or npc.is_dummy:
 			stats.hits += 1
 			if head: stats.heads += 1
@@ -698,8 +699,7 @@ func _apply_hit(hit: Dictionary, dir: Vector3, d: Dictionary) -> void:
 		level.fx.puff(hit.position, "spark", hit.normal)
 		level.fx.puff(hit.position, "dust", hit.normal)
 		level.fx.hole(hit.position, hit.normal)
-		if randf() < 0.5:
-			level.audio.play3d("impact", hit.position, -8)
+		level.audio.impact(hit, -6.0)
 
 func _try_reload() -> bool:
 	var g = gun()
@@ -718,7 +718,7 @@ func _on_anim(ev: String) -> void:
 			if level.net and level.net.is_client(): level.net.request_frag(dir)
 			else: level.throw_frag(self, dir)
 		"mag_out":
-			level.audio.play("mag_out", -4)
+			level.audio.play("glock_mag_out" if g.d.sfx == "glock" else "mag_out", -4)
 			if g.parts.has("mag"):
 				var m: Node3D = g.parts["mag"]
 				var mi = m as MeshInstance3D
@@ -727,7 +727,7 @@ func _on_anim(ev: String) -> void:
 				if mi:
 					level.fx.drop(mi, m.global_transform, actor.global_transform.basis * Vector3(0.3, -1.0, 0.4) + velocity * 0.5)
 		"mag_in":
-			level.audio.play("mag_in", -3)
+			level.audio.play("glock_mag_in" if g.d.sfx == "glock" else "mag_in", -3)
 			var need: int = int(g.d.mag) - g.ammo
 			var take: int = min(need, g.reserve)
 			g.ammo += take
@@ -868,7 +868,10 @@ func _physics_process_x(dt: float) -> void:
 			coyote = 0.0
 			buf_jump = -1.0
 			if crouched: crouched = false
+	var fall_speed := -velocity.y
 	move_and_slide()
+	if not on_floor and is_on_floor() and fall_speed > 3.2:
+		level.audio.play3d("land", global_position, clampf(fall_speed - 11.0, -8.0, 0.0))
 	# crouch capsule
 	var cs = shape.shape as CapsuleShape3D
 	var hgt := lerpf(1.8, 1.2, _crouch_weight())
@@ -931,7 +934,7 @@ func _try_vault() -> bool:
 	acc_s = Vector3.ZERO
 	actor.start_vault(vault_len)
 	actor.vault_hand = actor.global_transform.affine_inverse() * (vault_top + Vector3(0, 0.03, 0))
-	level.audio.play3d("step_1", global_position, -2)
+	level.audio.footstep(global_position, -2.0)
 	_leave_cover()
 	return true
 
@@ -1134,7 +1137,7 @@ func _hide_near(cpos: Vector3) -> void:
 
 func _on_step(side: int) -> void:
 	var p: Vector3 = actor.global_position
-	level.audio.play3d("step_%d" % (randi() % 3), p, -10.0 if crouched else -4.0, 0.1)
+	level.audio.footstep(p, -12.0 if crouched else (-1.0 if actor.sprint > 0.5 else -5.0))
 
 func _dbg_guns() -> void:
 	for g in guns:

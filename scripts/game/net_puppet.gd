@@ -50,7 +50,7 @@ func setup(lv, id: int, nm: String, pos: Vector3) -> void:
 	actor = ACTOR.new()
 	add_child(actor)
 	actor.setup("assets/characters/v3_reid.glb")
-	actor.footstep.connect(func(_s): level.audio.play3d("step_%d" % (randi() % 3), global_position, -10.0, 0.1))
+	actor.footstep.connect(func(_s): level.audio.footstep(global_position, -10.0))
 	for wid in DB.ORDER:
 		var w = WEAPON.new()
 		w.setup(wid, true)

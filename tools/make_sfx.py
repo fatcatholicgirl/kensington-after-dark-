@@ -1,6 +1,6 @@
 """Procedural PS2-ish SFX (22.05 kHz mono 16-bit WAV) for the gunplay prototype. No samples, all synthesized."""
 import numpy as np, wave, os, math
-SR = 22050; OUT = 'assets/sfx'; os.makedirs(OUT, exist_ok=True)
+SR = 22050; OUT = 'build/legacy_sfx'; os.makedirs(OUT, exist_ok=True)
 rng = np.random.default_rng(7)
 def t(d): return np.arange(int(SR * d)) / SR
 def noise(d): return rng.uniform(-1, 1, int(SR * d))

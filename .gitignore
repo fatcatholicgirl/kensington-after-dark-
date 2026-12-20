@@ -22,3 +22,5 @@ desktop.ini
 # --- session logs
 shots_log.txt
 shots_err.txt
+
+/build/legacy_sfx/

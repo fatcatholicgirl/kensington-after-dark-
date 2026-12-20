@@ -310,6 +310,8 @@ func box(parent: Node3D, c: Vector3, s: Vector3, mat: Material, collide := true)
 		var sb = StaticBody3D.new()
 		var cs = CollisionShape3D.new(); var bs := BoxShape3D.new(); bs.size = s
 		cs.shape = bs; sb.add_child(cs); mi.add_child(sb)
+		if mat == M.get("wood") or mat == M.get("trim"): sb.set_meta("surface", "wood")
+		if mat == M.get("alu") or mat == M.get("brass") or mat == M.get("metal"): sb.set_meta("surface", "metal")
 	return mi
 
 ## wall running along X at constant z. holes: [x0, x1, top_y(, bottom_y)]
@@ -394,6 +396,7 @@ func door(name: String, hinge: Vector3, base_ry: float, glb: String, room: Strin
 	var sb = StaticBody3D.new()
 	var cs = CollisionShape3D.new(); var bs := BoxShape3D.new(); bs.size = Vector3(w - 0.02, 2.04, 0.07)
 	cs.shape = bs; cs.position = Vector3(w * 0.5, 1.025, 0); sb.add_child(cs)
+	sb.set_meta("surface", "wood")
 	sb.add_to_group(&"cover_excluded")  # A swinging leaf is never a stable wall.
 	piv.add_child(sb)
 	var d = {"name": name, "piv": piv, "base": base_ry, "ang": 0.0, "target": 0.0, "speed": 2.4, "open": false, "room": room, "blown": false, "swing": swing, "w": w}
@@ -855,6 +858,7 @@ func build(lv) -> void:
 		if mtype != "":       # t108u: match the outdoor mission marker
 			var dn := Node3D.new(); dn.name = "mis_deco"; exterior.add_child(dn); dn.position = Vector3(-1.6, 0, FACE_Z if inworld else 0.02)     # t160u: on the redrawn facade, like on the street
 			preload("res://scripts/game/missions.gd").build_door(dn, mtype, preload("res://scripts/game/missions.gd").make_mats(), false, 0.0, false)
+	if tv_light: L.audio.television(tv_light)
 	_build_roof()
 	if not door_by.has(edoor): edoor = "front"
 	if mtype == "trap_house":
