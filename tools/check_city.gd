@@ -2,6 +2,7 @@
 extends SceneTree
 
 const STARTS := {
+	"Kensington Avenue shops": Vector3(122.01, 0.28, -76.06),
 	"Allegheny": Vector3(153, 0.20, -108),
 	"Harrowgate Park": Vector3(801.77, 0.25, -451.2),
 	"Tioga": Vector3(755, 0.25, -535)
@@ -64,4 +65,7 @@ func run() -> void:
 			if player.test_move(player.global_transform, d * 1.2):
 				failures.append(name + " blocked " + str(d))
 	print("City launch points and F3. Failures ", failures)
+	main.queue_free()
+	var end := Time.get_ticks_msec()+400
+	while Time.get_ticks_msec()<end: await process_frame
 	quit(0 if failures.is_empty() else 1)

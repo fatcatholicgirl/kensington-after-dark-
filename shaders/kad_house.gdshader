@@ -30,6 +30,10 @@ void vertex() {
 		UV.y = mix(0.113, 0.51, UV.y);
 		front = -2.0;
 	}
+	// Ground-floor signs and glass now project out from the masonry.
+	if (INSTANCE_CUSTOM.a > 0.08 && INSTANCE_CUSTOM.a < 0.22) {
+		UV.y *= floor(cdat.r*nvar) >= 50.0 ? 0.66 : 0.52;
+	}
 	float w = length(MODEL_MATRIX[0].xyz);
 	float h = length(MODEL_MATRIX[1].xyz);
 	// nominal painted cell size in metres (the painter paints 4.8 m wide / 7.6 or 10.4 m tall, warehouses 9.6 x 9.0)
@@ -47,6 +51,12 @@ void fragment() {
 		col = a.rgb;
 		if (a.a > 0.02) {
 			vec2 bu = vec2(UV.x * csize.x / 0.84, UV.y * csize.y / 0.6);
+			if (city_fronts) {
+				// Use shared, metre-scale courses even on irregularly wide bays.
+				bu = vec2(dot(wpos.xz,vec2(wn.z,-wn.x)) / 0.84,-wpos.y / 0.6);
+				vec3 fired = texture(brick,bu*vec2(.125,.125)).rgb;
+				col *= mix(vec3(1.0),vec3(.75)+.52*fired,a.a);
+			}
 			float d = texture(bdetail, bu).r * 2.0;
 			col *= mix(1.0, d, a.a * bd_k);
 		}
@@ -56,6 +66,8 @@ void fragment() {
 			float jamb = smoothstep(0.0, 0.035, min(UV.x, 1.0 - UV.x));
 			float coping = smoothstep(0.012, 0.068, UV.y);
 			float base = smoothstep(0.12, 1.15, wpos.y);
+			float runoff = texture(bdetail,vec2(wpos.x+wpos.z*.57, wpos.y*.1)*.39).r;
+			col *= mix(vec3(.82,.79,.75),vec3(1.05,1.03,.99),runoff);
 			col *= (0.72 + 0.28 * jamb) * (0.57 + 0.43 * coping) * (0.54 + 0.38 * base);
 		}
 		em = texture(emis, uv).rgb * cdat.g * emis_k;

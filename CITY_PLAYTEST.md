@@ -10,13 +10,21 @@ To launch from source with Godot 4.7.2, run the following command from the proje
 godot res://game.tscn -- --mode=open --windowed --meter --savedir=city
 ```
 
+## Kensington Avenue shops and street traffic
+
+Run **Kensington Avenue Shops.bat** to start by Remy Mini Market in daylight. This shortcut uses its own test save. The normal Open World start keeps the night setting. To compare frame rates, add `--notraffic` after `--mode=open` to disable civilian drivers.
+
+46 shopfronts use trading names or shortened business names from Philadelphia's L&I business license records. Of these, 18 are on Kensington Avenue. The matching step projects the licensed site onto its named street, matches the side and facing of the frontage, and allows a maximum 12 m shift along the road. It only uses regular exterior panels. Real shops don't replace raid entrances. Sign colors, layouts, grilles, displays and product labels are original illustrations. The records do not establish which businesses are open today or exactly what their signs look like.
+
+Civilian drivers follow 25 paths covering 18 streets. Route lengths add up to 12.9 km including opposing lanes. The generator uses OSM direction tags and checks a van's footprint against parked cars, mapped curbs and static obstacles every half metre. It trims obstructed ends. Drivers follow their streets through the intersections, slow for actors and stop for crossing traffic. Routes recycle at their ends. These cars are local street scenery, separate from courier and pursuit missions. They are not player vehicles. Co-op does not replicate the ambient traffic simulation.
+
 ## Map
 
 The 72 playable blocks follow Philadelphia's mapped curb outlines in the game's meter-scale coordinate frame. The sidewalk mesh, curb ramps, territory map and parcel clipping use the same outlines. This replaces 11 blocks that had invented mid-block street cuts. It also removes or realigns parked cars along the altered curbs. The Russell Street cover test and mission vehicles keep their existing anchors.
 
 The build uses 3,239 of 3,295 building outlines. More recent vacancy records cover most of 25 footprints. Another 31 lose too much usable area to street, doorway or gameplay clearances. The game preserves 234 playable exterior shells at existing activity locations. An additional 2,265 footprints beyond the boundary contribute to the distant skyline only. Adjacent background roofs of similar height are merged.
 
-Approximate heights come from L&I, with story-based estimates for gaps. OPA descriptions guide facade selection, supplemented by 95 city land-use matches. The generator assigns one of three roof shades from median brightness within each footprint in the city's 2025 aerial imagery. These estimates can include tree cover, shadows and neighboring roofs. The illustrated materials, windows, trim, porches, doors, murals and fictional shop signs are artistic interpretations. Current street photography has not been verified facade by facade.
+Approximate heights come from L&I, with story-based estimates for gaps. OPA descriptions guide facade selection, supplemented by 95 city land-use matches. The generator assigns one of three roof shades from median brightness within each footprint in the city's 2025 aerial imagery. These estimates can include tree cover, shadows and neighboring roofs. The illustrated materials, windows, trim, porches, doors, murals and remaining fictional shop signs are artistic interpretations. Current street photography has not been verified facade by facade.
 
 The game marks usable portions of 201 vacant parcels supported by both Water Department parcel boundaries and property assessments. It uses 309 inventoried tree positions after clearance checks. Harrowgate Park follows the municipal boundary with approximate paths. Platforms, canopies and signs at Allegheny and Tioga follow the existing El alignment. The generator clears 29 column positions at side streets, including their collision boxes.
 
@@ -30,7 +38,18 @@ The companion `tools/philadelphia_streets.json.gz` contains local curb rings in 
 
 Run `python3 tools/build_city.py` with Shapely 2.2 to regenerate `data/philadelphia.world` offline. It is gzip JSON prefixed with its little-endian uncompressed length. Run `python3 tools/city_paint.py` with Pillow to regenerate the original murals. Include the data, assets and shaders folders alongside the exported Windows executable and pack. The game should log "CITY Philadelphia exterior layer" when entering the open world.
 
+After generating the city, run these commands in order. They use the existing local street and footprint data, the selected public business names and map points in `tools/kensington_shops.json`, Shapely 2.2, Pillow, NumPy and the Liberation font family. They require no network requests. Keep the sign atlas and the ordered shop list together when updating Windows builds.
+
+```
+python3 tools/build_corridor.py
+python3 tools/paint_corridor.py
+```
+
+Ship `data/corridor.json`, `assets/kad/corridor.jpg` and `shaders/kad_house.gdshader` beside the normal content at their relative paths. The shop and route layer uses the same map projection as `tools/build_world_osm.py`. The OSM-derived route database in `data/corridor.json` is available under ODbL 1.0.
+
 ## Data credits
+
+The source for the shop list is the [Philadelphia business licenses table](https://phl.carto.com/api/v2/sql?q=SELECT%20address,business_name,licensetype%20FROM%20business_licenses%20LIMIT%201). The selection uses active or issued records inside the playable district with retail, food service or repair activity. The game data excludes personal contact details.
 
 City of Philadelphia open data is supplied as is and can lag changes on the ground. The building layer began with 2015 imagery and receives updates. The park paths use 2025 aerial imagery as a reference. The build contains no aerial imagery.
 
@@ -52,6 +71,7 @@ City of Philadelphia open data is supplied as is and can lag changes on the grou
 Run these from the project root with Godot 4.7.2. The location test checks the player capsule, nearby floor and F3 at launch. The doorway test walks both directions through every mission and raid entrance.
 
 ```
+godot --headless --fixed-fps 60 -s tools/check_corridor.gd -- --mode=open --savedir=traffic_check --god
 godot --headless --fixed-fps 60 -s tools/check_city.gd -- --mode=open --savedir=city_check --god
 godot --headless --fixed-fps 60 -s tools/check_doorways.gd -- --mode=open --savedir=doors --god
 godot --headless --fixed-fps 60 -s tools/check_parked_curbs.gd -- --mode=open --savedir=curb_checks

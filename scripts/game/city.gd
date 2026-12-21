@@ -5,6 +5,8 @@ extends RefCounted
 
 const AS = preload("res://scripts/assets.gd")
 const PATH = "data/philadelphia.world"
+var lanes := []
+var shops = preload("res://scripts/game/shopfronts.gd").new()
 var panel: ArrayMesh
 var enabled := false
 
@@ -17,6 +19,10 @@ func layout(world) -> Dictionary:
 			var raw := f.get_buffer(f.get_length() - 4).decompress(length, FileAccess.COMPRESSION_GZIP)
 			var data = JSON.parse_string(raw.get_string_from_utf8())
 			if data is Dictionary and data.get("city") == 1 and data.has("chunks"):
+				if FileAccess.file_exists(AS.path_abs("data/corridor.json")):
+					var corridor: Dictionary = world._json("data/corridor.json")
+					lanes = corridor.lanes
+					shops.setup(world,data.chunks,corridor.shops)
 				enabled = true
 				world.W.el_col_skip.append_array(data.get("open_spans", []))
 				for i in world.W.blocks.size():
@@ -83,6 +89,8 @@ func facades(world, root: Node3D, c: Dictionary, cut: bool) -> void:
 		mi.multimesh = mm
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(mi)
+	shops.detail(world,root,bays)
+	shops.stores(world,root,c,cut)
 	for e in c.get("blades",[]):
 		var basis := Basis(Vector3.UP,e[2])
 		signboard(root,Vector3(e[0],e[4],e[1])+basis.x*.93,basis,e[3],world.mat.sign,2.12,.32,47.)
@@ -120,6 +128,37 @@ func light_pools(fixtures: Dictionary) -> void:
 			var d := 11.0 if arm else 8.0
 			patches.append([e[0]+cos(e[2])*offset,e[1]-sin(e[2])*offset,0.,d,1.,d,.027])
 	if not patches.is_empty(): fixtures.light_pool = patches
+
+# Match the +X noses and dimensions of the street vehicle GLBs. The cropped
+# models have flat rear faces, so share this trim across the parked fleet too.
+func vehicle_trim(world, model: String) -> Array:
+	var half: float = {"veh_sedan":2.3,"veh_suv":2.4,"veh_van":2.55,"rh_sedan":2.35}[model]
+	var back := -half-.033
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_color(Color("222831"))
+	world._bx(st,Vector3(back,.335,0),Vector3(.08,.127,1.73))
+	world._bx(st,Vector3(back,.63,0),Vector3(.031,.18,1.61))
+	st.set_color(Color("9ba3a6"))
+	world._bx(st,Vector3(back-.043,.375,0),Vector3(.016,.029,1.69))
+	world._bx(st,Vector3(back-.018,.721,0),Vector3(.018,.027,1.48))
+	st.set_color(Color("efe6c7"))
+	world._bx(st,Vector3(back-.027,.585,0),Vector3(.02,.15,.335))
+	st.set_color(Color("28466c"))
+	world._bx(st,Vector3(back-.041,.652,0),Vector3(.01,.023,.335))
+	for j in 6:
+		world._bx(st,Vector3(back-.04,.585,(j-2.5)*.044),Vector3(.009,.062,.018))
+	for side in [-1.,1.]:
+		st.set_color(Color("911d21"))
+		world._bx(st,Vector3(back-.027,.704,.656*side),Vector3(.035,.158,.328))
+		st.set_color(Color("df9b55"))
+		world._bx(st,Vector3(back-.047,.666,.774*side),Vector3(.014,.067,.082))
+		st.set_color(Color("e6e0cb"))
+		world._bx(st,Vector3(back-.048,.692,.556*side),Vector3(.014,.044,.085))
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.roughness = .57
+	return world._commit(st,m)
 
 func parts(w, model: String) -> Array:
 	var st := SurfaceTool.new()

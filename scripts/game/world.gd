@@ -27,6 +27,7 @@ static var SAVE_DIR := "user://save"
 const PROPS := ["rh_trash_can", "rh_trash_bag", "prop_trash_bags", "rh_dumpster", "rh_recycle_bin", "rh_mailbox_usps", "prop_news_box", "grass_tufts", "rubble_wood", "rubble_concrete"]
 
 var transit
+var traffic
 var city = preload("res://scripts/game/city.gd").new()
 var L
 var W: Dictionary
@@ -98,6 +99,10 @@ func build(level) -> void:
 		for faces in lay.get("skyline", {}).values():
 			add_child(_tri_mesh(faces, mat.imp))
 	_stations()
+	if not city.lanes.is_empty() and "--notraffic" not in OS.get_cmdline_user_args():
+		traffic = preload("res://scripts/game/traffic.gd").new()
+		add_child(traffic)
+		traffic.setup(self,city.lanes)
 	_garage()
 	_ave_lines()
 	_lamp_index()
@@ -599,6 +604,8 @@ func _parts(model: String) -> Array:
 		for mi in n.find_children("*", "MeshInstance3D", true, false):
 			out.append([(mi as MeshInstance3D).mesh, (mi as MeshInstance3D).transform])
 		n.free()
+	if model in ["veh_sedan","veh_suv","veh_van","rh_sedan"]:
+		out.append(city.vehicle_trim(self,model))
 	parts[model] = out
 	return out
 
