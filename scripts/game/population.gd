@@ -417,7 +417,7 @@ func ambient_cat(n) -> String:
 	return "everyday"
 
 func talk(n, cat: String, urgent := false) -> float:
-	if not is_instance_valid(n) or n.dead or L.player == null: return 0.0
+	if not is_instance_valid(n) or n.dead or L.player == null or L.player.riding: return 0.0
 	if n.global_position.distance_to(L.player.global_position) > V.HEAR: return 0.0
 	if n.talk_cd > 0.0 and not urgent: return 0.0
 	if cat == "combat":

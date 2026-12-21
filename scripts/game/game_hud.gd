@@ -350,8 +350,11 @@ func _draw_x() -> void:
 		if prompt != "" and end_title == "":
 			_txt(Vector2(W * 0.5, H * 0.66), prompt, 12, Color(0.95, 0.9, 0.6, 0.95), true)
 	elif level and level.world and prompt != "" and end_title == "" and not map_open:
-		draw_rect(Rect2(W * 0.5 - 190, H * 0.66 - 13, 380, 18), Color(0, 0, 0, 0.45))
-		_txt(Vector2(W * 0.5, H * 0.66), prompt, 12, Color(0.95, 0.9, 0.6, 0.95), true)
+		# Leave the seated passenger and the subtitles clear of the route strip.
+		var line_y: float = H * (.92 if player.riding else .66)
+		var width: float = font.get_string_size(prompt,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x+26. if player.riding else 380.
+		draw_rect(Rect2(W * 0.5 - width*.5, line_y - 13, width, 18), Color(0, 0, 0, 0.6 if player.riding else .45))
+		_txt(Vector2(W * 0.5, line_y), prompt, 12, Color(0.95, 0.9, 0.6, 0.95), true)
 	if flash_a > 0.0:
 		draw_rect(Rect2(0, 0, W, H), Color(1.0, 0.98, 0.92, clamp(flash_a, 0.0, 1.0)))
 	var bt = clock - banner_t

@@ -1,5 +1,5 @@
-## El geometry, in metres along the track. Batch the details in two surfaces
-## (paint and luminous trim) and instance the same rolling stock on both lines.
+## El geometry, in metres along the track. Batch by finish
+## and instance the same rolling stock on both lines.
 extends RefCounted
 
 const STEEL = "466361"
@@ -29,6 +29,75 @@ func box(c: Vector3, size: Vector3, color: String, light := false) -> void:
 	st.set_color(Color(color))
 	w._bx(st, c, size)
 
+# Project tileable finishes in metres. The street box helper uses one
+# constant UV, which would sample just one pixel over the entire car.
+var skins := {}
+var details := {}
+
+func _skin(kind: String) -> StandardMaterial3D:
+	if skins.has(kind): return skins[kind]
+	var img := Image.create(128,128,false,Image.FORMAT_RGB8)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 9411
+	for y in 128:
+		var grain := rng.randf_range(.82,1.)
+		for x in 128:
+			var v := grain * rng.randf_range(.93,1.)
+			if kind=="rubber":
+				v = rng.randf_range(.58,.86)
+				if rng.randf()<.05: v = 1.
+				if x==0 or y==0: v = .38
+			elif kind=="cloth":
+				v = rng.randf_range(.68,.92)
+				if (x+y)%16<3 or (x-y)%24==0: v = 1.
+			img.set_pixel(x,y,Color(v,v,v))
+	img.generate_mipmaps()
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.albedo_texture = ImageTexture.create_from_image(img)
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	mat.roughness = .46 if kind=="metal" else .9
+	mat.metallic = .23 if kind=="metal" else 0.
+	skins[kind] = mat
+	return mat
+
+func panel(c: Vector3, size: Vector3, tint: String, kind := "metal") -> void:
+	if not details.has(kind):
+		var surface := SurfaceTool.new()
+		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+		surface.set_material(_skin(kind))
+		details[kind] = surface
+	var st: SurfaceTool = details[kind]
+	var cube := BoxMesh.new()
+	cube.size = size
+	var a := cube.get_mesh_arrays()
+	for i in a[Mesh.ARRAY_INDEX]:
+		var v: Vector3 = a[Mesh.ARRAY_VERTEX][i]
+		var n: Vector3 = a[Mesh.ARRAY_NORMAL][i]
+		var uv := Vector2(v.z if absf(n.x)>.5 else v.x,v.z if absf(n.y)>.5 else v.y)
+		st.set_color(Color(tint))
+		st.set_uv(uv * (Vector2(.74,2.3) if kind=="metal" else Vector2(1.8,1.8)))
+		st.set_normal(n)
+		st.add_vertex(c+v)
+
+# A single transparent face per pane keeps the tint consistent from
+# either side, including when the two trains pass each other.
+func glass(c: Vector3, width: float, height: float, cab := false) -> void:
+	if not details.has("glass"):
+		var surface := SurfaceTool.new()
+		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var mat := StandardMaterial3D.new()
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		mat.albedo_color = Color("456a82",.11)
+		surface.set_material(mat)
+		details["glass"] = surface
+	var dx := (Vector3.BACK if cab else Vector3.RIGHT)*width*.5
+	var dy := Vector3.UP*height*.5
+	for v in [-dx-dy,-dx+dy,dx+dy,-dx-dy,dx+dy,dx-dy]:
+		details["glass"].add_vertex(c+v)
+
 func finish() -> ArrayMesh:
 	var mesh := ArrayMesh.new()
 	for st in [paint, lit]:
@@ -38,6 +107,8 @@ func finish() -> ArrayMesh:
 		if st == lit: mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		st.set_material(mat)
 		st.commit(mesh)
+	for st in details.values(): st.commit(mesh)
+	details.clear()
 	_begin()
 	return mesh
 
@@ -130,54 +201,123 @@ func stairs(parent: Node3D, station: String, run: float, rise: float, side: floa
 	put(parent,finish())
 
 func car() -> ArrayMesh:
-	box(Vector3(0,-.17,0),Vector3(15.76,.34,2.68),EDGE)
-	box(Vector3(0,-.025,0),Vector3(15.74,.05,2.65),"7e898c")
+	box(Vector3(0,-.22,0),Vector3(15.8,.34,2.68),EDGE)
+	panel(Vector3(0,-.025,0),Vector3(15.8,.05,2.68),"687783","rubber")
 	box(Vector3(0,-.55,0),Vector3(8.3,.52,2.14),RUBBER)
-	box(Vector3(0,2.44,0),Vector3(15.76,.2,2.65),SILVER)
+	panel(Vector3(0,2.44,0),Vector3(15.8,.2,2.68),"e0e4df")
 	box(Vector3(0,2.57,0),Vector3(15.68,.14,2.25),"879499")
 	for side in [-1.,1.]:
 		for x in [-5.51,5.51]:
 			box(Vector3(x,-.67,side*.82),Vector3(2.92,.57,.38),RUBBER)
 			for dx in [-.88,.88]:
 				box(Vector3(x+dx,-.67,side*1.05),Vector3(.56,.38,.15),"424850")
-		box(Vector3(0,2.24,side*1.29),Vector3(15.75,.28,.1),SILVER)
-		box(Vector3(0,2.317,side*.74),Vector3(14.51,.06,.12),LAMP,true)
-		for x in [-6.69,0.,6.69]:
-			var length := 8.2 if x==0 else 2.38
-			box(Vector3(x,.48,1.29*side),Vector3(length,.96,.1),SILVER)
+		panel(Vector3(0,2.23,side*1.29),Vector3(15.8,.26,.1),"cdd5dc")
+		box(Vector3(0,2.31,side*.74),Vector3(15.7,.06,.19),EDGE)
+		box(Vector3(0,2.27,side*.74),Vector3(15.55,.04,.13),LAMP,true)
+		box(Vector3(0,2.06,side*.65),Vector3(15.5,.036,.036),GOLD)
+		for x in [-5.94,-3.28,-1.51,1.51,3.28,5.94]:
+			box(Vector3(x,1.975,.65*side),Vector3(.034,.17,.026),EDGE)
+			for edge in [-.064,.064]:
+				box(Vector3(x+edge,1.84,.65*side),Vector3(.021,.12,.023),GOLD)
+			for y in [1.9,1.78]:
+				box(Vector3(x,y,.65*side),Vector3(.148,.021,.023),GOLD)
+		for x in [-6.75,0.,6.75]:
+			var length := 8. if x==0 else 2.3
+			panel(Vector3(x,.48,1.29*side),Vector3(length,.96,.1),"dbe2e6")
 			box(Vector3(x,.76,1.345*side),Vector3(length,.23,.017),BLUE)
 			box(Vector3(x,.56,1.345*side),Vector3(length,.10,.017),RED)
 			for y in [.12,.22,.32,.42]:
 				box(Vector3(x,y,1.347*side),Vector3(length,.022,.025),"748185")
 			for y in [1.,2.06]:
 				box(Vector3(x,y,1.29*side),Vector3(length,.08,.11),RUBBER)
+			glass(Vector3(x,1.53,1.29*side),length,.98)
 			var panes := 5 if x==0 else 2
 			for i in panes+1:
-				box(Vector3(x+length*(float(i)/panes-.5),1.54,1.29*side),Vector3(.106,1.07,.11),RUBBER)
-			box(Vector3(x,.43,.999*side),Vector3(length-.24,.15,.5),"26587c")
-			box(Vector3(x,.7,1.19*side),Vector3(length-.24,.56,.086),"375e76")
-		for x in [-3.84,0.,3.84]:
-			box(Vector3(x,1.17,.62*side),Vector3(.04,2.34,.04),GOLD)
-		# Cab face, windshield surrounds and rooftop cooling grilles.
-		box(Vector3(7.83*side,1.17,0),Vector3(.12,2.34,2.6),RUBBER)
-		box(Vector3(7.9*side,.38,0),Vector3(.05,.78,2.61),SILVER)
-		box(Vector3(7.93*side,.69,0),Vector3(.025,.18,2.59),BLUE)
-		for z in [-.64,.64]:
-			box(Vector3(7.9*side,1.44,z),Vector3(.03,1.05,1.08),"344958")
+				var px: float = x+(length-.1)*(float(i)/panes-.5)
+				box(Vector3(px,1.54,1.29*side),Vector3(.1,1.07,.11),RUBBER)
+				panel(Vector3(px,1.54,1.29*side),Vector3(.057,1.08,.12),SILVER)
+		# Individual cushions, kick boards and support rails.
+		box(Vector3(0,.21,1.02*side),Vector3(7.76,.42,.43),"303d49")
+		panel(Vector3(0,.39,.99*side),Vector3(7.78,.08,.55),SILVER)
+		for i in 14:
+			var x := (i-6.5)*.55
+			panel(Vector3(x,.465,.989*side),Vector3(.536,.09,.522),"3173b2","cloth")
+			panel(Vector3(x,.76,1.174*side),Vector3(.536,.49,.113),"356da4","cloth")
+		for x in [-3.89,0.,3.89]:
+			box(Vector3(x,1.17,.65*side),Vector3(.037,2.34,.037),GOLD)
+			for y in [.035,2.05,2.305]:
+				box(Vector3(x,y,.65*side),Vector3(.066,.07,.066),SILVER)
+		for x in [-4.8,4.8]:
+			panel(Vector3(x,.006,1.19*side),Vector3(1.6,.012,.31),SILVER)
+			box(Vector3(x,.015,1.085*side),Vector3(1.6,.008,.06),GOLD)
+			for d in [-.82,.82]:
+				box(Vector3(x+d,1.05,1.285*side),Vector3(.05,2.1,.125),EDGE)
+		# Blue route strip above each bank of windows.
+		box(Vector3(0,2.21,1.232*side),Vector3(7.91,.137,.02),BLUE)
+		box(Vector3(0,2.21,1.22*side),Vector3(7.08,.013,.006),"a7cde0")
+		for j in range(-6,7):
+			box(Vector3(j*.59,2.21,1.217*side),Vector3(.062,.063,.015),LAMP,true)
 		box(Vector3(4.6*side,2.72,0),Vector3(3.2,.17,1.66),"657177")
 		for j in 12:
 			box(Vector3(4.6*side+j*.23-1.265,2.81,0),Vector3(.09,.025,1.35),EDGE)
 	return finish()
 
-# One mesh per sliding direction for all three cars. Only the platform side opens.
+func fit_cars(body: Node3D, car_mesh: Mesh, side: float) -> void:
+	for center in [-16.,0.,16.]:
+		put(body,car_mesh,Vector3.RIGHT*center)
+		var number := Label3D.new()
+		number.text = "M     %d" % (1132+int(center/16.)+(3 if side<0. else 0))
+		number.font_size = 56
+		number.pixel_size = .003
+		number.position = Vector3(center,2.22,1.35*side)
+		number.rotation.y = 0. if side>0. else PI
+		number.modulate = Color("12263c")
+		number.outline_size = 0
+		number.visibility_range_end = 50.
+		body.add_child(number)
+		for x in [-4.8,4.8]:
+			var label := Label3D.new()
+			label.text = "M   /   ALLEGHENY     •     TIOGA"
+			label.font_size = 48
+			label.pixel_size = .0018
+			label.position = Vector3(center+x,2.22,1.22*side)
+			label.rotation.y = PI if side>0. else 0.
+			label.modulate = Color("142c43")
+			label.outline_size = 0
+			label.visibility_range_end = 28.
+			body.add_child(label)
+	for end in [-1.,1.]:
+		# End caps only at the two cabs. Raised tread plates span the joints.
+		panel(Vector3(23.79*end,.48,0),Vector3(.21,.96,2.66),"cedbe2")
+		box(Vector3(23.89*end,.69,0),Vector3(.035,.18,2.6),BLUE)
+		box(Vector3(23.79*end,2.16,0),Vector3(.21,.36,2.66),RUBBER)
+		glass(Vector3(23.78*end,1.47,0),2.4,1.02,true)
+		for z in [-1.24,0.,1.24]:
+			box(Vector3(23.79*end,1.47,z),Vector3(.2,1.02,.17),RUBBER)
+		panel(Vector3(8.*end,0,0),Vector3(.38,.025,1.23),SILVER)
+		box(Vector3(8.*end,2.3,0),Vector3(.48,.16,2.67),RUBBER)
+		for z in [-1.,1.]:
+			box(Vector3(8.*end,1.12,.99*z),Vector3(.38,2.24,.73),RUBBER)
+			for i in range(-3,4):
+				box(Vector3(8.*end+.061*i,1.12,.99*z),Vector3(.034,2.24,.78),"34404a")
+			box(Vector3(8.*end,2.19,.35*z),Vector3(.42,.045,.06),LAMP,true)
+	put(body,finish())
+
 func doors(side: float, leaf: float) -> ArrayMesh:
 	for center in [-16.,0.,16.]:
 		for dx in [-4.8,4.8]:
-			var x: float = center+dx+.35*leaf
-			box(Vector3(x,1.05,1.357*side),Vector3(.69,2.10,.043),SILVER)
-			box(Vector3(x,1.5,1.358*side),Vector3(.48,.83,.052),"25414c")
-			box(Vector3(x-.328*leaf,1.03,1.359*side),Vector3(.033,2.06,.05),RUBBER)
-			box(Vector3(x,.24,1.36*side),Vector3(.49,.035,.06),GOLD,true)
+			var x: float = center+dx+.4*leaf
+			for y in [.49,2.01]:
+				panel(Vector3(x,y,1.387*side),Vector3(.795,.98 if y<1. else .18,.041),"d0d8df")
+			for d in [-.34,.34]:
+				panel(Vector3(x+d,1.45,1.387*side),Vector3(.115,.94,.041),SILVER)
+				box(Vector3(x+d*.82,1.45,1.387*side),Vector3(.036,.94,.05),RUBBER)
+			glass(Vector3(x,1.45,1.387*side),.54,.91)
+			for y in [.99,1.91]:
+				box(Vector3(x,y,1.387*side),Vector3(.59,.048,.05),RUBBER)
+			box(Vector3(x-.38*leaf,1.05,1.387*side),Vector3(.038,2.1,.052),RUBBER)
+			box(Vector3(x,.24,1.387*side),Vector3(.49,.035,.06),GOLD)
+			box(Vector3(x,.75,1.387*side),Vector3(.49,.074,.055),RED)
 	return finish()
 
 func headlights() -> ArrayMesh:

@@ -325,8 +325,10 @@ func tick(dt: float, p: Vector3) -> void:
 		blink = b
 		mats.amber.emission_energy_multiplier = 2.6 if b else 0.5
 	if not w.net_client:
-		_courier_tick(dt, foci)
-		_pursuit_tick(dt, foci)
+		# Don't start street objectives just by passing overhead. Already
+		# active encounters continue to simulate when the player leaves.
+		if cur!="" or not L.player.riding: _courier_tick(dt, foci)
+		if pcur!="" or not L.player.riding: _pursuit_tick(dt, foci)
 		_drive_tick(dt)
 	else:
 		_client_tick()

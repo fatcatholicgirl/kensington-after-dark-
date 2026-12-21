@@ -72,32 +72,88 @@ func station(stop: int, side: float) -> void:
 	place(Vector3(el.STOPS[stop]+4.8,el.FLOOR_Y+.04,4.7*side),Vector3.FORWARD*side)
 	use()
 	check(not p.riding and el.ride<0,route+"wait for doors")
-	for i in 90: el._physics_process(DT)
+	var train: Dictionary = el.trains[index]
+	advance(35,Vector3.FORWARD*side)
+	check(not p.riding and absf(el.to_local(p.global_position).z)>3.5,route+"track edge")
+	advance(55)
 	use()
+	check(not p.riding and train.open,route+"wait for walk-on")
+	advance(42,Vector3.FORWARD*side)
 	check(p.riding and el.ride==index,route+"board")
 	if not p.riding: return
-	use()
+	advance(50,Vector3.BACK*side)
 	check(not p.riding and p.visible,route+"exit before departure")
-	use()
+	advance(61,Vector3.FORWARD*side)
+	advance(20)
 	check(p.riding,route+"board again")
-	for i in 1703: el._physics_process(DT)
-	p._process_x(DT)
-	check(absf(el.to_local(p.global_position).x-el.car_x-678.5)<.1 and p.riding,route+"halfway")
+	advance(1030)
+	var q: Vector3 = train.body.to_local(p.global_position)
+	check(absf(q.x-4.8)<.12 and absf(q.y)<.05 and p.riding and train.speed>.9,route+"steady at speed")
 	for mate in p.level.squad:
 		check(absf(mate.global_position.y-el.FLOOR_Y)<.01 and mate.global_position.distance_to(p.global_position)<24.,route+"squad onboard")
-	check(absf(p.cam.global_position.y-el.FLOOR_Y-1.52)<.05,route+"window view")
+	for i in 14: p._process_x(DT)
+	check(absf(p.cam.global_position.y-el.FLOOR_Y-1.57)<.06,route+"aisle view")
 	w.save_game()
 	var saved = JSON.parse_string(FileAccess.get_file_as_string(w.SAVE)).player
 	var loc: Vector3 = el.to_local(Vector3(saved[0],saved[1],saved[2]))
 	check(absf(loc.x-el.STOPS[stop]-4.8)<.1 and absf(loc.z)>4.,route+"save on platform")
-	for i in 1190: el._physics_process(DT)
+	advance(42,Vector3.BACK*side)
+	q = train.body.to_local(p.global_position)
+	check(p.riding and q.z*side<1.05,route+"closed door at speed")
+	advance(23,Vector3.FORWARD*side)
+	advance(20)
+	advance(56,Vector3.LEFT)
+	advance(16)
+	var view: Vector3 = el.basis.z
+	p.yaw = atan2(-view.x,-view.z)
+	use()
+	check(el.talk_target!=null and el.talk_target.talking>0. and el.talk_target.visits>0,route+"speak to passenger while moving")
+	advance(448,Vector3.RIGHT)
+	advance(24)
+	q = train.body.to_local(p.global_position)
+	check(absf(q.x-20.8)<.39 and absf(q.y)<.06,route+"walk through gangway to front door")
+	for frame in 1200:
+		if train.open: break
+		advance(1)
+	check(p.riding and train.open and train.stop==1-stop,route+"stay aboard on arrival")
+	advance(65,Vector3.BACK*side)
+	advance(200)
 	var end: Vector3 = el.to_local(p.global_position)
-	check(not p.riding and p.visible and absf(end.y-el.FLOOR_Y)<.1 and absf(end.x-el.STOPS[1-stop]-4.8)<.1,route+"arrival")
+	check(not p.riding and p.visible and absf(end.y-el.FLOOR_Y)<.1 and absf(end.x-el.STOPS[1-stop]-20.8)<.5,route+"walk off at next stop")
 	for mate in p.level.squad:
-		check(absf(el.to_local(mate.global_position).z-5.31*side)<.01,route+"squad arrival")
+		check(absf(el.to_local(mate.global_position).z-4.955*side)<.1 and mate.collision_layer==2,route+"squad arrival")
 		mate.global_position = Vector3(0,1,0)
-	walk(Vector3.FORWARD*side,2.9*side,2)
-	check(absf(el.to_local(p.global_position).z)>3.5,route+"track edge")
+
+func advance(frames: int, dir := Vector3.ZERO) -> void:
+	if dir!=Vector3.ZERO:
+		var v: Vector3 = el.basis*dir
+		p.yaw = atan2(-v.x,-v.z)
+		Input.action_press("fwd")
+	for i in frames:
+		el._physics_process(DT)
+		p._physics_process_x(DT)
+	Input.action_release("fwd")
+
+func closing_edge() -> void:
+	var train: Dictionary = el.trains[0]
+	for inside in [false,true]:
+		el.clock = el.LEG+el.DWELL-1.55
+		el._physics_process(DT)
+		place(Vector3(el.STOPS[1]-11.2,el.FLOOR_Y+.01,el.TRACK+(1.29 if inside else 1.45)),Vector3.FORWARD)
+		advance(120)
+		var q: Vector3 = train.body.to_local(p.global_position)
+		if not inside:
+			check(not p.riding and q.z>1.75 and absf(q.y)<.04,"doors close outside")
+			continue
+		check(p.riding and q.z<1. and absf(q.y)<.04,"doors close inside")
+		advance(2340)
+		check(p.riding and train.open and train.stop==0,"first arrival after late boarding")
+		advance(2880)
+		q = train.body.to_local(p.global_position)
+		check(p.riding and train.open and train.stop==1 and absf(q.x+11.2)<.12,"round trip without drift")
+		advance(64,Vector3.BACK)
+		advance(180)
+		check(not p.riding and el.party_train<0,"leave after round trip")
 
 func run() -> void:
 	if "--savedir=rail_check" not in OS.get_cmdline_user_args():
@@ -126,6 +182,7 @@ func run() -> void:
 			check(absf(p.global_position.y-6.3)<.25,"original headhouse stair")
 			use()
 			check(absf(p.global_position.y-el.FLOOR_Y)<.1,"headhouse landing")
+	closing_edge()
 	print("Transit checks ",count,". Failures ",failures)
 	main.queue_free()
 	var end := Time.get_ticks_msec()+350

@@ -11,11 +11,14 @@ the sidewalk stairs on either side of Kensington Avenue. At a marked
 kiosk or the Allegheny headhouse, G or D-pad Up goes straight to the
 platform. The EXIT sign upstairs marks the shortcut back to the street.
 
-Watch the countdown and approach an open door. Press G or D-pad Up to
-board. You can step off again before the doors close. The trip takes
-36 seconds once the train starts moving. Look around from the window
-and your squad will rejoin you on the other platform when the doors
-open. A save made in transit resumes on the departure platform.
+Walk through any open door to board. The camera moves into first person
+as you cross the threshold. Move through all three cars while the train
+runs. Face a seated passenger and press G or D-pad Up to hear a voiced
+line with subtitles. The squad boards behind you.
+
+The trip takes 36 seconds in each direction. Walk out when the doors
+open or stay aboard for the return. Squadmates use their nearest doors
+to follow you off. A save made in transit resumes on the last platform.
 
 ## Moving in cover
 

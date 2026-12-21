@@ -45,6 +45,7 @@ var pending_gi := -1
 var bot = null
 var mv := Vector2.ZERO
 var riding := false
+var rail_view := 0.
 var want_fire := false
 var want_aim := false
 var want_sprint := false
@@ -131,7 +132,7 @@ static func spring(x: float, v: float, target: float, w: float, dt: float) -> Ve
 
 func _ready() -> void:
 	collision_layer = 2
-	collision_mask = 1 | 2 | 32 # station guard rails
+	collision_mask = 1 | 2 | 32 | 128 # station rails and train cabins
 	floor_snap_length = 0.35
 	floor_max_angle = deg_to_rad(50)
 	shape = CollisionShape3D.new()
@@ -206,11 +207,10 @@ func climb_to(spots: Array, face: float, tilt: float) -> bool:
 # ------------------------------------------------------------------ input
 func set_riding(active: bool) -> void:
 	riding = active
-	visible = not active
+	# Keep heading, walk input and velocity across the sill. The carriage
+	# transports the body, while the player's own velocity remains relative.
+	collision_mask = 128 if active else 1 | 2 | 32 | 128
 	_leave_cover()
-	velocity = Vector3.ZERO
-	acc_s = Vector3.ZERO
-	mv = Vector2.ZERO
 	buf_fire = -1.
 	buf_reload = -1.
 	buf_jump = -1.
@@ -220,7 +220,7 @@ func set_riding(active: bool) -> void:
 	ads_e = 0.
 	slide_t = -1.
 	vault_t = -1.
-	piv_s = Vector3.ZERO
+	if not active: piv_s = Vector3.ZERO
 
 func _unhandled_input(ev: InputEvent) -> void:
 	if not input_enabled or bot != null or dead:
@@ -851,7 +851,6 @@ func _physics_process(dt: float) -> void:
 	PROF.add("player_phys", _pt0)
 
 func _physics_process_x(dt: float) -> void:
-	if riding: return
 	# Sample before the sweep, even when several physics ticks share a render frame.
 	if bot == null: _poll_movement()
 	if dead:
@@ -863,6 +862,9 @@ func _physics_process_x(dt: float) -> void:
 		return
 	if vault_t >= 0.0:
 		_vault_step(dt)
+		return
+	if riding:
+		_walk_train(dt)
 		return
 	var on_floor = is_on_floor()
 	coyote = 0.12 if on_floor else coyote - dt
@@ -918,6 +920,13 @@ func _physics_process_x(dt: float) -> void:
 	if sprinting and noise_t <= 0.0:
 		level.notify_noise(global_position, 9.0)
 		noise_t = 0.4
+
+func _walk_train(dt: float) -> void:
+	var wish := _move_dir_world()*minf(1.,mv.length())
+	var hv := _ground_velocity(Vector3(velocity.x,0,velocity.z),wish*(3.65 if want_sprint else 2.45),dt)
+	velocity = Vector3(hv.x,-1. if is_on_floor() else minf(velocity.y,0.)-GRAVITY*dt,hv.z)
+	move_and_slide()
+	actor.sprint_target = 0.
 
 func _ground_velocity(current: Vector3, target: Vector3, dt: float) -> Vector3:
 	var offset := current - target
@@ -1002,11 +1011,7 @@ func _process(dt: float) -> void:
 func _process_x(dt: float) -> void:
 	clock += dt
 	_poll_devices(dt)
-	if riding:
-		want_aim = false
-		cam.global_transform = Transform3D(Basis(Vector3.UP,yaw)*Basis(Vector3.RIGHT,pitch),global_position+Vector3.UP*1.52)
-		cam.fov = FOV
-		return
+	if riding: want_aim = false
 	if dead:
 		_camera(dt)
 		return
@@ -1092,12 +1097,21 @@ func _process_x(dt: float) -> void:
 	actor.aim_pitch = pitch + deg_to_rad(rec_vis.x) * 0.5
 	_camera(dt)
 	var forward := -cam.global_basis.z
-	shot_blocked = _shot_trace(forward, forward).blocked
+	shot_blocked = not riding and _shot_trace(forward, forward).blocked
 
 func _camera(dt: float) -> void:
 	if (level.main and level.main.side_cam) or level.cam_override or level.cam_hold:
 		return
 	var xf = get_global_transform_interpolated()
+	var rail_target: float = level.world.transit.camera_weight(xf.origin) if level.world else 0.
+	rail_view = move_toward(rail_view,rail_target,dt*6.0)
+	actor.visible = rail_view<.73
+	var eye: Vector3 = xf.origin+Vector3.UP*(1.57-.44*actor.crouch)
+	if rail_view>=.999:
+		_hide_near(eye)
+		cam.global_transform = Transform3D(Basis(Vector3.UP,yaw)*Basis(Vector3.RIGHT,pitch),eye)
+		cam.fov = FOV
+		return
 	var crouch_k: float = actor.crouch
 	cam_y = lerpf(cam_y, 1.62 - 0.5 * crouch_k + (0.0 if not dead else -1.0), 1.0 - exp(-dt * 10.0))
 	# Follow strafes closely while smoothing vertical steps and vault arcs.
@@ -1135,7 +1149,7 @@ func _camera(dt: float) -> void:
 	var sph = SphereShape3D.new(); sph.radius = 0.18
 	var q = PhysicsShapeQueryParameters3D.new()
 	q.shape = sph
-	q.collision_mask = 1 | 64         # world and camera-only boundaries at El stations
+	q.collision_mask = 1 | 64 | 128  # station boundaries and cabins
 	q.exclude = [get_rid()]
 	q.transform = Transform3D(Basis.IDENTITY, pivot)
 	q.motion = want - pivot
@@ -1162,7 +1176,7 @@ func _camera(dt: float) -> void:
 	_hide_near(cpos)
 	# smooth (continuous) shake instead of per-frame white noise
 	var sh = Vector3(sin(clock * 47.0) + 0.5 * sin(clock * 83.0), cos(clock * 53.0) + 0.5 * sin(clock * 71.0), 0) * shake * shake * 0.024
-	cam.global_transform = Transform3D(basis, cpos + basis * sh)
+	cam.global_transform = Transform3D(basis, (cpos + basis * sh).lerp(eye,smoothstep(0.,1.,rail_view)))
 	cam.keep_aspect = Camera3D.KEEP_HEIGHT  # Hor+ also for ADS and indoor (same Camera3D, tighter shoulder only)
 	cam.fov = lerpf(FOV, float(gun().d.ads_fov), ads_e)
 

@@ -3,6 +3,8 @@
 extends Node3D
 
 const MODELS = preload("res://scripts/game/rail_models.gd")
+const PASSENGER = preload("res://scripts/game/rail_passenger.gd")
+const CABIN = 128
 const STOPS = [333., 1024.]
 const HALF = [39., 31.]
 const STAIRS = [284., 1010.]
@@ -25,10 +27,14 @@ var w
 var clock := CYCLE - 10.
 var trains := []
 var ride := -1
-var origin := 0
-var car_x := 0.
-var car_center := 0.
-var door_x := 0.
+var gates := {}
+var talk_target
+var talk_until := 0.
+var party := []
+var party_train := -1
+var party_door := 0.
+var party_exit := false
+var party_t := 0.
 
 func setup(world) -> void:
 	w = world
@@ -41,12 +47,12 @@ func setup(world) -> void:
 	var car := models.car()
 	var lights := models.headlights()
 	for side in [1.,-1.]:
-		var body := AnimatableBody3D.new()
-		body.sync_to_physics = false
+		var body := StaticBody3D.new()
+		body.collision_layer = CABIN
 		body.collision_mask = 0
 		add_child(body)
-		_solid(body,Vector3(0,.95,0),Vector3(47.86,3.05,2.69))
-		for x in [-16.,0.,16.]: models.put(body,car,Vector3.RIGHT*x)
+		var shutters := _cabin_collision(body,side)
+		models.fit_cars(body,car,side)
 		var leaves := []
 		for leaf in [-1.,1.]:
 			leaves.append(models.put(body,models.doors(side,leaf)))
@@ -64,7 +70,7 @@ func setup(world) -> void:
 			body.add_child(label)
 			signs.append(label)
 		var train := {"body":body, "side":side, "leaves":leaves, "lights":models.put(body,lights),
-			"signs":signs, "stop":-1, "time":0., "speed":0., "open":false}
+			"signs":signs, "shutters":shutters, "passengers":[], "stop":-1, "time":0., "speed":0., "open":false}
 		trains.append(train)
 		_update_train(train)
 		body.reset_physics_interpolation()
@@ -77,7 +83,7 @@ func _body(pos: Vector3, layer := 1) -> StaticBody3D:
 	add_child(body)
 	return body
 
-func _solid(body: CollisionObject3D, pos: Vector3, size: Vector3, angle := 0.) -> void:
+func _solid(body: CollisionObject3D, pos: Vector3, size: Vector3, angle := 0.) -> CollisionShape3D:
 	var node := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
 	shape.size = size
@@ -85,6 +91,7 @@ func _solid(body: CollisionObject3D, pos: Vector3, size: Vector3, angle := 0.) -
 	node.position = pos
 	node.rotation.z = angle
 	body.add_child(node)
+	return node
 
 func _slope(body: StaticBody3D, a: Vector3, b: Vector3, width: float, depth := .22) -> void:
 	var angle := atan2(b.y-a.y,b.x-a.x)
@@ -110,7 +117,16 @@ func _station(models, stop: int, side: float) -> void:
 	_solid(deck,Vector3((roof_start+roof_end)*.5,3.18,5.56*side),Vector3(roof_end-roof_start,.18,4.48))
 	_solid(wall,Vector3(_exit_x(stop,side)-STOPS[stop],2.48,5.59*side),Vector3(.1,.48,3.1))
 	var fence := _body(deck.position,GUARD)
-	_solid(fence,Vector3(0,1.5,3.26*side),Vector3(half*2.,3.,.06))
+	# Only retract protection where an open door lines up with the platform.
+	var edge_x := -half
+	var doors := []
+	for x in DOORS:
+		var from_x: float = x-.78
+		_solid(fence,Vector3((edge_x+from_x)*.5,1.5,3.26*side),Vector3(from_x-edge_x,3.,.06))
+		doors.append(_solid(fence,Vector3(x,1.5,3.26*side),Vector3(1.56,3.,.06)))
+		edge_x = x+.78
+	_solid(fence,Vector3((half+edge_x)*.5,1.5,3.26*side),Vector3(half-edge_x,3.,.06))
+	gates[Vector2i(stop,int(side))] = doors
 	for end in [-half,half]:
 		_solid(fence,Vector3(end,1.5,5.4*side),Vector3(.1,3.,4.4))
 		var edge: float = gap+signf(end)*1.7
@@ -156,10 +172,19 @@ func _update_train(train: Dictionary) -> void:
 		progress = ramp*ramp/(2.*RAMP)
 		if moving>TRAVEL*.5: progress = TRAVEL-RAMP-progress
 	train.body.position = Vector3(lerpf(STOPS[stop],STOPS[1-stop],progress/(TRAVEL-RAMP)),FLOOR_Y,TRACK*train.side)
+	# The rider's sweep must see this tick's floor, even when several
+	# physics steps run between rendered frames.
+	train.body.force_update_transform()
 	train.speed = minf(1.,ramp/RAMP)
 	train.time = t
-	train.open = t>=1. and t<=DWELL-1.5
-	var slide := .69*smoothstep(.25,.98,minf(t,DWELL-.5-t))
+	var opened := t>=1. and t<=DWELL-1.5
+	if train.open!=opened or train.stop!=stop:
+		for station in 2:
+			for gate in gates[Vector2i(station,int(train.side))]:
+				gate.disabled = opened and station==stop
+		for shutter in train.shutters: shutter.disabled = opened
+		train.open = opened
+	var slide := .805*smoothstep(.25,.98,minf(t,DWELL-.5-t))
 	train.leaves[0].position.x = -slide
 	train.leaves[1].position.x = slide
 	if train.stop != stop:
@@ -167,80 +192,212 @@ func _update_train(train: Dictionary) -> void:
 		train.lights.rotation.y = PI*stop
 		for label in train.signs: label.text = "M  "+w.W.station_names[1-stop]
 
+func _cabin_collision(body: StaticBody3D, side: float) -> Array:
+	# A single level floor across all three cars avoids steps in the gangways.
+	_solid(body, Vector3(0,-.13,0), Vector3(47.7,.26,2.92))
+	_solid(body, Vector3(0,2.45,0), Vector3(47.7,.22,2.7))
+	var doors := []
+	for x in DOORS:
+		doors.append(_solid(body,Vector3(x,1.15,1.32*side),Vector3(1.6,2.3,.14)))
+		_solid(body,Vector3(x,1.15,-1.32*side),Vector3(1.6,2.3,.14))
+	for end in [-1.,1.]:
+		_solid(body,Vector3(23.78*end,1.17,0),Vector3(.2,2.34,2.7))
+		for z in [-1.,1.]:
+			_solid(body,Vector3(8.*end,1.17,.99*z),Vector3(.45,2.34,.76))
+	for center in [-16.,0.,16.]:
+		for z in [-1.,1.]:
+			_solid(body,Vector3(center,1.17,.999*z),Vector3(8.,2.34,.68))
+			for x in [-6.8,6.8]:
+				_solid(body,Vector3(center+x,1.17,1.26*z),Vector3(2.4,2.34,.18))
+	return doors
+
+func _nearest_door(x: float) -> float:
+	var nearest: float = DOORS[0]
+	for door in DOORS:
+		if absf(x-door)<absf(x-nearest): nearest = door
+	return nearest
+
+func _passengers(train: Dictionary, p) -> void:
+	if not w.pop: return
+	var distance: float = train.body.global_position.distance_squared_to(p.global_position)
+	if distance<92.*92. and train.passengers.is_empty():
+		for i in 6:
+			var seat_side := 1. if i%2==0 else -1.
+			var center := (floori(i*.5)-1)*16.
+			var rider := PASSENGER.new()
+			train.body.add_child(rider)
+			rider.setup(w.L,i+(0 if train.side>0 else 2),Vector3(center+seat_side*2.48,0,seat_side*.97))
+			train.passengers.append(rider)
+	elif distance>125.*125. and not train.passengers.is_empty():
+		for rider in train.passengers: rider.queue_free()
+		train.passengers.clear()
+
 func _physics_process(dt: float) -> void:
 	clock = fposmod(clock+dt,CYCLE)
-	for train in trains: _update_train(train)
-	if ride<0: return
 	var p = w.L.player
-	var train: Dictionary = trains[ride]
-	if p.dead or (train.stop!=origin and train.open):
-		_leave(p,1-origin if train.stop!=origin else origin)
-		return
-	_seat_party(p,train)
+	talk_until = maxf(0.,talk_until-dt)
+	for i in trains.size():
+		var train: Dictionary = trains[i]
+		var body: StaticBody3D = train.body
+		var previous := body.global_position
+		var was_open: bool = train.open
+		_update_train(train)
+		if not is_instance_valid(p): continue
+		_passengers(train,p)
+		# Carry the rider by exactly the train's displacement once. The normal
+		# capsule sweep then handles footsteps relative to the stationary cabin.
+		if ride==i:
+			p.global_position += body.global_position-previous
+		if train.open or was_open:
+			_threshold(p,i,was_open and not train.open)
+	if is_instance_valid(p):
+		_party_tick(dt)
+		if w.L.rain_node: w.L.rain_node.visible = ride<0
 
-func _seat_party(p, train: Dictionary) -> void:
-	p.global_position = train.body.to_global(Vector3.RIGHT*car_x)
-	# Keep Choi and Miller in another carriage. Their normal catch-up
-	# routine would put them in mid-air over the avenue during the trip.
-	var other := 16. if car_center==0. else 0.
-	for i in w.L.squad.size():
-		var mate = w.L.squad[i]
-		mate.global_position = train.body.to_global(Vector3.RIGHT*(other-2.+4.*i))
+func _threshold(p, i: int, closing: bool) -> void:
+	var train: Dictionary = trains[i]
+	var q: Vector3 = train.body.to_local(p.global_position)
+	var out: float = q.z*train.side
+	if absf(q.y)>1.55 or out<.6 or out>2.1: return
+	var door := _nearest_door(q.x)
+	if absf(q.x-door)>.8: return
+	var inside := out<1.37
+	# Clear just the capsule radius at the closing edge, before the train
+	# moves. A rider inside stays aboard, someone outside stays on the deck.
+	if closing:
+		var safe := minf(out,.89) if inside else maxf(out,1.85)
+		p.global_position += basis.z*(safe-out)*train.side
+	if inside and ride<0 and not p.dead:
+		ride = i
+		p.set_riding(true)
+		_route_party(i,door,false)
+	elif not inside and ride==i:
+		ride = -1
+		p.set_riding(false)
+		talk_target = null
+		_route_party(i,door,true)
 
-func _boarding_spot(stop: int) -> Vector3:
-	return to_global(Vector3(STOPS[stop]+door_x,FLOOR_Y,4.65*trains[ride].side))
+func camera_weight(pos: Vector3) -> float:
+	if ride>=0: return 1.
+	var pt := to_local(pos)
+	if absf(pt.y-FLOOR_Y)>1. or absf(pt.z)>5.15: return 0.
+	var train: Dictionary = trains[0 if pt.z>0 else 1]
+	if not train.open: return 0.
+	var x: float = pt.x-train.body.position.x
+	return (1.-smoothstep(.55,1.5,absf(x-_nearest_door(x))))*(1.-smoothstep(3.33,5.1,absf(pt.z)))
 
 func save_position(p) -> Vector3:
-	return _boarding_spot(origin) if ride>=0 else p.global_position
+	if ride<0: return p.global_position
+	var train: Dictionary = trains[ride]
+	var q: Vector3 = train.body.to_local(p.global_position)
+	return to_global(Vector3(STOPS[train.stop]+_nearest_door(q.x),FLOOR_Y,4.65*train.side))
 
-func _board(p, index: int, door: float) -> void:
+func _route_party(index: int, door: float, exiting: bool) -> void:
+	party_train = index
+	party_door = door
+	party_exit = exiting
+	party_t = 0.
+	party.clear()
 	var train: Dictionary = trains[index]
-	origin = train.stop
-	ride = index
-	door_x = door
-	car_center = roundf(door/16.)*16.
-	# Aim through the middle of the window beside this door, past the handrail.
-	car_x = car_center + signf(door-car_center)*3.28 + (-.56 if origin==0 else .56)
-	p.set_riding(true)
-	if w.L.rain_node: w.L.rain_node.visible = false
-	_seat_party(p,train)
-	for mate in w.L.squad:
-		mate.velocity = Vector3.ZERO
-		mate.reset_physics_interpolation()
-	var view := basis*Vector3(.43 if origin==0 else -.43,0,train.side)
-	p.yaw = atan2(-view.x,-view.z)
-	p.pitch = -.12
-	p.reset_physics_interpolation()
-
-func _leave(p, stop: int) -> void:
-	var pos := _boarding_spot(stop)
-	var dir := basis.z*float(trains[ride].side)
-	# Search along the platform if someone is standing in the doorway.
-	var spots := [pos]
-	for dx in [-1.,1.,-2.,2.]: spots.append(pos+basis.x*dx)
 	for i in w.L.squad.size():
 		var mate = w.L.squad[i]
-		mate.global_position = pos+basis.x*(-2.7+i*5.4)+dir*.66+Vector3.UP*.04
-		mate.reset_physics_interpolation()
-	p.set_riding(false)
-	if w.L.rain_node: w.L.rain_node.visible = true
-	ride = -1
-	if not p.climb_to(spots,atan2(-dir.x,-dir.z),-.08):
-		p.global_position = pos+Vector3.UP*.04
-		p.reset_physics_interpolation()
+		var q: Vector3 = train.body.to_local(mate.global_position)
+		var side: float = train.side
+		var spread := -1. if i==0 else 1.
+		# If the player changes cars, use each teammate's nearest exit so
+		# nobody must sprint the length of the train before the doors close.
+		var passage := _nearest_door(q.x) if exiting else door
+		var aisle := Vector3(passage,0,.18*side)
+		var apron := Vector3(passage,0,2.38*side)
+		var park := Vector3(roundf(door/16.)*16.+spread*6.46,0,-.86*side)
+		var outside := apron+Vector3(2.1*spread,0,.75*side)
+		var steps: Array
+		if exiting:
+			steps = [Vector3(q.x,0,0),aisle,apron,outside] if q.z*side<1.37 else [outside]
+		else:
+			# Squad members separated on the street regroup at the entrance.
+			if absf(q.y)>.75 or q.distance_to(apron)>12.:
+				q = outside
+				mate.global_position = train.body.to_global(q)
+				mate.reset_physics_interpolation()
+			steps = [apron,aisle,Vector3(park.x,0,0),park] if q.z*side>1.37 else [Vector3(q.x,0,0),Vector3(park.x,0,0),park]
+		party.append({"pos":q,"steps":steps})
+		mate.velocity = Vector3.ZERO
+		mate.collision_layer = 0
+
+func _party_tick(dt: float) -> void:
+	if party_train<0: return
+	var train: Dictionary = trains[party_train]
+	party_t += dt
+	var done := true
+	for i in party.size():
+		var mate = w.L.squad[i]
+		var slot: Dictionary = party[i]
+		var q: Vector3 = slot.pos
+		var old := q
+		if not slot.steps.is_empty():
+			done = false
+			if party_t>.32*i or not train.open:
+				q = q.move_toward(slot.steps[0],dt*4.25)
+				if q.distance_squared_to(slot.steps[0])<.001: slot.steps.pop_front()
+		if not train.open and party_exit:
+			q = slot.steps.back() if not slot.steps.is_empty() else q
+			slot.steps.clear()
+		elif not train.open and q.z*train.side>1.:
+			q = Vector3(party_door,0,.5*train.side)
+			while slot.steps.size()>2: slot.steps.pop_front()
+		slot.pos = q
+		mate.global_position = train.body.to_global(q)
+		var v: Vector3 = basis*(q-old)/maxf(dt,.001)
+		var face: Vector3 = v if v.length_squared()>.01 else basis.z*float(train.side)
+		mate.body_yaw = lerp_angle(mate.body_yaw,atan2(face.x,face.z),1.-exp(-dt*10.))
+		mate.actor.rotation.y = mate.body_yaw
+		mate.actor.vel_local = mate.actor.global_basis.inverse()*v.limit_length(4.25)
+		mate.actor.grounded = true
+		mate.actor.raise_target = 0.
+		mate.actor.turn_rate = 0.
+	if done and party_exit:
+		for mate in w.L.squad: mate.collision_layer = 2
+		party.clear()
+		party_train = -1
+
+func _rider_prompt(train: Dictionary, use: bool) -> void:
+	var l = w.L
+	var p = l.player
+	var view := Vector3(-sin(p.yaw),0,-cos(p.yaw))
+	var best := .55
+	talk_target = null
+	for rider in train.passengers:
+		var diff: Vector3 = rider.global_position-p.global_position
+		diff.y = 0.
+		if diff.length_squared()>2.15*2.15: continue
+		var alignment := view.dot(diff.normalized())
+		if alignment>best:
+			talk_target = rider
+			best = alignment
+	var name_here: String = w.W.station_names[train.stop]
+	var next: String = w.W.station_names[1-train.stop]
+	if talk_target and talk_until<=0.:
+		var info := "%s   •   DOORS OPEN" % name_here if train.open else "NEXT  "+next
+		l.hud.prompt = "[G] TALK TO %s    /    %s" % [talk_target.speaker.to_upper(),info]
+		if use:
+			talk_target.talk()
+			talk_until = talk_target.talking+.4
+	elif train.open:
+		l.hud.prompt = "%s   /   WALK OFF    •    DOORS CLOSE IN %ds" % [name_here,ceili(DWELL-1.5-train.time)]
+	elif train.time<DWELL:
+		l.hud.prompt = "%s   /   DOORS %s" % [name_here,"OPENING" if train.time<1. else "CLOSING"]
+	else:
+		l.hud.prompt = "M   /   NEXT  %s     %ds" % [next,ceili(LEG-train.time)]
 
 func interact_tick(use := Input.is_action_just_pressed("use")) -> void:
 	var l = w.L
 	var p = l.player
-	if l.finished or p.dead or p.bot or not p.input_enabled or (ride<0 and (l.raid or l.hud.prompt!="")): return
+	if l.finished or p.dead or p.bot or not p.input_enabled or l.raid: return
 	if ride>=0:
-		var train: Dictionary = trains[ride]
-		var eta: float = LEG-train.time if train.stop==origin else 0.
-		l.hud.prompt = "M   /   NEXT  %s     %ds" % [w.W.station_names[1-origin],ceili(eta)]
-		if train.open and train.stop==origin:
-			l.hud.prompt += "      [G] EXIT"
-			if use: _leave(p,origin)
+		_rider_prompt(trains[ride],use)
 		return
+	if l.hud.prompt!="": return
 	var pos := to_local(p.global_position)
 	if absf(pos.z)>12. or absf(pos.z)<3.: return
 	var side := signf(pos.z)
@@ -264,19 +421,8 @@ func interact_tick(use := Input.is_action_just_pressed("use")) -> void:
 	var index := 0 if side>0 else 1
 	var train: Dictionary = trains[index]
 	var dest: String = w.W.station_names[1-stop]
-	var door := 0.
-	var distance := INF
-	for dx in DOORS:
-		var d := absf(pos.x-STOPS[stop]-dx)
-		if d<distance:
-			distance = d
-			door = dx
 	if train.stop==stop and train.open:
-		if distance<2.3 and absf(pos.z)<5.6:
-			l.hud.prompt = "[G] BOARD  /  %s     %ds" % [dest,ceili(DWELL-1.5-train.time)]
-			if use and p.actor.throw_t<0.: _board(p,index,door)
-		else:
-			l.hud.prompt = "M   /   %s     MOVE TO AN OPEN DOOR" % dest
+		l.hud.prompt = "WALK THROUGH AN OPEN DOOR   /   %s    %ds" % [dest,ceili(DWELL-1.5-train.time)]
 	else:
 		var eta: float = (CYCLE if train.stop==stop else LEG)-train.time
 		if train.stop==stop and train.time<1.: eta = 0.
@@ -295,3 +441,23 @@ func clear_canopy(mi: MeshInstance3D) -> void:
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 		mesh.surface_set_material(i,mi.mesh.surface_get_material(i))
 	mi.mesh = mesh
+
+# Narrow stairs need a single file instead of the street's flanking formation.
+func stair_slot(mate, fallback: Vector3) -> Vector3:
+	var pl := to_local(w.L.player.global_position)
+	var q := to_local(mate.global_position)
+	var side := signf(pl.z)
+	if absf(pl.z)<3. or absf(pl.z)>11. or side*q.z<2.: return fallback
+	var start: float = STAIRS[0 if pl.x<650. else 1]
+	if pl.x<start-5. or pl.x>start+RUN+14.: return fallback
+	var i: int = w.L.squad.find(mate)
+	if pl.y>FLOOR_Y-.3 and absf(pl.z)<7.75:
+		if q.y<FLOOR_Y-.4 or absf(q.z)>7.9:
+			if q.x<start+RUN+.6:
+				return to_global(Vector3(start+RUN+2.2,FLOOR_Y,STAIR_Z*side))
+			return to_global(Vector3(start+RUN+1.7,FLOOR_Y,5.5*side))
+		return to_global(Vector3(pl.x+(-2.35 if i==0 else 2.35),FLOOR_Y,5.9*side))
+	if absf(pl.z)<7.75: return fallback
+	var direction := 1. if w.L.player.velocity.dot(basis.x)>=0. else -1.
+	var x := clampf(pl.x-direction*(.83+i*1.9),start-4.,start+RUN+1.8)
+	return to_global(Vector3(x,pl.y,(STAIR_Z-.14+i*.28)*side))

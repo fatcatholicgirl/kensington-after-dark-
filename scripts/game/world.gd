@@ -1115,14 +1115,14 @@ func tick(dt: float) -> void:
 		if raids: raids.tick(dt, focus)      # t98u: the client sees the red doors + can call the stack-up
 		if missions: missions.tick(dt, focus)
 		if pop: pop.tick(dt, focus)
-		strong.ladder_tick()
+		if not L.player.riding: strong.ladder_tick()
 		transit.interact_tick()
 		if patrols: patrols.tick()
 		var hl: String = strong.hud_line()
 		if hl == "" and raids: hl = raids.hint(focus)
 		if hl == "" and missions: hl = missions.hint(focus)
 		if hl == "" and pop: hl = pop.help_hint(focus)
-		L.hud.sh_line = hl
+		L.hud.sh_line = "" if L.player.riding else hl
 	if walk:
 		walk.step(self, dt)
 

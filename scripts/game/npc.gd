@@ -221,6 +221,10 @@ func _eyes() -> Vector3:
 	return global_position + Vector3.UP * (1.55 - 0.4 * actor.crouch)
 
 func _los(t) -> bool:
+	# A passing train is enclosed. Don't raise street alarms over the
+	# passengers, including companions still moving through the carriage.
+	if team=="enemy" and level.world and level.player.riding and (t==level.player or t in level.squad):
+		return false
 	var b: Vector3 = t.global_position + Vector3(0, 1.3, 0)
 	var q = PhysicsRayQueryParameters3D.create(_eyes(), b, 1)
 	return get_world_3d().direct_space_state.intersect_ray(q).is_empty()
@@ -282,7 +286,7 @@ func _physics_process(dt: float) -> void:
 	PROF.add("npc_phys", _pt0)
 
 func _physics_process_x(dt: float) -> void:
-	if team == "squad" and level.player.riding: return
+	if team == "squad" and level.world and level.world.transit.party_train>=0: return
 	clock += dt
 	if _still < 3 or Engine.get_physics_frames() % 4 == 0: _update_hitboxes()   # standing guards: hit boxes at 15 Hz
 	if dead:
@@ -975,6 +979,8 @@ func _squad(dt: float) -> Array:
 				slot += right * (1.15 if lat >= 0.0 else -1.15) - fwd * 0.8
 	elif ahead > -0.5 and ahead < 9.0 and abs(lat) < 1.6:
 		slot = global_position + right * (2.2 if lat >= 0.0 else -2.2) - fwd * 1.5
+	if not raid and level.world:
+		slot = level.world.transit.stair_slot(self,slot)
 	var to = slot - global_position; to.y = 0
 	var d = to.length()
 	if raid:
