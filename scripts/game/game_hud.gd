@@ -30,13 +30,16 @@ var black_txt := ""
 # AF-7 open world
 var menu_on := false
 var menu_sel := 0
-# t81u: PAUSE / SETTINGS overlay (audio sliders); state driven by main.gd
+# PAUSE / SETTINGS overlay. Input and page transitions live in main.gd.
 const SET = preload("res://scripts/game/settings.gd")
+const GRAPHICS = preload("res://scripts/game/graphics_settings.gd")
+const VALUE_INSET := 90.0
+var opts_graphics := false
 var opts_on := false
 var opts_sel := 0
 var opts_title := false        # opened from the title menu (no QUIT TO DESKTOP row, RESUME reads BACK)
 var opts_rects: Array = []     # row rects
-var opts_bars: Array = []      # slider bar rects (rows 0-3)
+var opts_bars: Array = []      # slider rects in SET.KEYS order
 var menu_has_save := false
 var coop_on := false            # t96u co-op submenu (HOST / JOIN [address] / BACK)
 var coop_sel := 0
@@ -656,28 +659,61 @@ func _draw_map() -> void:
 	_txt(Vector2(px, pr.end.y - 10), "[M] / [ESC] close", 10, Color(0.65, 0.78, 0.7))
 
 func opts_rows() -> int:
-	return 7 if opts_title else 8
+	if opts_graphics: return GRAPHICS.LABELS.size()
+	return 8 if opts_title else 9
 
 func _draw_opts() -> void:
-	var Wd := size.x; var Hd := size.y
-	draw_rect(Rect2(0, 0, Wd, Hd), Color(0.0, 0.0, 0.02, 0.62))
-	var pw := 470.0; var px := (Wd - pw) * 0.5; var py := 70.0
-	var ph := 64.0 + opts_rows() * 32.0 + 34.0
-	draw_rect(Rect2(px, py, pw, ph), Color(0.03, 0.07, 0.06, 0.92)); draw_rect(Rect2(px, py, pw, ph), EDGE, false, 1.0)
-	_txt(Vector2(Wd * 0.5, py + 30), "SETTINGS" if opts_title else "PAUSED", 20, Color(0.95, 0.9, 0.78), true)
-	_txt(Vector2(Wd * 0.5, py + 46), "AUDIO", 9, Color(0.6, 0.75, 0.68), true)
-	opts_rects = []; opts_bars = []
+	var gfx = level.main.graphics
+	var pw := 480.0
+	var ph := 428.0 if opts_graphics else (378.0 if opts_title else 410.0)
+	var px := (size.x - pw) * 0.5
+	var py := (size.y - ph) * 0.5
+	var muted := Color(0.62, 0.75, 0.69)
+	var bright := Color(0.97, 0.94, 0.82)
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.0, 0.0, 0.02, 0.62))
+	draw_rect(Rect2(px, py, pw, ph), Color(0.025, 0.055, 0.05, 0.97))
+	draw_rect(Rect2(px, py, pw, ph), Color(0.29, 0.46, 0.38), false, 1.0)
+	draw_rect(Rect2(px, py, pw, 3), FILL)
+	var title := "SETTINGS" if opts_title else "PAUSED"
+	_txt(Vector2(px + 22, py + 34), "GRAPHICS" if opts_graphics else title, 20, bright)
+	var context := title if opts_graphics else "KENSINGTON   /   AFTER DARK"
+	_txt(Vector2(px + pw - 22 - font.get_string_size(context, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x, py + 31), context, 10, muted)
+	if not opts_graphics:
+		_txt(Vector2(px + 24, py + 100), "AUDIO", 10, FILL)
+		draw_rect(Rect2(px + 74, py + 96, pw - 98, 1), Color(0.21, 0.35, 0.28))
+	opts_rects.clear()
+	opts_bars.clear()
 	for i in opts_rows():
-		var r := Rect2(px + 14, py + 58 + i * 32, pw - 28, 26)
+		var y := py + 48 + i * 32
+		if not opts_graphics and i > 0: y += 26
+		if (opts_graphics and i >= GRAPHICS.Row.RESET) or (not opts_graphics and i >= 7):
+			y += 8
+		var r := Rect2(px + 14, y, pw - 28, 28)
 		opts_rects.append(r)
 		var on := i == opts_sel
 		if on:
-			draw_rect(r, Color(0.06, 0.16, 0.12, 0.9)); draw_rect(r, EDGE, false, 1.0)
-		var col := Color(0.97, 0.95, 0.85) if on else Color(0.76, 0.83, 0.79)
-		if i < 4:
-			var k: String = SET.KEYS[i]
+			draw_rect(r, Color(0.085, 0.22, 0.16))
+			draw_rect(Rect2(r.position, Vector2(3, r.size.y)), FILL)
+		elif i == 0:
+			draw_rect(r, Color(0.06, 0.12, 0.1))
+		var col := bright if on else Color(0.76, 0.83, 0.79)
+		var mid := Vector2(r.end.x - VALUE_INSET, r.position.y + 18)
+		var accent := Color(0.65, 0.95, 0.72) if on else EDGE
+		if opts_graphics:
+			_txt(r.position + Vector2(10, 18), GRAPHICS.LABELS[i], 12, col)
+			if i < GRAPHICS.Row.RESET:
+				_txt(mid, gfx.value(i), 12, accent, true)
+				_txt(mid - Vector2(70, 0), "<", 13, accent, true)
+				_txt(mid + Vector2(70, 0), ">", 13, accent, true)
+			continue
+		if i == 0:
+			_txt(r.position + Vector2(10, 18), "GRAPHICS", 13, col)
+			_txt(mid, gfx.value(GRAPHICS.Row.PRESET), 12, accent, true)
+			_txt(mid + Vector2(70, 0), ">", 13, accent, true)
+		elif i <= 4:
+			var k: String = SET.KEYS[i - 1]
 			var v: float = SET.vol.get(k, SET.DEF[k])
-			_txt(r.position + Vector2(10, 17), SET.LABELS[i], 11, col)
+			_txt(r.position + Vector2(10, 17), SET.LABELS[i - 1], 11, col)
 			var bar := Rect2(r.position.x + 236, r.position.y + 9, 150, 8)
 			opts_bars.append(bar)
 			draw_rect(bar, Color(0.0, 0.0, 0.0, 0.6))
@@ -686,19 +722,24 @@ func _draw_opts() -> void:
 			draw_rect(bar, EDGE, false, 1.0)
 			draw_rect(Rect2(bar.position.x + bar.size.x * v - 2, bar.position.y - 4, 4, 16), col)
 			_txt(Vector2(r.end.x - 34, r.position.y + 17), "%d%%" % int(round(v * 100.0)), 11, col)
-		elif i == 4:
+		elif i == 5:
 			_txt(r.position + Vector2(10, 17), "MUTE ALL", 11, col)
 			_txt(Vector2(r.end.x - 60, r.position.y + 17), "ON" if SET.mute else "OFF", 11, Color(1.0, 0.45, 0.3) if SET.mute else col)
-		elif i == 5:
+		elif i == 6:
 			_txt(r.position + Vector2(10, 17), "OUTPUT DEVICE", 11, col)
 			var dn: String = SET.device
 			if dn.length() > 30: dn = dn.substr(0, 29) + "~"
 			_txt(Vector2(r.end.x - 10 - font.get_string_size("< %s >" % dn, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x, r.position.y + 17), "< %s >" % dn, 10, col)
-		elif i == 6:
+		elif i == 7:
 			_txt(r.position + Vector2(10, 17), "BACK" if opts_title else "RESUME", 12, col)
 		else:
 			_txt(r.position + Vector2(10, 17), "SAVE & QUIT TO DESKTOP", 12, col)
-	_txt(Vector2(Wd * 0.5, py + ph - 12), "W/S select  -  A/D or LEFT/RIGHT adjust  -  ENTER toggle  -  mouse drag / wheel  -  pad D-pad, A, B  -  ESC back", 8, Color(0.6, 0.7, 0.66, 0.95), true)
+	if opts_graphics:
+		var hint: String = GRAPHICS.HINTS[opts_sel]
+		if gfx.save_failed: hint = "Could not save preferences. Changes apply for this session."
+		_txt(Vector2(size.x * 0.5, py + ph - 34), hint, 11, bright, true)
+	var help := "W/S select     A/D adjust     Enter choose     Mouse wheel     Esc / B back"
+	_txt(Vector2(size.x * 0.5, py + ph - 13), help, 10, muted, true)
 
 func _draw_menu() -> void:
 	var Wd := size.x; var Hd := size.y

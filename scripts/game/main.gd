@@ -23,13 +23,13 @@ var cl: CanvasLayer
 var mode := "mission"
 var args := {}
 var frame_ms: Array = []
-# The optional --highfps launcher starts uncapped. F4 compares visual
-# presets without changing the simulation, collision layer or save path.
-enum Detail { FULL, BALANCED, FAST, AUTO, HD }
-const DETAIL_NAMES := ["Full", "Balanced", "Fast", "Auto", "HD"]
+const GRAPHICS = preload("res://scripts/game/graphics_settings.gd")
+const Gfx = GRAPHICS.Row
+var graphics := GRAPHICS.new()
 const SCALE = preload("res://scripts/game/render_scale.gd")
 var adaptive := SCALE.new()
-var detail_index := 0
+var detail_index: int:
+	get: return graphics.preset_index()
 var meter: Label
 var meter_samples := 0
 var meter_ms := 0.0
@@ -54,6 +54,7 @@ var raidgo_t := -1.0
 var raidseq_i := 0
 var raidseq_t := -100.0
 var opts_drag := -1          # slider being dragged with the mouse
+var opts_pointer := Vector2.ZERO
 var prev_t := 0.0
 var prev_p: AudioStreamPlayer
 const NET = preload("res://scripts/game/net.gd")
@@ -77,13 +78,9 @@ func _ready() -> void:
 	if args.has("host") and not args.has("mode"): args["mode"] = "open"
 	if OS.has_feature("playtest"):        # friend playtest export: no launcher args -> title menu, fullscreen
 		if not args.has("mode"): args["mode"] = "menu"
-		if not args.has("highfps"): args["highfps"] = "3"
-		if not args.has("windowed"): DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 		DisplayServer.window_set_title("Kensington: After Dark (playtest)")
 	mode = _arg("mode", "mission")
 	_save_redirect()
-	detail_index = clampi(int(_arg("highfps", "0")), 0, Detail.HD)
-	if args.has("meter"): _toggle_meter()
 	if mode == "raid" and args.has("raidblock"):      # t91u test hook: one block's raid variant, standalone
 		RAID.cfg = RAIDS.entry(_arg("raidblock"))
 		if args.has("raiddead"): RAID.cfg["dead"] = Array(_arg("raiddead").split(",")).map(func(x): return int(x))
@@ -92,7 +89,8 @@ func _ready() -> void:
 		RAID.cfg = {"id": mid, "lay_id": mid, "mtype": String(ml.get("mission", "")), "tier": int(ml.get("tier", 2)), "wall": "wp_green",
 			"dead": [], "how": "BREACH", "world": true, "coop": false, "timer": 0.0, "title": "", "street": "",
 			"entry_door": "front", "traps": {}}
-	SET.load_apply()                      # t81u: audio buses + saved volumes (user://settings.cfg)
+	SET.load_apply()
+	graphics.load_options(args)
 	process_mode = Node.PROCESS_MODE_ALWAYS     # pause menu keeps running; the level itself is PAUSABLE
 	prev_p = AudioStreamPlayer.new(); add_child(prev_p)
 	net = NET.new(); net.name = "Net"; net.main = self; add_child(net)
@@ -105,11 +103,7 @@ func _ready() -> void:
 	Engine.max_physics_steps_per_frame = 4
 	get_tree().physics_interpolation = true
 	Input.use_accumulated_input = false
-	if args.has("novsync") or args.has("highfps"):
-		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
-	else:
-		# adaptive: synced at 60 when we make it, tears instead of halving to 30 when a frame runs long
-		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ADAPTIVE)
+	_apply_display()
 	_input_map()
 	svp = SubViewport.new()
 	svp.use_occlusion_culling = not args.has("noocclusion")
@@ -118,7 +112,7 @@ func _ready() -> void:
 		svp.size = VR.SVP * 2      # overview renders only (HUD hidden)
 	if args.has("shot32"):
 		svp.size = Vector2i(1024, 683)     # t112u test hook: 3:2 frames to compare with the owner's K&A reference photos (HUD hidden)
-	svp.msaa_3d = Viewport.MSAA_DISABLED
+	svp.msaa_3d = graphics.msaa
 	svp.audio_listener_enable_3d = true
 	svp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	svp.physics_object_picking = false
@@ -221,7 +215,7 @@ func _build() -> void:
 	level.process_mode = Node.PROCESS_MODE_PAUSABLE
 	svp.add_child(level)
 	level.build(mode, cam, hud)
-	if args.has("highfps"): _apply_detail()
+	_apply_detail()
 	level.god = args.has("god")
 	if args.has("abl"):
 		_ablate(_arg("abl").split(","))
@@ -411,12 +405,12 @@ func _quit_save() -> void:
 	if level and level.world and not menu_on and not args.has("walk") and not args.has("demo"):
 		level.world.save_game()
 
-# ------------------------------------------------------------------ t81u PAUSE / SETTINGS (audio) overlay
+# ------------------------------------------------------------------ PAUSE / SETTINGS overlay
 ## --audiotest: drive the pause menu with real input events (keys, pad, mouse) and print the bus state after each step
 var at_step := -1
 func _audiotest() -> void:
 	var steps := [
-		["esc", KEY_ESCAPE], ["key", KEY_LEFT], ["key", KEY_LEFT], ["down", KEY_DOWN], ["key", KEY_RIGHT],
+		["esc", KEY_ESCAPE], ["down", KEY_DOWN], ["key", KEY_LEFT], ["key", KEY_LEFT], ["down", KEY_DOWN], ["key", KEY_RIGHT],
 		["pad", JOY_BUTTON_DPAD_DOWN], ["pad", JOY_BUTTON_DPAD_LEFT], ["key", KEY_DOWN], ["wheel", MOUSE_BUTTON_WHEEL_DOWN],
 		["mouse", 0.25], ["key", KEY_DOWN], ["key", KEY_ENTER], ["key", KEY_ENTER], ["esc", KEY_ESCAPE]]
 	at_step += 1
@@ -435,8 +429,8 @@ func _audiotest() -> void:
 			var m := InputEventMouseButton.new(); m.pressed = true
 			if st[0] == "wheel": m.button_index = st[1]; m.position = _svp_to_win(r.get_center())
 			else:
-				if hud.opts_sel >= hud.opts_bars.size(): return
-				var b: Rect2 = hud.opts_bars[hud.opts_sel]
+				if hud.opts_sel - 1 not in range(hud.opts_bars.size()): return
+				var b: Rect2 = hud.opts_bars[hud.opts_sel - 1]
 				m.button_index = MOUSE_BUTTON_LEFT; m.position = _svp_to_win(b.position + Vector2(b.size.x * st[1], 4))
 			ev = m
 	Input.parse_input_event(ev)
@@ -455,13 +449,28 @@ func _svp_to_win(p: Vector2) -> Vector2:
 	return p * sc + off
 
 func _opts_open(from_title: bool) -> void:
-	hud.opts_on = true; hud.opts_title = from_title; hud.opts_sel = 0; opts_drag = -1
+	hud.opts_on = true; hud.opts_title = from_title
+	_opts_page(false)
 	if not from_title and level:
 		if not (net and net.coop_live()): get_tree().paused = true     # t96u: co-op never freezes the shared world
 		level.player.input_enabled = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
+func _opts_page(show_graphics: bool) -> void:
+	hud.opts_graphics = show_graphics
+	hud.opts_sel = 0
+	# Releasing mouse capture can send a motion event at the centre of the
+	# screen. Only move keyboard / pad focus when the pointer really moves.
+	opts_pointer = get_viewport().get_mouse_position()
+	opts_drag = -1
+	hud.opts_rects.clear()
+	hud.opts_bars.clear()
+	hud.queue_redraw()
+
 func _opts_close() -> void:
+	if hud.opts_graphics:
+		_opts_page(false)
+		return
 	hud.opts_on = false; opts_drag = -1
 	if hud.opts_title: return
 	get_tree().paused = false
@@ -482,18 +491,23 @@ func _preview(row: int) -> void:      # short sound on the bus being changed (pl
 	prev_p.bus = bus; prev_p.stream = st; prev_p.play()
 
 func _opts_adjust(row: int, d: int) -> void:
-	if row < 4:
-		var k: String = SET.KEYS[row]
+	if hud.opts_graphics:
+		if row < Gfx.RESET: _change_graphics(row, d)
+	elif row in range(1, 5):
+		var k: String = SET.KEYS[row - 1]
 		SET.set_vol(k, float(SET.vol[k]) + 0.05 * d)
-		_preview(row)
-	elif row == 4: SET.toggle_mute()
-	elif row == 5: SET.cycle_device(d)
+		_preview(row - 1)
+	elif row == 5: SET.toggle_mute()
+	elif row == 6: SET.cycle_device(d)
 
 func _opts_activate(row: int) -> void:
-	if row == 4: SET.toggle_mute()
-	elif row == 5: SET.cycle_device(1)
-	elif row == 6: _opts_close()
-	elif row == 7:
+	if hud.opts_graphics:
+		if row == Gfx.BACK: _opts_close()
+		else: _change_graphics(row, 1)
+	elif row == 0: _opts_page(true)
+	elif row in [5, 6]: _opts_adjust(row, 1)
+	elif row == 7: _opts_close()
+	elif row == 8:
 		get_tree().paused = false
 		_quit_save()
 		get_tree().quit()
@@ -509,8 +523,8 @@ func _opts_input(ev: InputEvent) -> void:
 		match ev.keycode:
 			KEY_UP, KEY_W: hud.opts_sel = (hud.opts_sel + n - 1) % n
 			KEY_DOWN, KEY_S: hud.opts_sel = (hud.opts_sel + 1) % n
-			KEY_LEFT, KEY_A: _opts_adjust(hud.opts_sel, -1)
-			KEY_RIGHT, KEY_D: _opts_adjust(hud.opts_sel, 1)
+			KEY_LEFT, KEY_A: if not ev.echo or not hud.opts_graphics: _opts_adjust(hud.opts_sel, -1)
+			KEY_RIGHT, KEY_D: if not ev.echo or not hud.opts_graphics: _opts_adjust(hud.opts_sel, 1)
 			KEY_ENTER, KEY_KP_ENTER, KEY_SPACE: if not ev.echo: _opts_activate(hud.opts_sel)
 			KEY_ESCAPE, KEY_P: if not ev.echo: _opts_close()
 	elif ev is InputEventJoypadButton and ev.pressed:
@@ -522,12 +536,15 @@ func _opts_input(ev: InputEvent) -> void:
 			JOY_BUTTON_A: _opts_activate(hud.opts_sel)
 			JOY_BUTTON_B, JOY_BUTTON_START: _opts_close()
 	elif ev is InputEventJoypadMotion and absf(ev.axis_value) > 0.6 and t_run - prev_t > 0.18:
-		if ev.axis == JOY_AXIS_LEFT_Y: hud.opts_sel = (hud.opts_sel + (1 if ev.axis_value > 0 else n - 1)) % n; prev_t = t_run
+		if ev.axis in [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y]: prev_t = t_run
+		if ev.axis == JOY_AXIS_LEFT_Y: hud.opts_sel = (hud.opts_sel + (1 if ev.axis_value > 0 else n - 1)) % n
 		elif ev.axis == JOY_AXIS_LEFT_X: _opts_adjust(hud.opts_sel, 1 if ev.axis_value > 0 else -1)
 	elif ev is InputEventMouseMotion:
 		if args.has("audiotest"): return          # the real desktop mouse must not steer the scripted test
 		var q = _svp_pos(ev.position)
 		if opts_drag >= 0: _opts_bar_set(opts_drag, q); return
+		if ev.relative.is_zero_approx() or ev.position.distance_squared_to(opts_pointer) < 1.0: return
+		opts_pointer = ev.position
 		for i in hud.opts_rects.size():
 			if (hud.opts_rects[i] as Rect2).has_point(q): hud.opts_sel = i
 	elif ev is InputEventMouseButton:
@@ -540,43 +557,68 @@ func _opts_input(ev: InputEvent) -> void:
 			if ev.button_index == MOUSE_BUTTON_WHEEL_UP: _opts_adjust(i, 1)
 			elif ev.button_index == MOUSE_BUTTON_WHEEL_DOWN: _opts_adjust(i, -1)
 			elif ev.button_index == MOUSE_BUTTON_LEFT:
-				if i < 4:
-					var b: Rect2 = hud.opts_bars[i]
-					if q2.x >= b.position.x - 8 and q2.x <= b.end.x + 8: opts_drag = i; _opts_bar_set(i, q2)
+				if hud.opts_graphics and i < Gfx.RESET:
+					var center: float = hud.opts_rects[i].end.x - HUD.VALUE_INSET
+					_opts_adjust(i, -1 if q2.x < center and q2.x >= center - 85 else 1)
+				elif not hud.opts_graphics and i in range(1, 5):
+					var b: Rect2 = hud.opts_bars[i - 1]
+					if q2.x >= b.position.x - 8 and q2.x <= b.end.x + 8: opts_drag = i - 1; _opts_bar_set(i - 1, q2)
 				else: _opts_activate(i)
+			return
+
+func _change_graphics(row: int, direction: int) -> void:
+	graphics.adjust(row, direction)
+	if row in [Gfx.SCREEN, Gfx.VSYNC, Gfx.LIMIT, Gfx.RESET]: _apply_display(row)
+	if row == Gfx.METER: _apply_meter()
+	if row in [Gfx.MSAA, Gfx.RESET]: svp.msaa_3d = graphics.msaa
+	if row in [Gfx.PRESET, Gfx.RESOLUTION, Gfx.WORLD, Gfx.RESET]: _apply_detail()
+
+func _apply_display(row := Gfx.RESET) -> void:
+	var screen := DisplayServer.WINDOW_MODE_FULLSCREEN if graphics.fullscreen else DisplayServer.WINDOW_MODE_WINDOWED
+	if row in [Gfx.SCREEN, Gfx.RESET] and DisplayServer.window_get_mode() != screen:
+		DisplayServer.window_set_mode(screen)
+	if row != Gfx.LIMIT: DisplayServer.window_set_vsync_mode(graphics.vsync)
+	Engine.max_fps = graphics.limit
+	var ceiling := float(graphics.limit)
+	if graphics.vsync != DisplayServer.VSYNC_DISABLED and DisplayServer.window_get_vsync_mode() != DisplayServer.VSYNC_DISABLED:
+		var hz := DisplayServer.screen_get_refresh_rate()
+		if hz <= 0.0: hz = 60.0
+		ceiling = minf(hz, ceiling) if ceiling > 0.0 else hz
+	adaptive.set_ceiling(ceiling)
+	if row == Gfx.RESET: _apply_meter()
+
+func _apply_meter() -> void:
+	if graphics.show_meter and not meter: _create_meter()
+	if meter: meter.visible = graphics.show_meter
 
 func _render_size() -> void:
 	# Keep HUD layout at 854 x 480, including when HD increases the render target.
 	if args.has("bigshot") or args.has("shot32"): return
-	var h: int = SCALE.HEIGHTS[adaptive.step] if detail_index == Detail.AUTO else [480, 480, 360, 480, 720][detail_index]
+	var h: int = graphics.resolution if graphics.resolution else SCALE.HEIGHTS[adaptive.step]
 	var size := VR.SVP if h <= 480 else Vector2i(roundi(h * 16.0 / 9.0), h)
 	if svp.size != size:
 		svp.size = size
 		cl.scale = Vector2(size) / Vector2(VR.SVP)
 	svp.scaling_3d_scale = minf(1.0, float(h) / VR.SVP.y)
-	if detail_index == Detail.AUTO: print("AUTO height=", h)
 
 func _detail_label() -> String:
-	if detail_index == Detail.AUTO: return "Auto %dp" % SCALE.HEIGHTS[adaptive.step]
-	return DETAIL_NAMES[detail_index]
+	var height := graphics.resolution if graphics.resolution else int(SCALE.HEIGHTS[adaptive.step])
+	return "%s %dp" % [graphics.value(Gfx.PRESET), height]
 
 func _apply_detail() -> void:
 	adaptive.reset()
 	_render_size()
 	if level and level.world and not args.has("aerial"):
-		var world_detail := detail_index if detail_index <= Detail.FAST else Detail.FULL
+		var world_detail := graphics.world_detail
 		cam.far = [300.0, 190.0, 148.0][world_detail]
 		level.world.set_detail(world_detail)
 	meter_ms = 0.0
 	meter_samples = 0
 	if meter: meter.text = _detail_label()
-	print("DISPLAY ", DETAIL_NAMES[detail_index], " scale=", svp.scaling_3d_scale,
+	print("DISPLAY ", _detail_label(), " scale=", svp.scaling_3d_scale,
 		" far=", cam.far, " vsync=", DisplayServer.window_get_vsync_mode())
 
-func _toggle_meter() -> void:
-	if meter:
-		meter.visible = not meter.visible
-		return
+func _create_meter() -> void:
 	var overlay := CanvasLayer.new()
 	overlay.layer = 110
 	add_child(overlay)
@@ -584,7 +626,7 @@ func _toggle_meter() -> void:
 	overlay.add_child(meter)
 	meter.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
 	meter.position = Vector2(get_viewport().get_visible_rect().size.x - 134, get_viewport().get_visible_rect().size.y * .5 - 28)
-	meter.custom_minimum_size = Vector2(118, 72 if args.has("highfps") else 50)
+	meter.custom_minimum_size = Vector2(118, 72)
 	meter.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	meter.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	meter.add_theme_font_size_override("font_size", 16)
@@ -596,15 +638,15 @@ func _toggle_meter() -> void:
 	meter.text = "FPS"
 
 func _input(ev: InputEvent) -> void:
-	if args.has("highfps") and ev is InputEventKey and ev.keycode == KEY_F4 and ev.pressed and not ev.echo and not ev.alt_pressed:
+	if ev is InputEventKey and ev.keycode == KEY_F4 and ev.pressed and not ev.echo and not ev.alt_pressed:
 		if is_instance_valid(level) and not level.is_queued_for_deletion():
-			detail_index = (detail_index + 1) % DETAIL_NAMES.size()
-			if not meter or not meter.visible: _toggle_meter()
-			_apply_detail()
+			graphics.show_meter = true
+			_apply_meter()
+			_change_graphics(Gfx.PRESET, 1)
 		get_viewport().set_input_as_handled()
 		return
 	if ev is InputEventKey and ev.keycode == KEY_F3 and ev.pressed and not ev.echo:
-		_toggle_meter()
+		_change_graphics(Gfx.METER, 1)
 		get_viewport().set_input_as_handled()
 		return
 	if hud and hud.opts_on:
@@ -633,7 +675,7 @@ func _input(ev: InputEvent) -> void:
 		if args.has("demo"):
 			_quit_save(); get_tree().quit()
 		else:
-			_opts_open(false)          # ESC = pause menu (audio sliders, resume, save & quit)
+			_opts_open(false)          # ESC = pause menu (graphics, audio, resume, save & quit)
 		return
 	if ev is InputEventKey and ev.pressed and ev.keycode == KEY_F10:
 		_quit_save()
@@ -701,17 +743,17 @@ func _process(dt: float) -> void:
 	last_us = now
 	t_run += dt
 	if args.has("audiotest") and t_run > 2.0 + at_step * 0.5 and int((t_run - 2.0) / 0.5) > at_step: _audiotest()
-	if detail_index == Detail.AUTO:
-		if menu_on or get_tree().paused or raid_busy or not is_instance_valid(level) or not hud or hud.map_open:
+	if graphics.resolution == 0:
+		if menu_on or get_tree().paused or raid_busy or not is_instance_valid(level) or not hud or hud.map_open or hud.opts_on:
 			adaptive.settle()
 		elif adaptive.sample(ms):
 			_render_size()
-	if meter and meter.visible and not frame_ms.is_empty():
+	if meter and meter.visible and not frame_ms.is_empty() and ms < 1000.0:
 		meter_ms += ms
 		meter_samples += 1
 		if meter_ms >= 500.0:
 			meter.text = "%.0f FPS\n%.1f ms" % [1000.0 * meter_samples / meter_ms, meter_ms / meter_samples]
-			if args.has("highfps"): meter.text += "\n" + _detail_label()
+			meter.text += "\n" + _detail_label()
 			meter_ms = 0.0
 			meter_samples = 0
 	frame_ms.append(ms)

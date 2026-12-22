@@ -7,12 +7,22 @@ const BASE := 2
 const TARGET_FPS := 72.0
 const SAMPLE_MS := 500.0
 var step := BASE
+var target := TARGET_FPS
+var upgrade_threshold := TARGET_FPS * 1.35
 var elapsed := 0.0
 var frames := 0
 var slow := 0
 var fast := 0
 var cooldown_ms := 0.0
 var upgrade_delay_ms := 0.0
+
+# Don't lower resolution for frames intentionally paced by V-Sync or a cap.
+func set_ceiling(fps: float) -> void:
+	target = minf(TARGET_FPS, fps) if fps > 0.0 else TARGET_FPS
+	# A limited renderer cannot exceed its cap. Allow Auto to step back up
+	# after sustained frames at the cap, keeping the normal downshift delay.
+	upgrade_threshold = minf(TARGET_FPS * 1.35, fps * 0.985) if fps > 0.0 else TARGET_FPS * 1.35
+	settle()
 
 func reset() -> void:
 	step = BASE
@@ -38,8 +48,8 @@ func sample(ms: float) -> bool:
 	var fps := 1000.0 * frames / elapsed
 	elapsed = 0.0
 	frames = 0
-	slow = slow + 1 if fps < TARGET_FPS * 0.95 else 0
-	fast = fast + 1 if fps > TARGET_FPS * 1.35 else 0
+	slow = slow + 1 if fps < target * 0.95 else 0
+	fast = fast + 1 if fps > upgrade_threshold else 0
 	if slow >= 2 and step > 0:
 		step -= 1
 		# Don't immediately jump back up when the cheaper step recovers.

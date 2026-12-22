@@ -10,6 +10,14 @@ To launch from source with Godot 4.7.2, run the following command from the proje
 godot res://game.tscn -- --mode=open --windowed --meter --savedir=city
 ```
 
+## Graphics
+
+Press **Esc**, **P** or controller **Start** and select **Graphics**. From the title screen, use **Settings → Graphics**. Select a row with W/S or the D-pad, then adjust it with A/D, left/right, the mouse wheel or the on-screen arrows. Esc or B returns to the previous screen. The game stays paused in single player while you adjust the settings. Co-op keeps running.
+
+F4 cycles through five presets. Auto adjusts the 3D resolution from 360p to 720p as frame times change. HD uses 720p and Full uses 480p. Balanced uses 480p with lighter street lighting, rain and distant scenery. Fast uses 360p and the lightest world detail. To customize a preset, set render resolution and world detail separately. Fixed resolutions go up to 1080p. The HUD stays at 480p or higher.
+
+Display mode, MSAA, V-Sync, the frame limit and the FPS counter are independent of the presets. F3 toggles the counter. Auto accounts for lower frame limits and synchronized display rates. V-Sync support depends on the driver. Changes apply immediately and save in the graphics section of `user://settings.cfg`. **Restore Defaults** resets graphics without touching volume levels or campaign progress.
+
 ## Kensington Avenue shops and street traffic
 
 Run **Kensington Avenue Shops.bat** to start by Remy Mini Market in daylight. This shortcut uses its own test save. The normal Open World start keeps the night setting. To compare frame rates, add `--notraffic` after `--mode=open` to disable civilian drivers.
