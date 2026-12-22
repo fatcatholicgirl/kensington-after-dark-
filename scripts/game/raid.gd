@@ -2173,8 +2173,38 @@ func _noop() -> void:
 func _v(a) -> Vector3:
 	return Vector3(float(a[0]), float(a[1]), float(a[2]))
 
+# Some furnished halls leave less than a capsule's width beside the banister.
+# Keep a walking lane for the player and AI without changing the saved layout.
+func _clear_stair_halls(layout: Dictionary) -> Dictionary:
+	var result := layout.duplicate()
+	result.props = layout.props.duplicate()
+	result.obst = layout.obst.duplicate(true)
+	for pr in layout.props:
+		var room: String = pr[0]
+		var cb = pr[7]
+		if layout.room_t.get(room) != "hall" or not cb or pr[8]: continue
+		var bounds: Array = layout.rooms[room]
+		for rail in layout.boxes:
+			if rail[8] != "rail" or not rail[9] or absf(rail[3] - cb[1] - 0.5) > 0.01: continue
+			if rail[2] < bounds[0] or rail[2] > bounds[1] or rail[4] < bounds[2] or rail[4] > bounds[3]: continue
+			var dx: float = absf(rail[2] - cb[0]) - (rail[5] + cb[3]) * 0.5
+			var dz: float = absf(rail[4] - cb[2]) - (rail[7] + cb[5]) * 0.5
+			if Vector2(maxf(dx, 0), maxf(dz, 0)).length() >= 0.75: continue
+			result.props.erase(pr)
+			# The generated path obstacles include 30 cm of padding on each side.
+			var obstacles: Array = result.obst[room]
+			for i in obstacles.size():
+				var obstacle: Array = obstacles[i]
+				if obstacle[4] != -1: continue
+				var center := Vector2(obstacle[0] + obstacle[1], obstacle[2] + obstacle[3]) * 0.5
+				if center.distance_to(Vector2(cb[0], cb[2])) < 0.002:
+					obstacles.remove_at(i)
+					break
+			break
+	return result
+
 func _load_lay(l: Dictionary) -> void:
-	LAY = l
+	LAY = _clear_stair_halls(l)
 	ROOMS = {}
 	for k in l.rooms:
 		var r: Array = l.rooms[k]
@@ -2251,6 +2281,11 @@ func _build_lay() -> void:
 				if c.z > 0.05 and c.y > 6.0 and not bool(b[9]): continue     # t152u: cornice would poke out of the kept real facade
 				var bx0: float = maxf(c.x - sz.x * 0.5, xa); var bx1: float = minf(c.x + sz.x * 0.5, xb)
 				c.x = (bx0 + bx1) * 0.5; sz.x = bx1 - bx0
+		# The 1.2 m cross rail ends on the centre of each side rail. Carry
+		# it to the outside faces so the capsule sees a flush corner.
+		if b[8] == "rail" and b[9]:
+			if is_equal_approx(sz.x, 1.2): sz.x += sz.z
+			elif is_equal_approx(sz.z, 1.2): sz.z += sz.x
 		var cov := int(b[10])
 		if String(b[12]) == "covonly":
 			_cov(c, sz, cov == 1, int(b[11])); cover_objs += 1

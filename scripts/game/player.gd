@@ -30,6 +30,7 @@ const RECOIL_RESPONSE := 40.0
 const FIRE_BUFFER := 0.11
 const GRAVITY := 24.0
 const JUMP_V := 7.2
+const STANDING_HEIGHT := 1.8
 const SENS := 0.0024
 const FOV := 72.0   # vertical degrees; Hor+ via Camera3D.KEEP_HEIGHT (same vFOV, wider hFOV at 16:9)
 
@@ -136,8 +137,8 @@ func _ready() -> void:
 	floor_snap_length = 0.35
 	floor_max_angle = deg_to_rad(50)
 	shape = CollisionShape3D.new()
-	var cs = CapsuleShape3D.new(); cs.radius = 0.32; cs.height = 1.8
-	shape.shape = cs; shape.position.y = 0.9
+	var cs = CapsuleShape3D.new(); cs.radius = 0.32; cs.height = STANDING_HEIGHT
+	shape.shape = cs; shape.position.y = STANDING_HEIGHT * 0.5
 	add_child(shape)
 	actor = ACTOR.new()
 	add_child(actor)
@@ -912,7 +913,7 @@ func _physics_process_x(dt: float) -> void:
 		level.audio.play3d("land", global_position, clampf(fall_speed - 11.0, -8.0, 0.0))
 	# crouch capsule
 	var cs = shape.shape as CapsuleShape3D
-	var hgt := lerpf(1.8, 1.2, _crouch_weight())
+	var hgt := lerpf(STANDING_HEIGHT, 1.2, _crouch_weight())
 	cs.height = move_toward(cs.height, hgt, dt * 6.0)
 	shape.position.y = cs.height * 0.5
 	actor.sprint_target = 1.0 if sprinting else 0.0
@@ -945,6 +946,41 @@ func _ground_velocity(current: Vector3, target: Vector3, dt: float) -> Vector3:
 	acc_s = (acc_s - step * response) * decay
 	return target + (offset + step) * decay
 
+# Vault animation sets global_position directly, so the slide solver cannot
+# keep us out of a gap between the far edge of a prop and a stair rail.
+func _vault_landing(hit: Vector3, dir: Vector3) -> Vector3:
+	var feet := Vector3.INF
+	for k in 12:
+		var probe := hit + dir * (0.3 + k * 0.2)
+		var floor_hit := _ray(probe + Vector3.UP * 1.6, probe - Vector3.UP, 1)
+		if not floor_hit or floor_hit.position.y - global_position.y >= 0.25: continue
+		# Test the final position beyond the lip, not the first bare floor pixel.
+		var end := probe + dir * 0.35
+		var support := _ray(end, end - Vector3.UP, 1)
+		if not support or support.normal.y < cos(floor_max_angle) or support.position.y - global_position.y >= 0.25:
+			return Vector3.INF
+		feet = support.position
+		break
+	if feet == Vector3.INF: return feet
+
+	# Even a crouched player needs room to stand when the vault ends.
+	var body := CapsuleShape3D.new()
+	body.radius = (shape.shape as CapsuleShape3D).radius + 0.025
+	body.height = STANDING_HEIGHT
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = body
+	query.transform = Transform3D(Basis.IDENTITY, feet + Vector3.UP * (body.height * 0.5 + 0.025))
+	query.collision_mask = collision_mask
+	query.exclude = [get_rid()]
+	var space := get_world_3d().direct_space_state
+	if not space.intersect_shape(query, 1).is_empty(): return Vector3.INF
+	# A capsule can fit inside an enclosed pocket with no way out. Require
+	# at least one clear step, including sideways along a narrow landing.
+	for i in 8:
+		query.motion = dir.rotated(Vector3.UP, i * PI / 4.0) * 0.6
+		if space.cast_motion(query)[0] >= 1.0: return feet
+	return Vector3.INF
+
 func _try_vault() -> bool:
 	if not is_on_floor() and coyote <= 0.0:
 		return false
@@ -964,13 +1000,8 @@ func _try_vault() -> bool:
 	var th: float = top.position.y - p.y
 	if th < 0.35 or th > 1.35:
 		return false
-	var land = hp_ + dir * 0.9
-	for k in 12:
-		var q = hp_ + dir * (0.3 + k * 0.2)
-		var f = _ray(q + Vector3(0, 1.6, 0), q + Vector3(0, -1.0, 0), 1)
-		if f and f.position.y - p.y < 0.25:
-			land = Vector3(q.x, f.position.y, q.z) + dir * 0.35
-			break
+	var land := _vault_landing(hp_, dir)
+	if land == Vector3.INF: return false
 	vault_from = p
 	vault_top = Vector3(top.position.x, top.position.y, top.position.z)
 	vault_to = land
