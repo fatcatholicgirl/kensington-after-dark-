@@ -520,8 +520,9 @@ func _process_x(dt: float) -> void:
 	# HUD: spotted enemies (red triangles + minimap dots), squad health
 	var marked: Array = []
 	var dots: Array = []
-	var fwd = -cam.global_transform.basis.z
-	var ya = atan2(fwd.x, fwd.z)
+	# Open-world markers are drawn once in world coordinates by the clipped
+	# map. Standalone levels use player-relative offsets on the base HUD.
+	var compass: Transform2D = Transform2D.IDENTITY if world else hud.minimap_transform()
 	var coop: bool = net != null and net.coop_live()
 	var foes_w: Array = []
 	for n in (net.ghost_list() if coop and net.is_client() else npcs):     # t98u: the client marks the host's replicated guards
@@ -530,10 +531,10 @@ func _process_x(dt: float) -> void:
 		if n.aware() and rel.length() < 45.0 and n._target_visible_cached:
 			marked.append(n)
 		if rel.length() < 40.0 and (n.aware() or rel.length() < 18.0):
-			var v = Vector2(rel.x, rel.z).rotated(ya - PI)
-			dots.append(Vector2(-v.x, v.y) * 1.0)
-			if coop: foes_w.append(Vector2(n.global_position.x, n.global_position.z))
+			if world: foes_w.append(Vector2(n.global_position.x, n.global_position.z))
+			else: dots.append(compass * Vector2(rel.x, rel.z))
 	hud.enemies = marked
+	hud.mm_foes = foes_w
 	hud.map_dots = dots.filter(func(d): return abs(d.x) < 42 and abs(d.y) < 38)
 	var sq = [["reid", player.hp / 100.0]]
 	for s in squad:
@@ -543,12 +544,15 @@ func _process_x(dt: float) -> void:
 		for pp in net.puppet_list():
 			if not pp.has_data: continue
 			sq.append(["reid", 0.0 if pp.dead else pp.hp / 100.0])
-			mw.append(Vector2(pp.global_position.x, pp.global_position.z))
-			var rv = Vector2(pp.global_position.x - player.global_position.x, pp.global_position.z - player.global_position.z).rotated(ya - PI)
-			mr.append(Vector2(-rv.x, rv.y).clamp(Vector2(-42, -38), Vector2(42, 38)))
-		hud.mm_mates = mw; hud.map_mates = mr; hud.mm_foes = foes_w
+			if world:
+				mw.append(Vector2(pp.global_position.x, pp.global_position.z))
+			else:
+				var offset: Vector3 = pp.global_position - player.global_position
+				var rv := compass * Vector2(offset.x, offset.z)
+				mr.append(rv.clamp(Vector2(-42, -38), Vector2(42, 38)))
+		hud.mm_mates = mw; hud.map_mates = mr
 	elif not hud.mm_mates.is_empty() or not hud.map_mates.is_empty():
-		hud.mm_mates = []; hud.map_mates = []; hud.mm_foes = []
+		hud.mm_mates = []; hud.map_mates = []
 	hud.squad = sq
 	if mode == "mission":
 		_mission(dt)

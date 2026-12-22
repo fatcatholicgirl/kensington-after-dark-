@@ -22,7 +22,7 @@ var end_title := ""
 var font: Font
 var show_cross := true
 var mm_mates: Array = []          # t98u co-op: partner world xz (open-world minimap)
-var mm_foes: Array = []           # t98u co-op: spotted enemy world xz
+var mm_foes: Array = []           # spotted enemy world xz (solo and co-op)
 var prompt := ""               # raid: [G] breach / open / secure
 var flash_a := 0.0             # raid: breach flash overlay
 var black_a := 0.0             # t91u: fade-load to / from a row-house raid
@@ -447,9 +447,14 @@ func _draw_block_line() -> void:
 	if sh_line != "":
 		_txt(Vector2(14, 64), sh_line, 10, Color(1.0, 0.35, 0.28, 0.95) if sh_line.contains("ALARM") else Color(0.95, 0.72, 0.3, 0.95))
 
-func _mm_xf(rel: Vector2, ya: float) -> Vector2:
-	var v = rel.rotated(ya - PI)
-	return Vector2(-v.x, v.y)
+# World X/Z already correspond to east/south on the map. Rotate by the
+# inverse of the camera bearing to keep forward up, without mirroring east.
+func map_heading() -> float:
+	var forward := -cam.global_basis.z
+	return atan2(forward.x, -forward.z)
+
+func minimap_transform(center := Vector2.ZERO, zoom := 1.0) -> Transform2D:
+	return Transform2D(-map_heading(), Vector2(zoom, zoom), 0.0, center)
 
 func _draw_minimap_open() -> void:
 	var W := size.x
@@ -496,11 +501,8 @@ func _draw_minimap_open() -> void:
 			mm_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	mm_clip.queue_redraw()
 	draw_rect(mr, EDGE, false, 1.0)
-	var c := mr.get_center()
-	var fwd = -cam.global_transform.basis.z
-	var ya = atan2(fwd.x, fwd.z)
 	# heading readout + persistent street label under the minimap
-	var hdg: int = int(round(fposmod(rad_to_deg(atan2(fwd.x, -fwd.z)), 360.0)))
+	var hdg := posmod(roundi(rad_to_deg(map_heading())), 360)
 	var card: String = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][int(round(hdg / 45.0)) % 8]
 	var stl: String = B.street if B.street != "" else "-"
 	var w1: float = font.get_string_size(stl, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
@@ -814,12 +816,9 @@ func _mm_clip_draw() -> void:
 	var B = level.world.blocks
 	var pp: Vector3 = player.global_position
 	var p2 := Vector2(pp.x, pp.z)
-	var fwd = -cam.global_transform.basis.z
-	var ya: float = atan2(fwd.x, fwd.z)
 	var k := 0.85
 	var cl: Vector2 = mm_clip.size * 0.5
-	# screen = cl + flipx(rotate((q - p2) * k, ya - PI)), same mapping as _mm_xf
-	var base := Transform2D(0.0, cl) * Transform2D(Vector2(-1, 0), Vector2(0, 1), Vector2.ZERO) * Transform2D(ya - PI, Vector2.ZERO) * Transform2D(0.0, Vector2(k, k), 0.0, Vector2.ZERO)
+	var base := minimap_transform(cl, k)
 	mm_clip.draw_set_transform_matrix(base * Transform2D(0.0, mm_anchor - p2))
 	if mm_mesh: mm_clip.draw_mesh(mm_mesh, null)
 	mm_clip.draw_set_transform_matrix(base * Transform2D(0.0, -p2))
@@ -851,7 +850,7 @@ func _mm_clip_draw() -> void:
 			var q6 := Vector2(MS.door_pos(m).x, MS.door_pos(m).z)
 			if q6.distance_to(p2) > 120.0: continue
 			_mis_icon(mm_clip, String(m.type), q6, 3.4 / k, MS.is_cleared(m.id))
-	# t98u co-op: enemy dots (both sides) + the partner (cyan ring) on the open-world minimap
+	# Draw actors over the streets with the same rotation and scale as the blocks.
 	for q3 in mm_foes:
 		var r3: float = 2.2 / k
 		mm_clip.draw_rect(Rect2(q3 - Vector2(r3, r3), Vector2(r3 * 2, r3 * 2)), Color(0.95, 0.2, 0.2))
@@ -864,7 +863,7 @@ func _mm_clip_draw() -> void:
 	mm_clip.draw_colored_polygon(PackedVector2Array([cl + Vector2(0, -6), cl + Vector2(6, 5), cl + Vector2(-6, 5)]), Color(0.45, 0.95, 0.6))
 	# compass: the minimap turns with the camera, so N/E/S/W ride the rim (N in red)
 	for cd in [[Vector2(0, -1), "N"], [Vector2(1, 0), "E"], [Vector2(0, 1), "S"], [Vector2(-1, 0), "W"]]:
-		var dv: Vector2 = _mm_xf(cd[0], ya).normalized()
+		var dv: Vector2 = base.basis_xform(cd[0]).normalized()
 		var q: Vector2 = cl + Vector2(dv.x * 43.0, dv.y * 39.0)
 		q = Vector2(clampf(q.x, 7.0, mm_clip.size.x - 7.0), clampf(q.y, 9.5, mm_clip.size.y - 3.0))
 		var isn: bool = cd[1] == "N"
