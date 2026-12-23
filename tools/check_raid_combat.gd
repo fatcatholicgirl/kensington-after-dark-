@@ -145,6 +145,7 @@ func check_house(id: String) -> void:
 	raid._enter("KICK")
 	raid.open_door(raid.door_by.front, Vector3.ZERO, 6.0)
 	player.global_position = raid.G(raid.stash_pos)
+	if raid.mtype == "players_club": check_club(raid)
 	if hunt:
 		raid.use(player.global_position)
 		if raid.secured or not raid.hvt: failures.append("premature target " + id)
@@ -160,7 +161,10 @@ func check_house(id: String) -> void:
 				var v: Vector3 = raid.G(p)
 				var floor_hit = player._ray(v + Vector3.UP * 0.24, v - Vector3.UP * 0.5, 1)
 				if not floor_hit: failures.append("missing floor " + id + " " + str(p))
-	if raid.job:
+	if raid.mtype == "players_club":
+		raid.use(player.global_position)
+		if not raid.secured: failures.append("club ledger")
+	elif raid.job:
 		check_job(raid, id)
 	var before: int = raid.guards.size()
 	var dead: Array = raid.dead_idx()
@@ -208,6 +212,39 @@ func check_house(id: String) -> void:
 	raid._counter_tick(0.8)
 	if level.raid or not provider.is_cleared(id) or level.npcs.size() != level.squad.size(): failures.append("exit " + id)
 	await physics_frame
+
+func check_club(raid) -> void:
+	var job = raid.job
+	for i in 4:
+		if job.stage != i or job.left != ([6,5,3,3][i] if live else 0):
+			failures.append("club crew stage " + str(i))
+		raid.use(raid.G(raid.stash_pos))
+		if raid.secured and (live or i < 3): failures.append("club premature ledger")
+		for gate in ["vip","security","office"].slice(i):
+			if live:
+				raid.kick_door(raid.door_by[gate],player.global_position)
+				if raid.door_by[gate].open: failures.append("club bypass " + gate)
+		if live and i == 3:
+			if not raid.hvt:
+				failures.append("no King")
+				return
+			raid.hvt.take_damage(195,Vector3.FORWARD,true,player)
+			job.tick(.1)
+			if not job.moved or job.boss_health > .5: failures.append("King second phase")
+			raid.hvt.take_damage(500,Vector3.FORWARD,true,player)
+			raid.use(raid.G(raid.stash_pos))
+			if raid.secured: failures.append("club skipped bodyguards")
+		for guard in raid.guards:
+			if not guard.dead: guard.take_damage(5000,Vector3.FORWARD,true,player)
+		if i < 3:
+			var gate = raid.door_by[["vip","security","office"][i]]
+			if gate.locked: failures.append("club still locked " + gate.name)
+			var state = raid.pack_state()
+			job.left = 99
+			raid.apply_state(state)
+			if job.left or gate.locked: failures.append("club sync " + gate.name)
+			raid.use(raid.door_center(gate))
+	if raid.dead_idx().size() != 17: failures.append("club saved roster")
 
 func check_job(raid, id: String) -> void:
 	var job = raid.job
@@ -278,5 +315,9 @@ func check_career(count: int) -> void:
 	for m in ms.list: ms.state[m.id].done = true
 	for r in world.raids.list: world.raids.state[r.id].cleared = true
 	career.sync(world)
-	if career.jobs != 206 or career.rank != 7 or career.recovery_delay() >= 5.0 or not "MAX" in career.status():
+	if career.jobs != 207 or career.rank != 7 or career.recovery_delay() >= 5.0 or not "MAX" in career.status():
 		failures.append("max rank " + career.status())
+	ms.state["K-013-D"].done = false
+	career.sync(world)
+	ms.complete("K-013-D")
+	if career.jobs != 207 or "207 JOBS" not in career.reward: failures.append("post-Legend reward")

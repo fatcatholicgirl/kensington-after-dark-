@@ -782,7 +782,7 @@ func _process(dt: float) -> void:
 		raidgo_t = t_run
 		var rg: Array = _arg("raidgo").split(":")
 		level.world.prov(rg[0]).park(rg[0])
-		if rg.size() > 2 and level.world.missions and level.world.missions.has(rg[0]): level.world.missions.entry_sel[rg[0]] = rg[2]     # t109u: ID:HOW:front|back|fire
+		if rg.size() > 2 and level.world.missions: level.world.missions.entry_sel[rg[0]] = rg[2]     # t109u: ID:HOW:front|back|fire
 		if args.has("raidface"):          # test: stand N m out on the street looking at the door (screenshots)
 			var Pq = level.world.prov(rg[0]); var fq: Vector3 = Pq._f(Pq.by_id[rg[0]])
 			level.player.global_position += fq * float(_arg("raidface", "0"))
@@ -1049,12 +1049,12 @@ func _ablate(what: Array) -> void:
 	if "svp320" in what: svp.size = Vector2i(427, 240)  # half-res 16:9 diagnostic
 
 # ------------------------------------------------------------------ t91u row-house raids: fade-load in / out of the open world
-func enter_raid(id: String, how: String) -> void:
+func enter_raid(id: String, how: String, requested_entry := "") -> void:
 	if raid_busy or level == null or level.world == null or level.world.raids == null or level.raid != null: return
 	var coop := false
 	if net and net.coop_live():            # t98u: two-man breach stack (rule + flow in net.gd)
 		if net.is_client():
-			net.request_raid(id, how)
+			net.request_raid(id, how, level.world.missions.selected_entry(id))
 			return
 		var why: String = net.raid_gate(id, level.player.global_position)
 		if why != "":
@@ -1073,9 +1073,10 @@ func enter_raid(id: String, how: String) -> void:
 	else:
 		cfg = {"id": id, "tier": int(r.tier), "boss": r.get("boss", "stash"), "wall": r.get("wall", "wp_green"),
 			"dead": RD.state[id].dead.duplicate(), "how": how, "world": true, "lay": RD.state[id].get("lay", ""), "coop": coop}
-	# t130u SEAMLESS: no fade, no level load, nobody is moved - the house opens up right behind this doorway on the block
+	# Build on the block. Only alternate entries reposition the stack.
 	var p0: Vector3 = level.player.global_position
 	cfg["inworld"] = true
+	cfg["entry_door"] = requested_entry if requested_entry in MS.entries_of(id) else MS.selected_entry(id)
 	var xf: Transform3D = level.world.raid_frame(RD.door_pos(r), float(r.door[2]))
 	cfg["xf"] = [xf.origin.x, xf.origin.y, xf.origin.z, float(r.door[2])]
 	cfg["stoop"] = level.world.raid_stoop        # t160u: house floor up at the stoop's sill, the real stoop stays
@@ -1098,6 +1099,8 @@ func _raid_open(cfg: Dictionary) -> void:
 	var fp: Array = [-2.62, 3.62, -15.62, 0.06]          # the hand-built AF-5 house
 	if not lay.is_empty() and not lay.get("orig", false):
 		fp = [float(lay.X0) - 0.14, float(lay.X1) + 0.14, -float(lay.D) - 0.12, 0.06]
+	# Keep the service yard clear of adjoining buildings on both peers.
+	fp[2] -= RAID.YARD_DEPTH
 	W.raid_cut_begin(xf, fp, [-2.7, -0.5, -0.1, 1.9], bool(cfg.get("stoop", false)))
 	var P = W.prov(String(cfg.id))
 	if P: P.refresh(String(cfg.id))          # the closed street door goes; the house's own (kickable) door is the way in

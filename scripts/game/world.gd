@@ -1156,6 +1156,15 @@ func save_game() -> void:
 	var d = {"version": 3, "map": "osm_clearfield_tioga_g_frankford", "saved": Time.get_datetime_string_from_system(), "play_time": play_time,
 		"player": [feet.x, feet.y, feet.z, p.yaw], "world": blocks.to_save(),
 		"raids": raids.to_save() if raids else {}, "missions": missions.to_save() if missions else {}}
+	# The club interior exists only during a raid. F5, quit and a wipe can
+	# all save from upstairs. Resume by the marquee with the same kills.
+	var raid = L.raid
+	if raid and raid.inworld and raid.mtype == "players_club" and not raid._out(raid.lp(p)):
+		var id: String = raid.cfg.id
+		if not missions.is_cleared(id):
+			var outside: Vector3 = raid.G(Vector3(-1.6,.1,2.2))
+			d.player = [outside.x,outside.y,outside.z,raid.fyaw]
+			d.missions.state[id] = {"done":false, "dead":raid.dead_idx(), "fails":missions.state[id].fails}
 	var f = FileAccess.open(SAVE, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(d)); f.close()

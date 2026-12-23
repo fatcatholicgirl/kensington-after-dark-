@@ -11,10 +11,18 @@ o = ["# Kensington After Dark — Block missions", "",
      f"## The {len(T)} mission types", "",
      "| Type | Playable | Tiers | World marker | Objective |", "|---|---|---|---|---|"]
 for k, t in T.items():
-    o.append("| %s | %d | T%d–T%d | %s | %s |" % (t['name'], live[k], *t['tiers'], t['marker'], t['blurb']))
+    low, high = t['tiers']
+    tier = f"T{low}" if low == high else f"T{low}–T{high}"
+    o.append("| %s | %d | %s | %s | %s |" % (t['name'], live[k], tier, t['marker'], t['blurb']))
 o += ["", "## Starting a mission", "",
-      "Use G or D-pad Up at an entrance, or F to kick the door. T cycles the available entry routes. "
-      "Some buildings have a rear door or fire escape. In co-op, both players need to be near the marker.", "",
+      "At the street marker, press **T** to cycle the available doors. Confirm with **G** or D-pad Up to breach, or **F** to kick. "
+      "Front entry keeps you on the stoop. Choosing a back door or fire escape moves the squad to that entrance. "
+      "In co-op, both players need to be near the marker.", "",
+      "During the raid, use **G** at the yellow ladder to move between the rear yard and the fire escape where available. "
+      "Watch for rear and upstairs callouts during the retake. The next wave can send extra attackers around back if the front rush goes down. "
+      "Finish on the street out front.", "",
+      "- **Players Club** — Look for the pink crown at 835 E Allegheny Ave. Clear each floor to turn the next door light green. "
+      "Defeat King and his bodyguards, then take the ledger from his desk and fight back to the street.",
       "- **Bodega Bust** — Clear the store and collect the cash from the count room.",
       "- **Courier Stop** — Approach the car with the amber hazards. Collect the package once the crew is down. "
       "If the car escapes, leave the area and return to retry.",
@@ -35,7 +43,7 @@ for bid in sorted(d['blocks']):
     parts = []
     for m in ms:
         s = "%s **%s**%s" % (m['id'][-1], T[m['type']]['name'], "" if m['live'] else " (design only)")
-        if m.get('building'): s += " — %s" % m['building']
+        if m.get('building') and m['building'] != T[m['type']]['name']: s += " — %s" % m['building']
         if m.get('crew'): s += ", %d crew" % m['crew']
         if m['type'] == 'courier' and m.get('vehicle'): s += ", %s" % m['vehicle'].replace('veh_', '')
         if m['type'] == 'stash_apt' and m.get('timer'): s += ", %d s flush clock" % m['timer']

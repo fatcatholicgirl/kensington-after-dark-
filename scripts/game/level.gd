@@ -498,7 +498,11 @@ func _update_pickups() -> void:
 		brackets.append(extract + Vector3(0, 1.2, 0))
 	if raid != null:
 		if raid.phase < 2:
-			brackets.append(raid.G(Vector3(-1.6, 1.3, 0.2)))
+			brackets.append(raid.G(raid.front_door_pos + Vector3.UP * 1.3))
+		elif raid.mtype == "players_club":
+			if not raid.secured and raid.job.left == 0:
+				var next: Vector3 = raid.G(raid.job.target() + Vector3.UP * 1.1)
+				if player.global_position.distance_to(next) < 9.0: brackets.append(next)
 		elif not raid.secured and player.global_position.distance_to(raid.G(raid.stash_pos)) < 9.0:
 			brackets.append(raid.G(raid.stash_pos + Vector3(0, 1.1, 0)))
 	hud.interact = brackets

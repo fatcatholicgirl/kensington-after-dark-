@@ -14,7 +14,7 @@ const CIV = preload("res://scripts/game/civ.gd")
 const DB = preload("res://scripts/game/weapons_db.gd")
 const RAID = preload("res://scripts/game/raid.gd")
 const PORT := 24565
-const VER := "kad-coop-13"     # Both peers need the same exterior geometry and collision.
+const VER := "kad-coop-14"     # Both peers need the Players Club layout and staged doors.
 const NAMES := ["Jawn Wick", "Youngbol", "Wooder Ice", "Hoagie Mike", "Jimmies Joe", "Kenzo Bol", "Frankford Fran",
 	"Septa Steve", "Wit' Whiz Wes", "Tastykake Tay", "Down the Shore Sal", "Broad St. Bully", "Gritty Gary", "Water Ice Wanda",
 	"Allegheny Al", "Somerset Sam", "Cheesesteak Chuck", "Fishtown Frankie"]
@@ -903,14 +903,14 @@ func raid_gate(id: String, who_pos: Vector3) -> String:
 	return ""
 
 ## client at a red door
-func request_raid(id: String, how: String) -> void:
-	if role == "client" and peer: c_raid_req.rpc_id(1, id, how)
+func request_raid(id: String, how: String, entry: String) -> void:
+	if role == "client" and peer: c_raid_req.rpc_id(1, id, how, entry)
 
 @rpc("any_peer", "call_remote", "reliable", 0)
-func c_raid_req(id: String, how: String) -> void:
+func c_raid_req(id: String, how: String, entry := "front") -> void:
 	if role != "host" or main.raid_busy or main.mode != "open" or (main.level and main.level.raid): return
 	print("NETRAID_REQ from client %s %s" % [id, how])
-	main.enter_raid(id, how)
+	main.enter_raid(id, how, entry)
 
 ## host: going in -> tell the client which house (cfg) first
 func raid_go(cfg: Dictionary) -> void:

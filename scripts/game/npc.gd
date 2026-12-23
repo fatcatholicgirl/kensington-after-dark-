@@ -42,7 +42,8 @@ var repath := 0.0
 var strafe := 1.0
 var clock := 0.0
 var body_yaw := 0.0
-var push_entry := false        # counterattack rusher still crossing the threshold
+var retake_entry := ""
+var entry_goal := Vector3.INF   # waypoint inside the assigned door until the rusher crosses
 var raid_npc := false           # t130u: one of the crew inside an on-block raid house (raid AI rules)
 ## raid AI rules: the stand-alone raid scene, or (seamless on-block raid) the house crew + Choi / Miller
 func _rm() -> bool:
@@ -569,6 +570,22 @@ func _enemy(dt: float) -> Array:
 			seen_t = clock
 			if arch == "sniper": _sniper_sighting(t)
 			_share_contact(t)
+	# A contact report or sight line through an open door must not pull a
+	# flanker back to the street. Use the room graph even while searching.
+	if entry_goal != Vector3.INF and _rm():
+		var raid = level.raid
+		var pos: Vector3 = raid.lp(self)
+		var rear := retake_entry != "front"
+		var remaining: float = (raid.LP(entry_goal).z - pos.z) * (1.0 if rear else -1.0)
+		if remaining > 0.45:
+			var door = raid.door_by[retake_entry]
+			if not door.open and pos.distance_to(raid._dc(door)) < 1.85:
+				raid.kick_door(door, global_position)
+			wish = _go(entry_goal)
+			spd = 3.1
+		else:
+			entry_goal = Vector3.INF
+			repath = 0.0
 	match state:
 		S.PATROL:
 			actor.crouch_target = 0.0
@@ -591,6 +608,7 @@ func _enemy(dt: float) -> Array:
 				pi_ = 0 if global_position.distance_to(patrol[0]) < global_position.distance_to(patrol[1]) else 1
 				return [Vector3.ZERO, 0.0]
 			if arch == "sniper": return [Vector3.ZERO, 0.0]
+			if entry_goal != Vector3.INF: return [wish, spd]
 			wish = _go(goal)
 			spd = 2.2
 			if wish == Vector3.ZERO:
@@ -622,6 +640,9 @@ func _enemy(dt: float) -> Array:
 			if arch == "sniper":
 				if _target_visible_cached: _combat_fire(dt)
 				return [Vector3.ZERO, 0.0]
+			if entry_goal != Vector3.INF:
+				if _target_visible_cached: _combat_fire(dt, 0.7)
+				return [wish, spd]
 			return _combat_ai(dt)
 	return [wish, spd]
 
@@ -790,14 +811,6 @@ func _choose_goal() -> void:
 		goal = last_seen
 		repath = 0.6
 		return
-	# A defender visible through the door can already be within stopping
-	# distance. Finish crossing the threshold before normal combat spacing.
-	if push_entry and raid:
-		if level.raid.lp(self).z > -0.6 and (level.raid.LP(tp).z < 0.0 or level.raid.on_roof(level.raid.LP(tp))):
-			goal = level.raid.G(Vector3(-1.6, 0, -1.2))
-			repath = 0.25
-			return
-		push_entry = false
 	if arch == "rusher" or flank:
 		_release_cover()
 		if raid:

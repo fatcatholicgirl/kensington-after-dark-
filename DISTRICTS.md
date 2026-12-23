@@ -1,6 +1,6 @@
 # Kensington After Dark — Districts
 
-Open World has 206 jobs across 72 blocks. The 145 indoor missions and
+Open World has 207 jobs across 72 blocks. The 146 indoor missions and
 10 row houses each have their own room arrangement. Street entrances,
 mission IDs and previous first clears carry over. No station bosses are included.
 
@@ -38,7 +38,25 @@ Use Q or LB to ease into cover from a few steps away. Steer sideways
 or pull back to cancel the approach. Press Q or LB again to cancel or
 leave cover. Space or A vaults a low obstacle.
 
-## Four jobs to try
+## Players Club boss raid
+
+Look for the pink crown on the map at **835 E Allegheny Ave (K-013-D)**.
+This Tier 2 raid is available from the start. Press **T** at the marquee
+to switch between the front entrance and the backstage door.
+
+* **Main stage** — Clear the box office, bar, stage and backstage area.
+  When the light turns green, open the VIP stairs in the lobby.
+* **VIP** — Sweep the lounge and card room. The stairs to security are
+  on the opposite side of the building, past the card table.
+* **Top floor** — Clear security to unlock the office. King moves away
+  from the desk at half health. Take out both bodyguards too.
+
+Press **G** at the desk to take the ledger. The retake starts immediately.
+You can use the roof or head downstairs to fight back to the front street.
+If you go down or save inside, you resume outside the club. Defeated
+guards stay down.
+
+## Four other jobs to try
 
 Use G or D-pad Up at the glowing marker. M opens the territory map.
 
@@ -74,5 +92,5 @@ Commander    155              3.50s                     34
 Legend       206              3.25s                     36
 
 Co-op uses the host's saved progress. Both players need the same
-mission roster (kad-coop-11). Loading a save restores your rank without paying
+mission roster (kad-coop-14). Loading a save restores your rank without paying
 out duplicate supplies.

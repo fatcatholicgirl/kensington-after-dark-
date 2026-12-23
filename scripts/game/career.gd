@@ -29,6 +29,8 @@ func sync(world, payout := false) -> void:
 	level.give_ammo(up, false)
 	if up:
 		reward = "%s  /  RESUPPLIED  /  RECOVERY IN %.2fs" % [TITLES[rank], recovery_delay()]
+	elif rank == MILESTONES.size() - 1:
+		reward = "+ AMMO   /   %s   /   %d JOBS CLEARED" % [TITLES[rank], jobs]
 	else:
 		reward = "+ AMMO   /   %d JOBS TO %s" % [MILESTONES[rank+1] - jobs, TITLES[rank+1]]
 	reward_until = level.hud.clock + 4.5

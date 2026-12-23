@@ -8,8 +8,8 @@ const R_SHOW := 140.0
 const R_SPAWN := 55.0       # courier: crew rolls up when the nearest player is this close
 const R_DROP := 115.0       # courier: crew released when every player is further than this (dead stay dead)
 const JOIN_R := 40.0        # co-op: both players within this of the door / car to start
-const LIVE := ["bodega", "courier", "stash_apt", "chop_shop", "trap_house", "pursuit", "intel", "sabotage", "hvt", "defend"]
-const INDOOR := ["bodega", "stash_apt", "chop_shop", "trap_house", "intel", "sabotage", "hvt", "defend"]      # these run in the raid scene
+const INDOOR := ["bodega", "stash_apt", "chop_shop", "trap_house", "intel", "sabotage", "hvt", "defend", "players_club"]
+const LIVE := INDOOR + ["courier", "pursuit"]
 const KIT := {1: ["hst_dealer", "glock17"], 2: ["hst_dealer", "glock17"], 3: ["hst_enforcer", "mp5"], 4: ["hst_enforcer", "mp5"], 5: ["hst_enforcer", "fn_fal"]}
 var w
 var L
@@ -133,6 +133,8 @@ static func _quad(par: Node3D, c: Vector3, s: Vector2, m: Material, ry := 0.0, r
 ## door-front dressing, local frame: door centre at x 0, facade z 0, street +z. Shared by the open world and raid.gd.
 static func build_door(par: Node3D, ty: String, M: Dictionary, done: bool, rng := 0.0, leaf := true) -> void:
 	if leaf: _door_leaf(par, ty, M, done, rng)
+	if ty == "players_club":
+		preload("res://scripts/game/club_layout.gd").marquee(par, done, leaf)
 	_door_deco(par, ty, M, done, rng)
 	_deco2(par, ty, M, done, rng)
 
@@ -201,7 +203,7 @@ static func _deco2(par: Node3D, ty: String, M: Dictionary, done: bool, rng: floa
 		_box(par, Vector3(1.35, 0.45, 0.7), Vector3(0.7, 0.7, 0.45), M.ply, rng)
 
 ## t109u: which ways in a mission house has (front always; back door + fire escape when the layout has them)
-const ENTRY_NAME := {"front": "FRONT DOOR", "back": "BACK DOOR (ALLEY)", "fire": "FIRE ESCAPE (2ND FLOOR)"}
+const ENTRY_NAME := {"front": "FRONT DOOR", "back": "BACK DOOR", "back1": "SECOND BACK DOOR", "fire": "FIRE ESCAPE"}
 var entry_sel := {}
 var _ents := {}
 func entries_of(id: String) -> Array:
@@ -210,6 +212,7 @@ func entries_of(id: String) -> Array:
 	var lay: Dictionary = load("res://scripts/game/raid.gd").layouts().get(id, {})
 	for d in lay.get("doors", []):
 		if String(d[0]) == "back0" and not out.has("back"): out.append("back")
+		if String(d[0]) == "back1" and not out.has("back1"): out.append("back1")
 		if String(d[0]) == "fire" and not out.has("fire"): out.append("fire")
 	_ents[id] = out
 	return out
@@ -236,7 +239,7 @@ func kind_name(ty: String) -> String:
 	return {"bodega": "BODEGA BUST", "courier": "COURIER STOP", "stash_apt": "STASH APARTMENT",
 		"chop_shop": "CHOP SHOP", "trap_house": "TRAP HOUSE", "pursuit": "LIEUTENANT RUN",
 		"intel": "EVIDENCE GRAB", "sabotage": "STASH SABOTAGE", "hvt": "HVT TAKEDOWN",
-		"defend": "HOLD THE CORNER"}.get(ty, ty.to_upper())
+		"defend": "HOLD THE CORNER", "players_club": "PLAYERS CLUB"}.get(ty, ty.to_upper())
 
 func crew_left(id: String) -> int:
 	return max(0, int(by_id[id].crew) - state[id].dead.size())
@@ -286,6 +289,18 @@ func _show(m) -> Node3D:
 	n.rotation.y = atan2(f.x, f.z)
 	var sy: float = w.stoop_at(door_pos(m), float(m.door[2])) if w and w.has_method("stoop_at") else -9.0
 	if sy > -1.0: n.global_position.y = sy + w.STOOP_H        # t160u: on top of its stoop, like the raid house door
+	elif m.type == "players_club":
+		n.global_position.y = 0.15
+		# The marquee bridges several recessed shop fronts. Close that gap
+		# until the raid replaces this marker with the playable shell.
+		var body := StaticBody3D.new()
+		var collider := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = Vector3(13.9, 9, 1.8)
+		collider.shape = shape
+		body.add_child(collider)
+		n.add_child(body)
+		body.position = Vector3(4.1, 4.5, -.88)
 	build_door(n, String(m.type), mats, done, R_SHOW + 10.0)
 	return n
 
@@ -348,17 +363,27 @@ func tick(dt: float, p: Vector3) -> void:
 	var what := "%s %s  T%d  ~%d INSIDE" % [kind_name(m2.type), near, int(m2.tier), crew_left(near)]
 	if m2.type == "stash_apt": what += "  %d S TO FLUSH" % int(m2.get("timer", 90))
 	if m2.type == "trap_house": what += "  RIGGED"
-	var ents := entries_of(near)
-	var esel: String = String(entry_sel.get(near, "front"))
+	if m2.type == "players_club": what = "PLAYERS CLUB   /   BOSS RAID   /   %d INSIDE" % crew_left(near)
+	entry_prompt(near, what)
+
+# Both row houses and block missions use the layout's actual door list.
+func selected_entry(id: String) -> String:
+	var choice: String = entry_sel.get(id, "front")
+	return choice if choice in entries_of(id) else "front"
+
+func entry_prompt(id: String, what: String) -> void:
+	var pl = L.player
+	var ents := entries_of(id)
+	var esel := selected_entry(id)
 	var etxt := ("    [T] ENTRY: %s" % ENTRY_NAME[esel]) if ents.size() > 1 else ""
 	L.hud.prompt = "[G] BREACH + BANG    [F] KICK%s      %s" % [etxt, what]
 	if L.net and L.net.coop_live(): L.hud.prompt = "[G] / [F] STACK UP WITH %s%s      %s" % [L.net.partner.to_upper(), etxt, what]
 	if L.main and not L.main.raid_busy and pl.input_enabled and pl.bot == null:
 		if Input.is_action_just_pressed("toggle_fight") and ents.size() > 1:
-			entry_sel[near] = ents[(ents.find(esel) + 1) % ents.size()]
-			L.hud.say("ENTRY: %s" % ENTRY_NAME[entry_sel[near]], 1.4)
-		elif Input.is_action_just_pressed("use"): L.main.enter_raid(near, "BREACH")
-		elif Input.is_action_just_pressed("melee"): L.main.enter_raid(near, "KICK")
+			entry_sel[id] = ents[(ents.find(esel) + 1) % ents.size()]
+			L.hud.say("ENTRY: %s" % ENTRY_NAME[entry_sel[id]], 1.4)
+		elif Input.is_action_just_pressed("use"): L.main.enter_raid(id, "BREACH")
+		elif Input.is_action_just_pressed("melee"): L.main.enter_raid(id, "KICK")
 
 ## HUD line when nothing else is close: the nearest mission within 60 m
 func hint(p: Vector3) -> String:
@@ -368,6 +393,7 @@ func hint(p: Vector3) -> String:
 		var d := Vector2(p.x, p.z).distance_to(Vector2(door_pos(m).x, door_pos(m).z))
 		if d < bd: bd = d; best = m
 	if best == null: return ""
+	if best.type == "players_club": return "BOSS RAID   /   PLAYERS CLUB   /   835 E ALLEGHENY AVE   /   PINK CROWN"
 	var mk: String = {"bodega": "DELI SIGN", "courier": "AMBER HAZARDS", "stash_apt": "ROOMS FOR RENT",
 		"chop_shop": "AUTO BODY GATE", "trap_house": "BOARDED + RED X", "pursuit": "RED LAMP ON THE CORNER",
 		"intel": "CASE FILE", "sabotage": "RED DRUM", "hvt": "GOLD MARK", "defend": "SANDBAGS"}.get(String(best.type), "")
@@ -569,7 +595,7 @@ func cfg_for(id: String, how: String, coop: bool) -> Dictionary:
 	return {"id": id, "lay_id": id, "mtype": String(m.type), "tier": int(m.tier), "wall": String(m.get("wall", "wp_green")),
 		"dead": state[id].dead.duplicate(), "how": how, "world": true, "coop": coop, "timer": float(m.get("timer", 0.0)),
 		"title": String(m.get("building", "")), "street": String(m.get("street", "")),
-		"entry_door": String(entry_sel.get(id, "front")) if entries_of(id).has(String(entry_sel.get(id, "front"))) else "front",
+		"entry_door": selected_entry(id),
 		"traps": m.get("traps", {})}
 
 func park(id: String) -> void:

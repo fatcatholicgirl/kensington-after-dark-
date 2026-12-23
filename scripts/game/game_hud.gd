@@ -185,6 +185,12 @@ func _sh_col(SH, id: String) -> Color:
 func _mis_icon(ci: CanvasItem, ty: String, q: Vector2, r: float, done: bool) -> void:
 	var bk := Color(0, 0, 0, 0.9)
 	match ty:
+		"players_club":
+			ci.draw_circle(q,r*1.98,bk)
+			var crown := PackedVector2Array()
+			for v in [Vector2(-1.5,-.95),Vector2(-.58,-.18),Vector2(0,-1.5),Vector2(.58,-.18),Vector2(1.5,-.95),Vector2(1,1),Vector2(-1,1)]:
+				crown.append(q + v*r)
+			ci.draw_colored_polygon(crown, LIB_COL if done else Color("ff408f"))
 		"bodega":
 			ci.draw_rect(Rect2(q - Vector2(r, r), Vector2(r * 2, r * 2)), bk)
 			ci.draw_rect(Rect2(q - Vector2(r * 0.7, r * 0.7), Vector2(r * 1.4, r * 1.4)), LIB_COL if done else Color(1.0, 0.85, 0.15))
@@ -344,6 +350,13 @@ func _draw_x() -> void:
 	# ---- objective / banner / stats
 	if objective != "":
 		_txt(Vector2(14, 36), objective, 11, Color(0.85, 0.95, 0.85))
+	if level and level.raid and level.raid.mtype == "players_club" and not map_open:
+		var health: float = level.raid.job.boss_health
+		if health > 0:
+			draw_rect(Rect2(W*.5-110,57,220,21),Color(.06,.02,.07,.92))
+			_txt(Vector2(W*.5-101,71),"KING",11,Color("ffd482"))
+			draw_rect(Rect2(W*.5-62,64,162,7),Color("462539"))
+			draw_rect(Rect2(W*.5-62,64,162*health,7),Color("ff408f"))
 	if level and level.mode == "mission":
 		var st: Dictionary = player.stats
 		_txt(Vector2(14, 50), "KILLS %d   %s" % [st.kills, _fmt_time(level.mission_time)], 10, Color(0.75, 0.85, 0.75, 0.9))
@@ -647,6 +660,8 @@ func _draw_map() -> void:
 		var lc := Color(0.85, 0.92, 0.86)
 		_mis_icon(self, "bodega", Vector2(px + 5, y - 5), 3.6, false); _txt(Vector2(px + 14, y), "Bodega", 10, lc)
 		_mis_icon(self, "courier", Vector2(px + 82, y - 4), 3.6, false); _txt(Vector2(px + 91, y), "Courier car", 10, lc); y += 13
+		_mis_icon(self, "players_club", Vector2(px + 168, y - 18), 3.6, false)
+		_txt(Vector2(px + 178, y - 13), "Players Club", 10, lc)
 		_mis_icon(self, "stash_apt", Vector2(px + 5, y - 5), 3.6, false); _txt(Vector2(px + 14, y), "Stash", 10, lc)
 		_mis_icon(self, "chop_shop", Vector2(px + 52, y - 5), 3.6, false); _txt(Vector2(px + 61, y), "Chop shop", 10, lc)
 		_mis_icon(self, "trap_house", Vector2(px + 118, y - 5), 3.6, false); _txt(Vector2(px + 127, y), "Trap house", 10, lc)

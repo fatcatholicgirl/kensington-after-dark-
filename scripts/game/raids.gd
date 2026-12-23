@@ -141,11 +141,7 @@ func tick(dt: float, p: Vector3) -> void:
 		L.hud.prompt = ""
 		return
 	var r2 = by_id[near]
-	L.hud.prompt = "[G] BREACH + BANG    [F] KICK      ROW HOUSE %s  T%d  ~%d INSIDE" % [near, int(r2.tier), crew_left(near)]
-	if L.net and L.net.coop_live(): L.hud.prompt = "[G] / [F] STACK UP WITH %s      ROW HOUSE %s  T%d  ~%d INSIDE" % [L.net.partner.to_upper(), near, int(r2.tier), crew_left(near)]
-	if L.main and not L.main.raid_busy and pl.input_enabled and pl.bot == null:
-		if Input.is_action_just_pressed("use"): L.main.enter_raid(near, "BREACH")
-		elif Input.is_action_just_pressed("melee"): L.main.enter_raid(near, "KICK")
+	w.missions.entry_prompt(near, "ROW HOUSE %s  T%d  ~%d INSIDE" % [near, int(r2.tier), crew_left(near)])
 
 ## HUD line when no stronghold is in range: the nearest raid house within 60 m
 func hint(p: Vector3) -> String:

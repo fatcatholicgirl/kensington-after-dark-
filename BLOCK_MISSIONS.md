@@ -1,8 +1,8 @@
 # Kensington After Dark — Block missions
 
-The territory map covers 206 playable missions across 72 blocks. Open the map with M. Approach a marker to see its objective and controls.
+The territory map covers 207 playable missions across 72 blocks. Open the map with M. Approach a marker to see its objective and controls.
 
-## The 11 mission types
+## The 12 mission types
 
 | Type | Playable | Tiers | World marker | Objective |
 |---|---|---|---|---|
@@ -16,12 +16,16 @@ The territory map covers 206 playable missions across 72 blocks. Open the map wi
 | Evidence grab | 11 | T1–T5 | manila case-file card beside the door | Retrieve three case files and return to the street. |
 | Stash sabotage | 10 | T1–T5 | red drum and a painted X | Start the bypass and disable the stash within 35 seconds. |
 | HVT takedown | 12 | T1–T5 | small gold lamp over a dark door | Find the target. Recover their ID and get outside. |
+| Players Club | 1 | T2 | pink crown and neon Players Club marquee | Clear the showroom, VIP lounge and security floor. Take down King and recover his ledger. |
 | Hold the corner | 9 | T1–T5 | sandbags stacked at the stoop | Claim the post. Hold its room uncontested for 15 seconds during the retake. |
 
 ## Starting a mission
 
-Use G or D-pad Up at an entrance, or F to kick the door. T cycles the available entry routes. Some buildings have a rear door or fire escape. In co-op, both players need to be near the marker.
+At the street marker, press **T** to cycle the available doors. Confirm with **G** or D-pad Up to breach, or **F** to kick. Front entry keeps you on the stoop. Choosing a back door or fire escape moves the squad to that entrance. In co-op, both players need to be near the marker.
 
+During the raid, use **G** at the yellow ladder to move between the rear yard and the fire escape where available. Watch for rear and upstairs callouts during the retake. The next wave can send extra attackers around back if the front rush goes down. Finish on the street out front.
+
+- **Players Club** — Look for the pink crown at 835 E Allegheny Ave. Clear each floor to turn the next door light green. Defeat King and his bodyguards, then take the ledger from his desk and fight back to the street.
 - **Bodega Bust** — Clear the store and collect the cash from the count room.
 - **Courier Stop** — Approach the car with the amber hazards. Collect the package once the crew is down. If the car escapes, leave the area and return to retry.
 - **Stash Apartment** — The clock starts at entry. Reach and clear the stash room before time runs out. Press G to take the stash.
@@ -53,7 +57,7 @@ Mission IDs in kad_save_v3.json preserve previous clears and partial crew progre
 | K-010 | T1 | commercial | Kensington & Allegheny | A **Courier car-stop** — curbside hand-off, 3 crew, sedan, Potter St<br>B **Bodega front bust** — Deli with a cellar count room, 4 crew, Allegheny Ave<br>C **HVT takedown** — target's house, 4 crew, Potter St |
 | K-011 | T1 | rowhouse | Lower Kensington | A **Courier car-stop** — curbside hand-off, 3 crew, sedan, Lippincott St<br>B **Stash-apartment hit** — Walk-up over a boarded store, 4 crew, 90 s flush clock, Lippincott St<br>C **HVT takedown** — target's house, 4 crew, Wishart St |
 | K-012 | T1 | commercial | Kensington & Allegheny | A **Courier car-stop** — double-parked drop, 3 crew, suv, Wishart St<br>B **Stash-apartment hit** — Walk-up over a boarded store, 4 crew, 90 s flush clock, Wishart St<br>C **Evidence grab** — walk-up with the books, 4 crew, Wishart St |
-| K-013 | T1 | rowhouse | Kensington & Allegheny | A **Courier car-stop** — double-parked drop, 3 crew, suv, Hilton St<br>B **Stash-apartment hit** — Walk-up over a boarded store, 4 crew, 90 s flush clock, Hilton St<br>C **Stash sabotage** — cook-house, 4 crew, Allegheny Ave |
+| K-013 | T1 | rowhouse | Kensington & Allegheny | A **Courier car-stop** — double-parked drop, 3 crew, suv, Hilton St<br>B **Stash-apartment hit** — Walk-up over a boarded store, 4 crew, 90 s flush clock, Hilton St<br>C **Stash sabotage** — cook-house, 4 crew, Allegheny Ave<br>D **Players Club**, 17 crew, 835 E Allegheny Ave |
 | K-014 | T2 | rowhouse | Lower Kensington | A **Row-house breach** — Front-stair trap house, 10 crew, Emerald St<br>B **HVT takedown** — Shotgun-hall row home, 6 crew, Allegheny Ave<br>C **Hold the corner** — neighbour's house, 4 crew, Allegheny Ave |
 | K-015 | T1 | rowhouse | Lower Kensington | A **Courier car-stop** — idling at the corner, 3 crew, sedan, Wishart St<br>B **Bodega front bust** — Deli with a cellar count room, 4 crew, Allegheny Ave<br>C **Hold the corner** — neighbour's house, 4 crew, Wishart St |
 | K-016 | T1 | commercial | Kensington & Allegheny | A **Bodega front bust** — Deli with a cellar count room, 4 crew, Wishart St<br>B **Stash-apartment hit** — Walk-up over a boarded store, 4 crew, 90 s flush clock, Allegheny Ave<br>C **Hold the corner** — neighbour's house, 4 crew, Allegheny Ave |
