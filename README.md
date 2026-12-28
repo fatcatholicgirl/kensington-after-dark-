@@ -31,6 +31,8 @@ After securing the objective, use the eight-second countdown to reload and repos
 
 ### Running from source
 
+See the [OP4 development handoff](HANDOFF.md) for fresh workspace setup, raid tests, known issues and Windows packaging.
+
 With Godot 4.7.2 on your PATH, run this from the directory containing `project.godot`.
 
 ```sh
