@@ -74,28 +74,51 @@ func setup(world, level) -> void:
 	mats.ladder = ladder_mat
 	_tmpl_start()
 
-# Keep the extra guard last so existing guard indices remain stable.
+# A lot has no roof of its own. Prefer the original house so existing
+# encounters keep their ladder, facing and sniper positions.
+func _lot_roof(s) -> Array:
+	var center := Vector2(s.front[0], s.front[1])
+	var nearest := 25.0
+	var roof := []
+	for chunk in w.chunks.values():
+		for h in chunk.get("houses", []):
+			var distance := center.distance_to(Vector2(h[0], h[1]))
+			if distance < nearest:
+				nearest = distance
+				roof = h
+	if not roof.is_empty(): return roof
+	# The Philadelphia layout replaced some rows with mapped buildings.
+	# Stacked panels share an origin in XZ. Use the highest top edge on
+	# the nearest facade wide enough for the pair and the ladder.
+	for chunk in w.chunks.values():
+		for bay in chunk.get("panels", []):
+			var pos := Vector2(bay[0], bay[1])
+			var distance := center.distance_to(pos)
+			if distance > nearest or bay[3] < 3.0: continue
+			if w.blocks.block_at(pos) != s.id: continue
+			var height: float = bay[8] + bay[4]
+			if distance == nearest and not roof.is_empty() and height <= roof[4]: continue
+			nearest = distance
+			roof = [bay[0], bay[1], bay[2], bay[3], height]
+	return roof
+
+# Append both snipers so existing guard indices remain stable.
 func _add_sniper(s) -> void:
-	var roof: Array = s.front
-	if s.lot:
-		var center := Vector2(roof[0], roof[1])
-		var nearest := 25.0
-		roof = []
-		for chunk in w.chunks.values():
-			for h in chunk.get("houses", []):
-				var distance := center.distance_to(Vector2(h[0], h[1]))
-				if distance < nearest:
-					nearest = distance
-					roof = h
-		if roof.is_empty(): return
+	var roof: Array = _lot_roof(s) if s.lot else s.front
+	if roof.is_empty(): return
 	# Leave room for the 0.30 m capsule, with the torso visible from street level.
 	var inset := Vector2(sin(roof[2]), cos(roof[2])) * 0.42
 	var front := Vector3(sin(roof[2]), 0, cos(roof[2]))
 	s.ladder = Vector3(roof[0], roof[4], roof[1]) + front * 0.26
 	s.ladder_yaw = roof[2]
-	var across := Vector2(cos(roof[2]), -sin(roof[2])) * minf(3.0, roof[3] * 0.31)
-	for side in [-1, 1]:
-		var point: Vector2 = Vector2(roof[0], roof[1]) - inset + across * side
+	var across := Vector2(cos(roof[2]), -sin(roof[2]))
+	var spacing := minf(3.0, roof[3] * 0.31)
+	var offsets := [-spacing, spacing]
+	# The taller building opposite K-071 screens the right end of this
+	# roof from the playable street. Keep the second guard left of the ladder.
+	if w.city.enabled and s.id == "K-071": offsets[1] = -1.25
+	for offset in offsets:
+		var point: Vector2 = Vector2(roof[0], roof[1]) - inset + across * offset
 		s.guards.append(["sniper", point.x, point.y, roof[4], roof[2]])
 
 func cleared(id: String) -> bool:

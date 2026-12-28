@@ -50,12 +50,14 @@ Also preserve the pause-menu graphics settings, minimap rotation, soft cover tra
 
 ## Regression checks
 
-Run these individually from the project root after import. The test scripts check their specific `--savedir` names. The last command has a known nonzero exit on OP4.
+Run these individually from the project root after import. The test scripts check their specific `--savedir` names. Expect a zero exit on the development branch. The archived OP4 build predates the roof fixes below.
 
 ```bash
 godot --headless --fixed-fps 60 -s tools/check_enemy_ai.gd -- --mode=open --savedir=ai_checks
 godot --headless --fixed-fps 60 -s tools/check_tactical_raids.gd -- --mode=open --savedir=tactical_checks
 godot --headless --fixed-fps 60 -s tools/check_street_patrols.gd -- --mode=open --savedir=street_checks
+godot --headless --fixed-fps 60 -s tools/check_sniper_cue.gd -- --mode=open --savedir=sniper_checks
+godot --headless --fixed-fps 60 -s tools/check_retake.gd -- --mode=open --savedir=retake_checks
 godot --headless --fixed-fps 60 -s tools/check_infiltration.gd -- --mode=open --savedir=recon_checks --full
 godot --headless --fixed-fps 60 -s tools/check_raid_entries.gd -- --mode=open --god --savedir=entry_checks --full
 godot --headless --fixed-fps 60 -s tools/check_raid_combat.gd -- --mode=open --god --savedir=combat_checks --live --full
@@ -63,7 +65,9 @@ godot --headless --fixed-fps 60 -s tools/check_raid_combat.gd -- --mode=open --g
 
 **Last verified results** — 51 AI checks, 39 tactical checks, street patrols and frags, 347 infiltration checks, 209 alternate entrances, two retakes, Players Club and street window fire passed. The club walk test now budgets time for the slower walking speed. Two-player checks covered host and client window opening and clear shot paths. Both players need the same build. OP4 uses `kad-coop-19`.
 
-**Eight existing roof failures** — The combat suite covered 72 roofs and 156 interiors. Its failure list matched the pre-OP4 baseline at **K-007, K-017, K-023, K-030, K-041, K-049, K-071 and K-072**. The cause is unresolved. If continuing bug fixes, start with K-007 and a passing roof. In `tools/check_raid_combat.gd`, trace `check_roof` and `_kill_sniper` through sniper count, ladder, spawn, valid ground, camera clearance and the actual shot hitbox. Compare with `_add_sniper` and `_spawn_one` in `scripts/game/strongholds.gd`. Keep the ground-level shot requirement and rerun the full list.
+**Roof fixes since OP4** — K-017, K-041 and K-072 had no row house within 25 m. These lots now use a nearby building on the same block from `data/philadelphia.world` for the ladder and both snipers. At K-071, a taller building blocked the second sniper from the playable street. That guard now stands left of the ladder on the same roof. Existing guard indices are unchanged.
+
+At K-007, K-023, K-030 and K-049, intervening buildings blocked the old test positions. The guards were reachable from farther along the street. The combat test now checks ladder travel in both directions and samples a wider arc at 6–24 m. Each kill requires walkable ground inside the map, camera clearance, a clear shot to the guard’s body and normal weapon damage. Recheck all 72 roofs and 156 interiors after changing the city layout.
 
 **Pacing reference** — One automated, normal-damage K-004 comparison logged 37.1 seconds before and 51.9 seconds after the pacing pass. The interval between the first and twelfth attacker spawns grew from 15.5 to 25.5 seconds. Treat these as observations from one comparison. The `--live` combat test advances timers directly, so use actual gameplay for timing comparisons.
 

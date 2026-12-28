@@ -46,7 +46,7 @@ func run() -> void:
 	await physics_frame
 	await physics_frame
 	for s in world.strong.list:
-		if not await check_roof(s): failures.append("roof " + s.id)
+		await check_roof(s)
 		world.strong._unman(s.id)
 	var cases: Array = world.raids.by_id.keys()
 	var types := {}
@@ -86,24 +86,37 @@ func check_cover() -> void:
 	wall.queue_free()
 	back.queue_free()
 
-func check_roof(s) -> bool:
+func check_roof(s) -> void:
 	var sh = world.strong
 	var idx: Array = []
 	for i in s.guards.size():
 		if s.guards[i][0] == "sniper": idx.append(i)
-	if idx.size() != 2 or not s.has("ladder"): return false
+	if idx.size() != 2:
+		failures.append("roof %s expected two snipers, found %d" % [s.id, idx.size()])
+	if not s.has("ladder"):
+		failures.append("missing ladder " + s.id)
+		return
 	if sh.st[s.id].vis == null: sh.st[s.id].vis = sh._show(s)
-	if sh.st[s.id].vis.get_node_or_null("RoofLadder") == null: return false
+	if sh.st[s.id].vis.get_node_or_null("RoofLadder") == null:
+		failures.append("invisible ladder " + s.id)
+	player.global_position = Vector3(s.ladder.x, 0, s.ladder.z)
+	sh._use_ladder(s, true)
+	if absf(player.global_position.y - s.ladder.y) > 0.85:
+		failures.append("ladder ascent " + s.id)
+	sh._use_ladder(s, false)
+	if player.global_position.y > 1.6:
+		failures.append("ladder descent " + s.id)
 	for i in idx:
-		if not await _kill_sniper(s, i): return false
-	return true
+		await _kill_sniper(s, i)
 
-func _kill_sniper(s, i: int) -> bool:
+func _kill_sniper(s, i: int) -> void:
 	var sh = world.strong
 	var q: Array = s.guards[i]
 	var before: int = sh.st[s.id].guards.size()
 	sh._spawn_one(s.id, i)
-	if sh.st[s.id].guards.size() == before: return false
+	if sh.st[s.id].guards.size() == before:
+		failures.append("sniper spawn %s guard %d" % [s.id, i])
+		return
 	var npc = sh.st[s.id].guards[-1]
 	await physics_frame
 	npc._update_hitboxes()
@@ -113,13 +126,19 @@ func _kill_sniper(s, i: int) -> bool:
 		await physics_frame
 	var goal: Vector3 = npc.body_box.global_position + Vector3.UP * 0.22
 	var front := Vector3(sin(q[4]), 0, cos(q[4]))
-	var side := Vector3(front.z, 0, -front.x)
+	# Narrow streets can expose a guard only from along the block. Probe
+	# the full street-facing arc at the same 6–24 m range. Cast from above
+	# the rooftops to exclude ground inside closed city shells.
 	for d in [8, 12, 16, 20, 24, 6]:
-		for dx in [0, 2, -2, 4, -4]:
-			var ground: Vector3 = npc.global_position * Vector3(1, 0, 1) + front * d + side * dx
-			var floor_hit = player._ray(ground + Vector3.UP * 2.2, ground - Vector3.UP, 1)
+		for angle in range(-80, 81, 10):
+			var offset := front.rotated(Vector3.UP, deg_to_rad(angle))
+			var ground: Vector3 = npc.global_position * Vector3(1, 0, 1) + offset * d
+			if not Geometry2D.is_point_in_polygon(Vector2(ground.x, ground.z), world.blocks.bounds): continue
+			var floor_hit = player._ray(ground + Vector3.UP * 32, ground - Vector3.UP, 1)
 			if not floor_hit or floor_hit.position.y > 0.8 or floor_hit.normal.y < 0.85: continue
-			player.global_position = floor_hit.position + Vector3.UP * 0.02
+			var feet: Vector3 = player._climb_landing([floor_hit.position])
+			if feet == Vector3.INF: continue
+			player.global_position = feet
 			var eye: Vector3 = player.global_position + Vector3.UP * 1.64
 			var shoulder := (goal - eye).cross(Vector3.UP).normalized() * 0.74
 			var dir := (goal - eye - shoulder).normalized()
@@ -129,8 +148,8 @@ func _kill_sniper(s, i: int) -> bool:
 			if trace.blocked or not trace.hit or trace.hit.collider != npc.body_box: continue
 			for _hit in 8:
 				player._apply_hit(trace.hit, trace.direction, player.gun().d)
-				if npc.dead: return true
-	return false
+				if npc.dead: return
+	failures.append("street shot %s guard %d" % [s.id, i])
 
 func check_house(id: String) -> void:
 	var provider = world.prov(id)
