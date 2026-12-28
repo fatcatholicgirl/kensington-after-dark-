@@ -237,6 +237,48 @@ func _draw() -> void:
 	if opts_on: _draw_opts()
 	PROF.add("hud_draw", _pt0)
 
+func _draw_infiltration(c: Vector2) -> void:
+	if map_open or opts_on or player.riding or level.cam_override or level.finished: return
+	var s = level.stealth
+	var y := 93.0 if level.raid and level.raid.mtype == "players_club" else 54.0
+	var state: String = s.status
+	var title := state
+	var bar: float = s.progress
+	var ink := Color("9de2c0")
+	if state == "HIDDEN":
+		if not level.raid:
+			title = "LOOKOUTS   /   UNSEEN"
+			if s.warned(player.global_position):
+				title = "BLOCK WARNED"
+				ink = Color("ffcf78")
+		if level.sus_max > 0.04:
+			title = "NOTICED"
+			bar = level.sus_max
+			ink = Color("ffcf78")
+	elif state == "CALLING":
+		title = "RADIO   /   BREAK SIGHT"
+		ink = Color("ff9066")
+	elif state == "ALERT":
+		ink = Color("ff675f")
+	else:
+		ink = Color("ffcf78")
+	draw_rect(Rect2(c.x - 80, y - 12, 160, 18), Color(0.01, 0.05, 0.055, 0.76))
+	_txt(Vector2(c.x,y), title, 10, ink, true)
+	draw_rect(Rect2(c.x - 78,y + 3,156,2), Color(ink,0.22))
+	draw_rect(Rect2(c.x - 78,y + 3,156 * clampf(bar,0,1),2), ink)
+	if s.bearing.is_finite():
+		var dir := _bearing(s.bearing)
+		var tip := c + dir * 40
+		var side := dir.orthogonal() * 5
+		draw_colored_polygon(PackedVector2Array([tip,tip-dir*7+side,tip-dir*7-side]),ink)
+	if state in ["HIDDEN", "SEARCH", "SUSPICIOUS"]:
+		var toss := "[B] DISTRACT" if s.lure_left <= 0 else "DISTRACT  %ds" % ceili(s.lure_left)
+		var tip := "AIM TO MARK    %s    [F] REAR TAKEDOWN" % toss if not level.raid else toss
+		_txt(Vector2(c.x, y+18),tip,10,Color("def0e4"),true)
+	if s.scan > 0.0 and player.ads >= 0.65:
+		if s.scan >= s.TAG_TIME: _txt(c+Vector2(0,27),"MARKED",10,Color("a9ffdf"),true)
+		else: draw_arc(c,15,-PI*0.5,TAU*s.scan/s.TAG_TIME-PI*0.5,30,Color("a9ffdf"),1.5,true)
+
 func _draw_x() -> void:
 	if menu_on:
 		_draw_menu()
@@ -254,6 +296,17 @@ func _draw_x() -> void:
 	var c = Vector2(W, H) * 0.5
 	if player == null:
 		return
+	if level and level.raid and not player.dead and not map_open:
+		var incoming = level.raid.retake.flash
+		if incoming.left > 0 and player.global_position.distance_squared_to(incoming.end) < 36.0:
+			var toward := _bearing(incoming.end)
+			var tip: Vector2 = c + toward * 55.0
+			var edge := toward.orthogonal() * 6.0
+			var warn := Color("ffca68")
+			draw_colored_polygon(PackedVector2Array([tip,tip-toward*9+edge,tip-toward*9-edge]),warn)
+			draw_rect(Rect2(c.x-103,c.y-91,206,21),Color(0.04,0.025,0.01,0.88))
+			_txt(c + Vector2(0,-77), "FLASH  %.1f   MOVE OR TURN AWAY" % incoming.left, 10, warn, true)
+			draw_rect(Rect2(c.x-103,c.y-72,206*incoming.left/incoming.FUSE,2),warn)
 	var g = player.gun()
 	# ---- ammo (inside the green weapon panel)
 	var wr = Rect2(W - 136, H - 56, 124, 44)
@@ -284,6 +337,12 @@ func _draw_x() -> void:
 		_txt(c + Vector2(0, 44), "RELOAD (R)", 10, Color(1, 0.5, 0.3), true)
 	if not player.dead and not map_open:
 		for cue in sniper_alerts: _draw_sniper_alert(c, cue)
+		for frag in get_tree().get_nodes_in_group(&"own_frag"):
+			if frag.remaining <= 0 or frag.global_position.distance_to(player.global_position + Vector3.UP) >= frag.SELF_RADIUS: continue
+			_txt(c + Vector2(0, 40), "FRAG   %.1f" % frag.remaining, 13, Color("ff974b"), true)
+			break
+		if level.raid and player.clock < player.ready_at:
+			_txt(c + Vector2(0, 24), "READYING", 9, Color("ffcb84"), true)
 	# ---- crosshair (gap grows with real bloom/spread)
 	if show_cross and not player.dead and not player.riding:
 		var sp: float = player.spread_deg()
@@ -306,7 +365,9 @@ func _draw_x() -> void:
 		else:
 			draw_rect(Rect2(c - Vector2(1, 1), Vector2(2, 2)), col)
 	# ---- t161u stealth meter: how close the nearest unaware guard is to spotting you (DETECTED for 4 s after a real spot)
-	if level and not player.dead:
+	if level and not player.dead and level.stealth.active:
+		_draw_infiltration(c)
+	elif level and not player.dead:
 		var det: bool = level.ai_clock - level.detected_t < 4.0
 		var sv: float = 1.0 if det else level.sus_max
 		if sv > 0.02:
@@ -368,7 +429,7 @@ func _draw_x() -> void:
 	elif level and level.world and prompt != "" and end_title == "" and not map_open:
 		# Leave the seated passenger and the subtitles clear of the route strip.
 		var line_y: float = H * (.92 if player.riding else .66)
-		var width: float = font.get_string_size(prompt,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x+26. if player.riding else 380.
+		var width: float = minf(W, font.get_string_size(prompt,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x + 26.)
 		draw_rect(Rect2(W * 0.5 - width*.5, line_y - 13, width, 18), Color(0, 0, 0, 0.6 if player.riding else .45))
 		_txt(Vector2(W * 0.5, line_y), prompt, 12, Color(0.95, 0.9, 0.6, 0.95), true)
 	if flash_a > 0.0:

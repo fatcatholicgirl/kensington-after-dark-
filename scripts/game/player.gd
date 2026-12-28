@@ -11,6 +11,9 @@ const DB = preload("res://scripts/game/weapons_db.gd")
 
 # ---- tuning
 const RUN := 4.7
+const RAID_WALK := 2.25
+const RAID_SPRINT := 3.65
+const RAID_CROUCH := 1.5
 const SPRINT := 6.6
 const WALK_ADS := 2.6
 const CROUCH := 2.3
@@ -98,6 +101,7 @@ var cover_turn_t := 0.0
 var cover_follow := Vector3.ZERO
 var melee_cd := 0.0
 var noise_t := 0.0
+var ready_at := 0.0
 var shape: CollisionShape3D
 var spread_now := 0.0
 var last_spread := 0.0
@@ -240,6 +244,11 @@ func _unhandled_input(ev: InputEvent) -> void:
 	elif ev.is_action_released("fire") and not Input.is_action_pressed("fire"):
 		want_fire = false
 	if ev.is_action_pressed("frag"): press_frag()
+	if ev.is_action_pressed("lure") and level.stealth.active and not level.finished and _can_shoot():
+		var direction := -cam.global_basis.z
+		if level.stealth.client: level.net.raid_input("LURE", global_position, direction)
+		elif not level.stealth.lure(self, direction):
+			level.hud.say("AIM AT A NEARBY SURFACE" if level.stealth.lure_left <= 0 and not level.stealth.compromised else "DISTRACTION UNAVAILABLE", 1.0)
 	if ev.is_action_pressed("reload"): press_reload()
 	if ev.is_action_pressed("jump"): buf_jump = clock
 	if ev.is_action_pressed("crouch"): press_crouch()
@@ -289,7 +298,7 @@ func _poll_devices(dt: float) -> void:
 
 # ------------------------------------------------------------------ actions
 func press_fire() -> void:
-	buf_fire = -1.0 if _try_fire() else clock
+	buf_fire = -1.0 if _try_fire() else maxf(clock, ready_at)
 
 func press_reload() -> void:
 	if not _try_reload():
@@ -601,9 +610,11 @@ func spread_deg() -> float:
 	s += bloom * lerpf(1.0, 0.35, ads)       # ADS keeps sprays tight (Fortnite-style), hip fire blooms
 	# Let the reticle settle continuously when braking or finishing a burst.
 	var settled := smoothstep(0.20, 0.32, clock - last_shot) * (1.0 - smoothstep(0.1, 0.85, hv))
-	return s * lerpf(1.0, lerpf(0.3, 0.12, ads), settled)
+	var dazzle: float = level.raid.retake.flash.disoriented if level.raid else 0.0
+	return s * lerpf(1.0, lerpf(0.3, 0.12, ads), settled) + 3.5 * dazzle
 
 func _try_fire() -> bool:
+	if level.raid and clock < ready_at: return false
 	if not _can_shoot():
 		return false
 	var g = gun()
@@ -701,7 +712,7 @@ func _shoot() -> void:
 	if lat_pending >= 0:
 		lat_samples.append(Time.get_ticks_usec() - lat_pending)   # input -> shot issued (frame time added by main.gd)
 		lat_pending = -1
-	if not g.suppressed: level.notify_shot(global_position, 45.0, self)
+	if not g.suppressed: level.notify_shot(global_position, 45.0, self, mz, aimp)
 
 func _apply_hit(hit: Dictionary, dir: Vector3, d: Dictionary) -> void:
 	var col = hit.collider
@@ -749,10 +760,12 @@ func _on_anim(ev: String) -> void:
 	match ev:
 		"release_frag":
 			if dead or level.finished or frags <= 0: return
-			if not level.infinite_ammo: frags -= 1
 			var dir := -cam.global_basis.z
+			# Converge from the throwing shoulder onto the camera's aim point.
+			var aim := _shot_trace(dir, dir)
+			if aim.hit and (not aim.blocked or aim.hit.collider.is_in_group(&"raid_door")): dir = aim.direction
 			if level.net and level.net.is_client(): level.net.request_frag(dir)
-			else: level.throw_frag(self, dir)
+			elif level.throw_frag(self, dir) and not level.infinite_ammo: frags -= 1
 		"mag_out":
 			level.audio.play("glock_mag_out" if g.d.sfx == "glock" else "mag_out", -4)
 			if g.parts.has("mag"):
@@ -798,8 +811,9 @@ func _melee_hit() -> void:
 			continue
 		var to: Vector3 = npc.global_position - global_position
 		to.y = 0
-		if to.length() < 2.0 and fwd.dot(to.normalized()) > 0.5:
-			var behind: bool = npc.facing().dot(to.normalized()) > 0.3 and not npc.aware()
+		if to.length() < 2.0 and fwd.dot(to.normalized()) > 0.5 and absf(global_position.y - npc.global_position.y) < 1.2:
+			if not _ray(global_position + Vector3.UP, npc.chest(), 1).is_empty(): continue
+			var behind: bool = npc.facing().dot(to.normalized()) > 0.3 and npc.can_ambush()
 			var dmg = 999.0 if behind else 55.0
 			var killed: bool = npc.take_damage(dmg, to.normalized(), false, self, true)
 			level.hud.hitmark(npc.global_position + Vector3(0, 1.5, 0), dmg if not behind else 100.0, false, killed)
@@ -872,13 +886,22 @@ func _physics_process_x(dt: float) -> void:
 	var wish := _move_dir_world() * minf(1.0, mv.length())
 	var jumping := buf_jump >= 0.0 and clock - buf_jump < 0.15
 	var cover_motion := _cover_velocity(wish, dt, on_floor, jumping)
+	var indoors: bool = level.in_raid_room(global_position)
 	var sprinting: bool = (want_sprint and mv.y > 0.3 and not want_aim and ads < 0.2
 		and not crouched and not want_fire and clock - last_shot > 0.25
+		and (not indoors or buf_fire < 0.0)
 		and not in_cover and absf(lean_in) < 0.3)
 	var speed = RUN
 	if sprinting: speed = SPRINT
 	if crouched: speed = CROUCH
 	speed = lerpf(speed, WALK_ADS if not crouched else 1.7, ads)
+	if indoors:
+		# Shorter steps between rooms. Keep aimed movement and stopping
+		# response intact so the same peeks still work in a fight.
+		speed = lerpf(RAID_CROUCH, 1.35, ads) if crouched else lerpf(RAID_WALK, 2.05, ads)
+		if sprinting:
+			speed = RAID_SPRINT
+			if on_floor and Vector2(velocity.x, velocity.z).length() > 3.3: ready_at = clock + 0.18
 	speed *= float(gun().d.move_mult) if not sprinting else 1.0
 	if absf(lean_in) > 0.3: speed *= 0.55       # t161u: leaning = slow, careful steps
 	if actor.reloading(): speed = min(speed, RUN)
@@ -918,8 +941,8 @@ func _physics_process_x(dt: float) -> void:
 	shape.position.y = cs.height * 0.5
 	actor.sprint_target = 1.0 if sprinting else 0.0
 	if noise_t > 0.0: noise_t -= dt
-	if sprinting and noise_t <= 0.0:
-		level.notify_noise(global_position, 9.0)
+	if sprinting and noise_t <= 0.0 and hv.length_squared() > 1.0:
+		level.notify_noise(global_position, 13.0 if indoors else 9.0)
 		noise_t = 0.4
 
 func _walk_train(dt: float) -> void:
@@ -1128,7 +1151,14 @@ func _process_x(dt: float) -> void:
 	actor.aim_pitch = pitch + deg_to_rad(rec_vis.x) * 0.5
 	_camera(dt)
 	var forward := -cam.global_basis.z
-	shot_blocked = not riding and _shot_trace(forward, forward).blocked
+	if riding:
+		shot_blocked = false
+	else:
+		var view := _shot_trace(forward, forward)
+		shot_blocked = view.blocked
+		if level.stealth.active:
+			var seen = view.hit.collider.get_meta("npc", null) if view.hit and view.hit.collider.has_meta("npc") else null
+			level.stealth.observe(seen, dt)
 
 func _camera(dt: float) -> void:
 	if (level.main and level.main.side_cam) or level.cam_override or level.cam_hold:

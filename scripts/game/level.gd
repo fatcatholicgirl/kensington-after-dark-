@@ -57,6 +57,7 @@ var cam_hold := false         # 1D --popshow lineup: player.gd leaves the camera
 var cam_override := false      # menu fly-by / aerial shots own the camera
 var next_pk := 0               # t98u pickup ids (co-op sync)
 var raid = null                # AF-5 raid builder/director (--mode=raid)
+var stealth := preload("res://scripts/game/infiltration.gd").new(self)
 var indoor_k := 0.0            # 0 street .. 1 inside (tighter camera, fog off)
 var no_collide := ["decal", "poster", "grass", "manhole", "storm_drain", "puddle", "graffiti", "kensington"]
 
@@ -258,6 +259,7 @@ func _night_sky() -> void:
 	env.fog_light_color = env.fog_light_color.lerp(Color(0.30, 0.20, 0.25), 0.22)
 
 func _exit_tree() -> void:
+	if stealth.street_slow > 0: Engine.time_scale = 1.0
 	if env: env.sky = null
 
 func _environment(night: bool) -> void:
@@ -335,18 +337,24 @@ func players_list() -> Array:
 	return [player] + net.puppet_list()
 
 # ------------------------------------------------------------------ AI services
-func notify_shot(pos: Vector3, radius: float, src) -> void:
+func notify_shot(pos: Vector3, radius: float, src, muzzle := Vector3.INF, impact := Vector3.INF) -> void:
+	if stealth.active and (src == player or (src and "is_puppet" in src)):
+		stealth.alarm(pos)
 	if world and world.pop: world.pop.on_shot(pos, radius)
 	for n in npcs:
 		if n.team == "enemy" and not n.dead and n != src and n.global_position.distance_to(pos) < radius:
 			n.hear(pos, src if src == player or (src and src.team != "enemy") else null)
+			if muzzle.is_finite() and impact.is_finite() and n.state == n.S.COMBAT and not n.is_dummy:
+				var chest: Vector3 = n.chest()
+				var near := Geometry3D.get_closest_point_to_segment(chest, muzzle, impact)
+				if chest.distance_squared_to(near) < 1.0: n._under_fire(near)
 	if src == player and mode == "mission" and phase == 1:
 		_start_wave(2)
 
-func notify_noise(pos: Vector3, radius: float) -> void:
+func notify_noise(pos: Vector3, radius: float, src = null) -> void:
 	for n in npcs:
 		if n.team == "enemy" and not n.dead and n.global_position.distance_to(pos) < radius:
-			n.hear(pos, player)
+			n.hear(pos, player if src == null else src)
 
 func best_cover(from: Vector3, threat: Vector3):
 	var space = get_world_3d().direct_space_state
@@ -451,17 +459,29 @@ func remove_pickup(id: int) -> void:
 			if is_instance_valid(pk[0]): (pk[0] as Node3D).queue_free()
 			pickups.erase(pk)
 
-func throw_frag(who, dir: Vector3) -> void:
-	next_frag += 1
+func in_raid_room(at: Vector3) -> bool:
+	return raid != null and raid.room_of(raid.LP(at)) not in raid.OUTSIDE
+
+func throw_frag(who, dir: Vector3) -> bool:
+	if not dir.is_finite() or dir.is_zero_approx(): return false
+	dir = dir.normalized()
 	var start: Vector3 = who.global_position + Vector3.UP * (1.05 if who.crouched else 1.48)
 	if who.get("in_cover") == true and who.get("cover_n") != null:
 		var lean := float(who.actor.lean) if who.get("actor") else 0.0
 		var ads := float(who.ads) if who.get("ads") != null else 0.0
 		var rid: RID = who.cover_rid if who.get("cover_rid") is RID else RID()
 		start = PLAYER.cleared_origin(get_world_3d().direct_space_state, start, dir, who.cover_n, bool(who.cover_low), lean, ads, [who.get_rid()], rid, float(who.yaw))
-	var motion: Vector3 = dir.normalized() * 24.0 + Vector3.UP * 5.5 + who.velocity.limit_length(8.0) * 0.75
+	var indoors := in_raid_room(who.global_position) or in_raid_room(who.global_position + dir * 2.0)
+	var motion: Vector3 = dir * 24.0 + Vector3.UP * 5.5 + who.velocity.limit_length(8.0) * 0.75
+	if indoors:
+		motion = dir * (9.0 if who.crouched else 13.0) + Vector3.UP * 1.2 + who.velocity.limit_length(3.0) * 0.2
+	if not FRAG.can_release(get_world_3d().direct_space_state, start, motion):
+		if who == player: hud.say("THROW BLOCKED   /   FRAG KEPT", 1.1)
+		return false
+	next_frag += 1
 	spawn_frag(who, next_frag, start, motion, false)
 	if net and net.is_host(): net.frag_thrown(next_frag, start, motion, who == player)
+	return true
 
 func spawn_frag(who, id: int, start: Vector3, motion: Vector3, replica: bool) -> void:
 	var frag := FRAG.new()
@@ -520,6 +540,7 @@ func _process_x(dt: float) -> void:
 	ai_cover_q = 0
 	if _warm <= 4:
 		_prewarm_fx()
+	stealth.tick(dt, dt / maxf(Engine.time_scale,0.01))
 	_update_pickups()
 	# HUD: spotted enemies (red triangles + minimap dots), squad health
 	var marked: Array = []
@@ -532,6 +553,14 @@ func _process_x(dt: float) -> void:
 	for n in (net.ghost_list() if coop and net.is_client() else npcs):     # t98u: the client marks the host's replicated guards
 		if n.dead or n.team != "enemy": continue
 		var rel: Vector3 = n.global_position - player.global_position
+		if stealth.active and (n.lookout or (raid and (mode == "raid" or n.raid_npc))):
+			var tag = stealth.tags.get(n)
+			if tag == null: continue
+			if tag.visible: marked.append(n)
+			var last: Vector3 = tag.at
+			if world: foes_w.append(Vector2(last.x,last.z))
+			else: dots.append(compass * Vector2(last.x - player.global_position.x, last.z - player.global_position.z))
+			continue
 		if n.aware() and rel.length() < 45.0 and n._target_visible_cached:
 			marked.append(n)
 		if rel.length() < 40.0 and (n.aware() or rel.length() < 18.0):

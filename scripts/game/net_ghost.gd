@@ -19,6 +19,9 @@ var actor
 var gun = null
 var body_yaw := 0.0
 var aware_f := false
+var lookout := false
+var raid_npc := false
+var ambushable := false
 var buf: Array = []
 var head_b: StaticBody3D
 var body_b: StaticBody3D
@@ -70,6 +73,7 @@ func _box(part: String, r: float) -> StaticBody3D:
 
 func facing() -> Vector3: return Vector3(sin(body_yaw), 0, cos(body_yaw))
 func aware() -> bool: return aware_f
+func can_ambush() -> bool: return ambushable
 func chest() -> Vector3: return global_position + Vector3(0, 0.5 if is_dog else 1.3 - 0.4 * actor.crouch, 0)
 func muzzle(def: Vector3) -> Vector3: return gun.muzzle_pos() if gun else def
 
@@ -117,6 +121,9 @@ func _process(dt: float) -> void:
 	actor.aim_pitch = lerpf(A[8], B[8], u)
 	var flags := int(B[9])
 	aware_f = flags & 2 != 0
+	lookout = flags & 64 != 0
+	raid_npc = flags & 128 != 0
+	ambushable = flags & 256 != 0
 	actor.blind = (flags >> 3) & 3
 	if kind == 1:
 		var pi_ := int(B[10])

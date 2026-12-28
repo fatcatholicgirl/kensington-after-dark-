@@ -43,8 +43,25 @@ var strafe := 1.0
 var clock := 0.0
 var body_yaw := 0.0
 var retake_entry := ""
+var retake_wave := 0
+var pin_until := -1.0
+var window_until := 0.0
+var window_aim := Vector3.INF
+var window_bursts := 0
+var sweep_goal := Vector3.INF
+var sweep_until := 0.0
 var entry_goal := Vector3.INF   # waypoint inside the assigned door until the rusher crosses
+var entry_wait := 0.0
 var raid_npc := false           # t130u: one of the crew inside an on-block raid house (raid AI rules)
+var lookout := false
+var returning := false
+var glimpse := -10.0
+
+func on_watch() -> bool:
+	return (lookout or _rm()) and team == "enemy" and arch != "dog" and not is_dummy and (not level.raid or (not level.raid.extracting and level.raid.phase < 3))
+
+func can_ambush() -> bool:
+	return not aware() or (on_watch() and state == S.SEARCH and not level.stealth.reports.has(self))
 ## raid AI rules: the stand-alone raid scene, or (seamless on-block raid) the house crew + Choi / Miller
 func _rm() -> bool:
 	return level.mode == "raid" or (level.raid != null and (raid_npc or team == "squad"))
@@ -152,10 +169,27 @@ func take_damage(dmg: float, dir: Vector3, head: bool, from, melee := false, qui
 	# A suppressed hit does not give the shooter away. Seeing them still does.
 	if from and not quiet:
 		_spot(from, 0.15)
+	elif quiet and on_watch() and not level.stealth.compromised and not level.stealth.reports.has(self):
+		# Turn toward the impact's bearing without learning the shooter's position.
+		level.stealth.investigate(self, global_position - dir.normalized() * 3.0, false)
+	if team == "enemy" and not is_dummy and dmg > 0 and state == S.COMBAT:
+		_under_fire(global_position)
 	return false
 
 func _die(dir: Vector3, head: bool) -> void:
 	dead = true
+	_release_cover()
+	if team == "enemy" and not is_dummy:
+		if on_watch() and not level.stealth.compromised:
+			for mate in level.stealth.crew:
+				if mate == self or mate.dead or not mate.on_watch() or level.stealth.reports.has(mate): continue
+				if mate.global_position.distance_squared_to(global_position) < 100 and mate._can_see(self):
+					level.stealth.investigate(mate, global_position, mate.lookout or mate.arch == "rusher")
+		# Witnesses avoid the exposed position. Don't give away the attacker's location.
+		for n in level.npcs:
+			if n.dead or n.team != team or n.state != S.COMBAT or n.is_dummy or n._rm() != _rm(): continue
+			if absf(n.global_position.y - global_position.y) > 1.4 or n.global_position.distance_squared_to(global_position) > 100: continue
+			if n._los(self): n._under_fire(global_position)
 	if arch == "sniper": process_mode = Node.PROCESS_MODE_INHERIT # play death even if the crew was asleep
 	state = S.DEAD
 	var fwd = facing()
@@ -180,12 +214,13 @@ func _spot(t, delay := -1.0, relay := true) -> void:
 		alert_t = react if delay < 0.0 else delay
 	if team == "enemy" and level and t != null and (t == level.player or "is_puppet" in t):
 		level.detected_t = level.ai_clock
+		if on_watch(): level.stealth.alarm(post if lookout else Vector3.INF)
 		# t161u callout: guards close by that can see this one (or share the room) are told where the shooter is
 		if relay and was_calm:
 			for n in level.npcs:
 				if n == self or n.dead or n.team != "enemy" or n.is_dummy or n.aware(): continue
 				var dd: float = n.global_position.distance_to(global_position)
-				if dd < 14.0 and absf(n.global_position.y - global_position.y) < 2.0 and (dd < 5.0 or n._los(self)):
+				if dd < 14.0 and absf(n.global_position.y - global_position.y) < 2.0 and ((dd < 5.0 and not _rm()) or n._los(self)):
 					n._spot(t, n.react + 0.35 + dd * 0.03, false)
 
 ## t161u stealth: suspicion per second for a guard who can see `t` but is not yet aware
@@ -200,12 +235,20 @@ func _sus_rate(t) -> float:
 	if v > 5.0: r *= 1.9
 	elif v < 0.4: r *= 0.7
 	if "team" in t and t.team == "squad": r *= 0.8
-	if state == S.SEARCH: r *= 2.5             # already looking for you
-	if _rm() and level.raid != null and level.raid.phase >= 2: r *= 4.0     # the breach went off: everyone inside is on edge
+	if state == S.SEARCH: r *= 1.45 if on_watch() else 2.5
+	if on_watch() and level.stealth.compromised: r *= 4.0
 	return r
 
 func hear(pos: Vector3, src) -> void:
 	if dead or team != "enemy" or is_dummy and not level.dummies_fight:
+		return
+	if on_watch() and not level.stealth.compromised and state not in [S.ALERT,S.COMBAT]:
+		if not level.stealth.reports.has(self):
+			level.stealth.investigate(self, pos, lookout or arch == "rusher")
+		return
+	if state == S.SEARCH and _rm() and src and entry_goal == Vector3.INF:
+		last_seen = pos
+		if _los(src): _spot(src)
 		return
 	if state == S.PATROL or state == S.IDLE:
 		last_seen = pos
@@ -216,6 +259,12 @@ func hear(pos: Vector3, src) -> void:
 			goal = post   # CQB: hold the room, turn to the noise, gun half-up
 		if src and _los(src):
 			_spot(src)
+		elif src and _rm() and arch in ["rifleman", "pistol"]:
+			# A footstep through the wall is a bearing, not visual contact.
+			# Set up a defensive angle within this room while the player approaches.
+			var c = _find_cover(global_position, pos, 4.0, 2.0, 16.0, 5.0)
+			if c != null and level.raid.room_of(level.raid.LP(c.p)) == level.raid.room_of(level.raid.lp(self)):
+				goal = c.p
 
 # ------------------------------------------------------------------ perception
 func _eyes() -> Vector3:
@@ -226,7 +275,8 @@ func _los(t) -> bool:
 	# passengers, including companions still moving through the carriage.
 	if team=="enemy" and level.world and level.player.riding and (t==level.player or t in level.squad):
 		return false
-	var b: Vector3 = t.global_position + Vector3(0, 1.3, 0)
+	var low: bool = (on_watch() or retake_wave > 0) and "crouched" in t and t.crouched
+	var b: Vector3 = t.global_position + Vector3(0, 0.95 if low else 1.3, 0)
 	var q = PhysicsRayQueryParameters3D.create(_eyes(), b, 1)
 	return get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
@@ -251,7 +301,9 @@ func _can_see(t) -> bool:
 	if d > vision * (1.6 if aware() else 1.0):
 		return false
 	to.y = 0
-	if not aware() and facing().dot(to.normalized()) < 0.35 and d > 4.0:
+	if on_watch() and state not in [S.ALERT,S.COMBAT]:
+		if facing().dot(to.normalized()) < (0.05 if state == S.SEARCH else 0.32): return false
+	elif not aware() and facing().dot(to.normalized()) < 0.35 and d > 4.0:
 		return false
 	return _los(t)
 
@@ -260,9 +312,10 @@ func _pick_target():
 		var best = null
 		var bd = 1e9
 		for c in level.players_list() + level.squad_list():     # t96u: co-op partner too -> nearest visible player
+			if on_watch() and not level.stealth.compromised and c in level.squad: continue
 			if c == null or c.dead or ("is_puppet" in c and not c.has_data): continue
 			# A visible player takes priority over AI companions for patrols.
-			if street_pair and best != null and best not in level.squad and c in level.squad: break
+			if (street_pair or retake_wave > 0) and best != null and best not in level.squad and c in level.squad: break
 			var d: float = c.global_position.distance_to(global_position) * (1.0 if (c == level.player or "is_puppet" in c) else 1.35)
 			if d < bd and _can_see(c):
 				bd = d; best = c
@@ -271,6 +324,7 @@ func _pick_target():
 	var bdist = 1e9
 	for n in level.npcs:
 		if n.team != "enemy" or n.dead or n.is_dummy: continue
+		if n.lookout and level.stealth.active and not level.stealth.compromised: continue
 		var d: float = n.global_position.distance_to(global_position)
 		if _rm() and level.cam:
 			# split fire: squadmates take the hostile the player ISN'T already looking at (their own sector)
@@ -329,12 +383,15 @@ func _physics_process_x(dt: float) -> void:
 		move_and_slide()
 	# facing
 	var face = body_yaw
-	if target and (state == S.COMBAT or state == S.ALERT) and not target.dead:
-		var to: Vector3 = target.global_position - global_position
+	if window_aim.is_finite():
+		var toward := window_aim - global_position
+		face = atan2(toward.x, toward.z)
+	elif target and (state == S.COMBAT or state == S.ALERT) and not target.dead:
+		var to: Vector3 = _aim_point() - global_position
 		face = atan2(to.x, to.z)
 	elif hv.length() > 0.4:
 		face = atan2(hv.x, hv.z)
-	elif (_rm() or arch == "sniper") and state == S.SEARCH:
+	elif (_rm() or lookout or arch == "sniper") and state == S.SEARCH:
 		var tl: Vector3 = last_seen - global_position
 		if tl.length() > 0.5: face = atan2(tl.x, tl.z)
 	elif team == "squad" and idle_face < 1e8:
@@ -349,8 +406,12 @@ func _physics_process_x(dt: float) -> void:
 	actor.raise_target = 1.0 if (combat and target and _target_visible_cached) else (0.0 if state == S.PATROL or state == S.FOLLOW else 0.4)
 	if team == "squad" and _rm() and state == S.FOLLOW and level.raid.phase >= 1:
 		actor.raise_target = 0.75        # CQB: gun up, muzzle low
-	if target and combat:
-		var tp: Vector3 = target.global_position + Vector3(0, 1.2, 0)
+	if window_aim.is_finite():
+		actor.raise_target = 1.0
+		var aim := window_aim - chest()
+		actor.aim_pitch = atan2(aim.y, Vector2(aim.x, aim.z).length())
+	elif target and combat:
+		var tp: Vector3 = _aim_point() + Vector3(0, 1.2, 0)
 		var a = chest()
 		actor.aim_pitch = atan2(tp.y - a.y, Vector2(tp.x - a.x, tp.z - a.z).length())
 	else:
@@ -368,7 +429,14 @@ func _physics_process_x(dt: float) -> void:
 var _target_visible_cached := false
 var sus := 0.0                    # t161u stealth: how sure this guard is that he saw a player (1 = spotted)
 var _sus_clock := -1.0
-var flank_t := 0.0                # t161u: >0 while this guard is going round the player's cover
+var angle_until := 0.0
+var blocked_until := 0.0
+var danger_pos := Vector3.ZERO
+var danger_until := 0.0
+var duck_ready := 0.0
+
+func _aim_point() -> Vector3:
+	return last_seen if team == "enemy" and not _target_visible_cached else target.global_position
 
 ## t109u pursuit: the lieutenant runs a fixed route (no fighting), xz only so ramps / the scaffold just work
 var run_path: Array = []
@@ -452,6 +520,26 @@ func _clear(a: Vector3, b: Vector3) -> bool:
 	var q = PhysicsRayQueryParameters3D.create(a, b, 1)
 	return get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
+func _under_fire(at: Vector3) -> void:
+	if arch in ["sniper", "dog"] or not run_path.is_empty(): return
+	danger_pos = Vector3(at.x, global_position.y, at.z)
+	danger_until = clock + 4.0
+	cov_search_t = 0.0
+	if clock < duck_ready: return
+	duck_ready = clock + 1.8
+	if cov != null and cov_mode == 2:
+		_hide(randf_range(0.55, 0.95))
+		repath = cov_t
+	elif cov == null and clock >= angle_until:
+		repath = 0.0
+
+func _hide(seconds: float) -> void:
+	cov_mode = 1
+	cov_t = seconds
+	actor.crouch_target = 1.0
+	actor.blind = 0
+	actor.lean = 0.0
+
 ## find a cover entry near `origin` that hides me from `threat` and still lets me shoot at it from the peek spot
 func _find_cover(origin: Vector3, threat: Vector3, max_d: float, min_td: float, max_td: float, prefer_td := 9.0):
 	if level.ai_cover_q >= 3:
@@ -465,6 +553,7 @@ func _find_cover(origin: Vector3, threat: Vector3, max_d: float, min_td: float, 
 		if d > max_d: continue
 		var td = Vector2(p.x - threat.x, p.z - threat.z).length()
 		if td < min_td or td > max_td: continue
+		if clock < danger_until and p.distance_squared_to(danger_pos) < 2.25: continue
 		var ow = c.owner
 		if ow != null and ow != self and is_instance_valid(ow) and not ow.dead and ow.cov == c: continue
 		cands.append([d + Vector2(p.x - global_position.x, p.z - global_position.z).length() * 0.5, c])
@@ -482,13 +571,14 @@ func _find_cover(origin: Vector3, threat: Vector3, max_d: float, min_td: float, 
 		if _clear(eye, p + Vector3(0, 0.6 if c.low else 1.3, 0)): continue      # not actually hidden
 		var q: Vector3 = p
 		if c.low:
-			if not _clear(eye, p + Vector3(0, 1.45, 0)): pass
-			else: continue                                                # standing up must see the threat
+			# A usable low position hides a crouched guard but has a clear standing shot.
+			if not _clear(eye, p + Vector3(0, 1.45, 0)): continue
 		else:
 			var side = Vector3(-c.n.z, 0, c.n.x)
 			q = Vector3.ZERO
-			for s in [1.0, -1.0]:
+			for s in [strafe, -strafe]:
 				var qq: Vector3 = p + side * s * 0.85
+				if clock < danger_until and qq.distance_squared_to(danger_pos) < 1.0: continue
 				if _clear(eye, qq + Vector3(0, 1.45, 0)) and _clear(p + Vector3(0, 0.9, 0), qq + Vector3(0, 0.9, 0)):
 					q = qq
 					break
@@ -513,6 +603,73 @@ func _release_cover() -> void:
 		cov.owner = null
 	cov = null
 
+# One shooter holds the lane while a nearby teammate opens a second one.
+# Both need the same contact. A guard who lost sight uses the last report.
+func _supporting_guard():
+	var best = null
+	var nearest := 144.0
+	for mate in level.npcs:
+		if mate == self or mate.dead or mate.team != "enemy" or mate.is_dummy or mate.arch == "dog": continue
+		if mate.state != S.COMBAT or mate.target != target or not mate._target_visible_cached: continue
+		if mate._rm() != _rm() or mate.angle_until > mate.clock or mate.retreat_t > 0 or mate.push_t > 0: continue
+		if mate.entry_goal != Vector3.INF or mate.stun_t > 0 or mate.actor.reloading() or absf(mate.global_position.y - global_position.y) > 1.3: continue
+		if mate.cov != null and mate.cov_mode != 2: continue
+		var dist := global_position.distance_squared_to(mate.global_position)
+		if dist < nearest and _los(mate):
+			nearest = dist
+			best = mate
+	return best
+
+# Short, reachable side steps only. Never pick the far side of a wall or a
+# stair void just because it would give a good firing line.
+func _angle_goal(tp: Vector3, anchor: Vector3) -> Vector3:
+	var forward := (tp - global_position) * Vector3(1, 0, 1)
+	var distance := forward.length()
+	if distance < 3.0 or absf(tp.y - global_position.y) > 1.4: return Vector3.INF
+	forward /= distance
+	var side := Vector3(-forward.z, 0, forward.x)
+	if side.dot(anchor - global_position) > 0: side = -side
+	var space := get_world_3d().direct_space_state
+	var path := PhysicsShapeQueryParameters3D.new()
+	var shape := CapsuleShape3D.new()
+	shape.radius = 0.31
+	shape.height = 1.5
+	path.shape = shape
+	path.collision_mask = 1
+	path.transform = Transform3D(Basis.IDENTITY, global_position + Vector3.UP)
+	var stride := clampf(distance * 0.45, 1.75, 5.0)
+	var advance := forward * clampf(distance - 4.0, 0.0, 2.0)
+	for offset in [stride, -stride, 1.35, -1.35]:
+		var point: Vector3 = global_position + side * offset + advance
+		if (point - anchor).length_squared() < 2.25: continue
+		if clock < danger_until and point.distance_squared_to(danger_pos) < 2.25: continue
+		if not _clear(point + Vector3.UP * 1.4, tp + Vector3.UP * 1.25): continue
+		var floor_hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(point + Vector3.UP * 0.35, point - Vector3.UP * 0.45, 1))
+		if floor_hit.is_empty() or floor_hit.normal.y < 0.85: continue
+		point.y = floor_hit.position.y
+		if _rm() and level.raid.room_of(level.raid.LP(point)) != level.raid.room_of(level.raid.lp(self)): continue
+		path.motion = point - global_position
+		if space.cast_motion(path)[0] >= 1.0: return point
+	return Vector3.INF
+
+func _try_crossfire(tp: Vector3) -> bool:
+	if entry_goal != Vector3.INF: return false
+	if arch == "heavy" or actor.reloading() or clock < angle_until or level.flank_until > level.ai_clock: return false
+	if target != level.player and not "is_puppet" in target: return false
+	if clock - seen_t > 3.5 or (cov != null and cov_mode == 1): return false
+	var mate = _supporting_guard()
+	var lost_contact := not _target_visible_cached and clock - _last_vis > 1.0
+	if clock >= blocked_until and mate == null and not lost_contact: return false
+	# Let a mobile teammate take the wide route while a covered rifle holds.
+	if clock >= blocked_until and mate != null and arch != "rusher" and mate.arch == "rusher" and _target_visible_cached: return false
+	var point := _angle_goal(tp, mate.global_position if mate != null else global_position)
+	if point == Vector3.INF or not level.try_flank(): return false
+	_release_cover()
+	goal = point
+	repath = clampf(global_position.distance_to(goal) / 3.4 + 0.55, 1.2, 2.4)
+	angle_until = clock + repath
+	return true
+
 # Nearby allies who lost sight of the same target follow a confirmed report.
 # Share a position only. Each ally must regain visibility before firing.
 func _share_contact(t) -> void:
@@ -529,10 +686,24 @@ func _share_contact(t) -> void:
 			mate.goal = mate.last_seen
 			mate.search_started = mate.clock
 
+# Give the guard ahead room to cross the doorway. Bound the wait so a
+# stalled teammate can never lock the rest of the wave outside.
+func _yield_at_entry(guards: Array, dt: float) -> bool:
+	if entry_wait >= 1.0: return false
+	var distance := global_position.distance_squared_to(entry_goal)
+	for mate in guards:
+		if mate == self or mate.dead or mate.entry_goal != entry_goal: continue
+		if global_position.distance_squared_to(mate.global_position) > 3.24: continue
+		if mate.global_position.distance_squared_to(entry_goal) >= distance: continue
+		entry_wait += dt
+		return true
+	return false
+
 func _enemy(dt: float) -> Array:
 	var wish = Vector3.ZERO
 	var spd = 1.6
 	if stun_t > 0.0:
+		window_aim = Vector3.INF
 		# flashbanged: blind, staggering, no shooting
 		stun_t -= dt
 		actor.crouch_target = 0.5
@@ -546,15 +717,22 @@ func _enemy(dt: float) -> Array:
 		var t = _pick_target()
 		var sdt: float = clampf(clock - _sus_clock, 0.0, 0.5) if _sus_clock >= 0.0 else 0.0
 		_sus_clock = clock
-		if t and not aware() and state != S.ALERT and state != S.COMBAT:
+		var quiet_watch: bool = on_watch() and not level.stealth.compromised
+		if t and (not aware() or quiet_watch) and state != S.ALERT and state != S.COMBAT:
 			# t161u stealth: a relaxed guard needs a moment to be sure (distance, stance, speed, edge of vision)
 			sus = minf(1.0, sus + sdt * _sus_rate(t))
-			level.sus_max = maxf(level.sus_max, sus); level.sus_t = level.ai_clock
+			if not quiet_watch:
+				level.sus_max = maxf(level.sus_max, sus); level.sus_t = level.ai_clock
 			if sus < 1.0:
 				if sus > 0.45 and state != S.SEARCH:
 					state = S.SEARCH; search_started = clock; last_seen = t.global_position
 					goal = post if _rm() and arch != "rusher" else t.global_position
+					if quiet_watch: level.stealth.investigate(self, last_seen, false)
 				t = null            # not sure yet
+			elif quiet_watch:
+				level.stealth.report(self, t)
+				t = null
+			glimpse = clock
 		elif not t:
 			sus = maxf(0.0, sus - sdt * 0.22)
 		var vis_now: bool = t != null
@@ -570,6 +748,13 @@ func _enemy(dt: float) -> Array:
 			seen_t = clock
 			if arch == "sniper": _sniper_sighting(t)
 			_share_contact(t)
+	if window_until > 0:
+		if clock < window_until and level.raid and level.raid.extracting and level.raid.firing_window.suppress(level.raid, self):
+			return [Vector3.ZERO, 0.0]
+		if window_aim.is_finite() or clock >= window_until:
+			window_until = 0.0
+			window_aim = Vector3.INF
+			pin_until = 0.0
 	# A contact report or sight line through an open door must not pull a
 	# flanker back to the street. Use the room graph even while searching.
 	if entry_goal != Vector3.INF and _rm():
@@ -579,14 +764,36 @@ func _enemy(dt: float) -> Array:
 		var remaining: float = (raid.LP(entry_goal).z - pos.z) * (1.0 if rear else -1.0)
 		if remaining > 0.45:
 			var door = raid.door_by[retake_entry]
-			if not door.open and pos.distance_to(raid._dc(door)) < 1.85:
-				raid.kick_door(door, global_position)
-			wish = _go(entry_goal)
+			var distance: float = pos.distance_to(raid._dc(door))
+			var waiting: bool = not door.open and distance < 1.85 and not raid.force_entry(door, global_position)
+			if retake_wave > 0 and raid.retake.wait_at_door(raid, self, distance): waiting = true
+			# The point man covers a crossing from outside, but only with an
+			# actual shot. Lose the angle or finish the burst and move in.
+			if retake_wave > 0 and arch == "rifleman" and _target_visible_cached and target and not target.actor.reloading() and distance < 6.5:
+				if pin_until < 0: pin_until = clock + 1.35
+				if clock < pin_until and blocked_until <= clock: waiting = true
+			if not waiting and not _yield_at_entry(raid.guards, dt): wish = _go(entry_goal)
 			spd = 3.1
 		else:
 			entry_goal = Vector3.INF
+			if retake_wave > 0: post = global_position
+			if sweep_goal.is_finite(): sweep_until = clock + 5.0
 			repath = 0.0
+	# A flanker keeps moving past the first squadmate while firing. Give
+	# the normal combat brain control as soon as a player is in sight.
+	if entry_goal == Vector3.INF and sweep_goal.is_finite():
+		if clock >= sweep_until or global_position.distance_squared_to(sweep_goal) < 1.5 or (_target_visible_cached and target and target not in level.squad):
+			sweep_goal = Vector3.INF
+			repath = 0.0
+		else:
+			wish = _go(sweep_goal)
+			spd = 3.4
+	var crossing := entry_goal.is_finite() or sweep_goal.is_finite()
 	match state:
+		S.IDLE:
+			if returning:
+				wish = _go(post)
+				if wish == Vector3.ZERO: returning = false
 		S.PATROL:
 			actor.crouch_target = 0.0
 			if patrol.size() > 0:
@@ -608,15 +815,17 @@ func _enemy(dt: float) -> Array:
 				pi_ = 0 if global_position.distance_to(patrol[0]) < global_position.distance_to(patrol[1]) else 1
 				return [Vector3.ZERO, 0.0]
 			if arch == "sniper": return [Vector3.ZERO, 0.0]
-			if entry_goal != Vector3.INF: return [wish, spd]
+			if crossing: return [wish, spd]
 			wish = _go(goal)
-			spd = 2.2
+			# Search the house deliberately. Keep the original pursuit
+			# speeds once contact is made and on the street.
+			spd = 1.65 if _rm() and retake_wave == 0 and level.in_raid_room(global_position) else 2.2
 			if wish == Vector3.ZERO:
 				wait += dt
 				if wait > 4.0:
 					wait = 0.0
 					goal = last_seen + Vector3(randf_range(-5, 5), 0, randf_range(-5, 5))
-					if _rm():
+					if _rm() or lookout:
 						goal = post if arch != "rusher" else last_seen + Vector3(randf_range(-1.5, 1.5), 0, randf_range(-1.5, 1.5))
 		S.ALERT:
 			alert_t -= dt
@@ -626,7 +835,7 @@ func _enemy(dt: float) -> Array:
 				combat_t = clock
 				next_burst = clock + randf_range(0.0, 0.3)
 				cov_search_t = 0.0
-				if arch != "sniper": _choose_goal()
+				if arch != "sniper" and not crossing: _choose_goal()
 		S.COMBAT:
 			var lose: float = 7.0 if _rm() else 6.0      # t161u: hunts longer (was 6 / 4.5)
 			if target == null or target.dead or clock - seen_t > lose:
@@ -640,7 +849,7 @@ func _enemy(dt: float) -> Array:
 			if arch == "sniper":
 				if _target_visible_cached: _combat_fire(dt)
 				return [Vector3.ZERO, 0.0]
-			if entry_goal != Vector3.INF:
+			if crossing:
 				if _target_visible_cached: _combat_fire(dt, 0.7)
 				return [wish, spd]
 			return _combat_ai(dt)
@@ -696,7 +905,7 @@ func _combat_ai(dt: float) -> Array:
 			wish = Vector3.ZERO if at_goal else wish
 			_combat_fire(dt, 0.7 if d < 4.5 else 0.35)
 		return [wish, spd]
-	if hp < max_hp * 0.34 and arch != "heavy" and retreat_cd <= 0.0 and vis:
+	if hp < max_hp * 0.34 and cov == null and arch != "heavy" and retreat_cd <= 0.0 and vis:
 		_start_retreat(tp)
 		return [wish, spd]
 	# ---- the player is reloading: one enemy pushes
@@ -711,33 +920,30 @@ func _combat_ai(dt: float) -> Array:
 		if push_t <= 0.0:
 			push_cd = 7.0; _release_cover(); repath = 0.0
 		return [wish, spd]
-	if arch != "heavy" and push_cd <= 0.0 and vis and d > 3.5 and d < 17.0 and hp > max_hp * 0.55 and plr and plr.actor.reloading() \
+	if arch != "heavy" and push_cd <= 0.0 and vis and d > 3.5 and d < 17.0 and hp > max_hp * 0.55 \
+			and (target == plr or "is_puppet" in target) and target.actor.reloading() and not actor.reloading() \
 			and (arch == "rusher" or randf() < 0.012 * 60.0 * dt * 4.0):
 		if level.try_push(self):
+			_release_cover()
 			level.ai_shots.pushes += 1
 			push_t = 2.2
 			return [wish, spd]
-	# ---- t161u: the player has been sitting behind cover out of sight -> one guard at a time goes round him
-	if flank_t > 0.0:
-		flank_t -= dt
-		if flank_t <= 0.0: flank = false
-	elif not flank and arch in ["rifleman", "pistol"] and target != null and (target == plr or "is_puppet" in target) and "in_cover" in target and target.in_cover and clock - _last_vis > 2.5 and clock - combat_t > 4.0 and level.try_flank():
-		flank = true; flank_t = 9.0
-		_release_cover(); repath = 0.0
 	# ---- positioning
 	repath -= dt
 	if repath <= 0.0:
 		_choose_goal()
 	if arch == "rusher" or arch == "heavy" or cov == null:
-		if arch == "rusher":
+		if clock < angle_until:
+			spd = 3.8
+		elif arch == "rusher":
 			spd = 4.2
 		elif arch == "heavy":
 			spd = 2.0
 		wish = _go(goal)
-		if wish == Vector3.ZERO and arch != "heavy" and not (raid and arch != "rusher"):
+		if wish == Vector3.ZERO and clock >= angle_until and arch != "heavy" and not (raid and arch != "rusher"):
 			wish = Vector3(-to.z, 0, to.x).normalized() * strafe
 			spd = 1.3
-		elif wish == Vector3.ZERO and raid and arch != "rusher" and vis:
+		elif wish == Vector3.ZERO and clock >= angle_until and raid and arch != "rusher" and vis:
 			# holder at its post: tiny side-steps keep it from standing like a statue
 			wish = Vector3(-to.z, 0, to.x).normalized() * strafe * 0.5
 			spd = 0.9
@@ -765,17 +971,19 @@ func _cover_step(dt: float, vis: bool, d: float) -> Array:
 			_combat_fire(dt, 0.6)       # caught in the open: shoot while moving
 		return [wish, spd]
 	cov_t -= dt
+	if team == "enemy" and actor.reloading():
+		_hide(maxf(cov_t if cov_mode == 1 else 0.0, 0.15))
 	if cov_mode == 1:
 		actor.crouch_target = 1.0
 		actor.lean = 0.0
 		wish = _go(p) if (p - global_position).length() > 0.25 else Vector3.ZERO
 		spd = 2.4
-		if cov_blind and (clock - seen_t) < 3.5 and cov_t > 0.2 and cov_t < 0.8 and clock - seen_t > 0.05 and team == "enemy":
+		if cov_blind and not actor.reloading() and (clock - seen_t) < 3.5 and cov_t > 0.2 and cov_t < 0.8 and clock - seen_t > 0.05 and team == "enemy":
 			actor.blind = 1 if cov.low else 2
 			_combat_fire(dt, 0.25, true)
 		else:
 			actor.blind = 0
-		if cov_t <= 0.0:
+		if cov_t <= 0.0 and (team != "enemy" or next_burst <= clock + 0.25):
 			cov_mode = 2
 			level.ai_shots.peeks += 1
 			cov_t = randf_range(1.0, 2.0) * (0.55 if hp < max_hp * 0.5 else 1.0)
@@ -790,8 +998,10 @@ func _cover_step(dt: float, vis: bool, d: float) -> Array:
 		var side = Vector3(-cov.n.z, 0, cov.n.x)
 		actor.lean = 0.0 if cov.low else clamp(side.dot((q - p).normalized()), -1.0, 1.0)
 		if vis: _combat_fire(dt)
-		if cov_t <= 0.0 or (not vis and cov_t < 1.2 and clock - seen_t > 1.0):
-			cov_mode = 1; cov_t = randf_range(0.8, 1.9)
+		if team == "enemy" and (actor.reloading() or (burst_left == 0 and next_burst > clock + 0.4)):
+			_hide(randf_range(0.55, 0.95))
+		elif cov_t <= 0.0 or (not vis and cov_t < 1.2 and clock - seen_t > 1.0):
+			_hide(randf_range(0.8, 1.9))
 	return [wish, spd]
 
 func _choose_goal() -> void:
@@ -804,6 +1014,13 @@ func _choose_goal() -> void:
 	var to = tp - global_position; to.y = 0
 	var d = to.length()
 	var raid: bool = _rm()
+	if _try_crossfire(tp): return
+	if raid and retake_wave > 0 and not vis and d > 1.4:
+		# Don't stop short in the next room after a teammate's contact report.
+		_release_cover()
+		goal = last_seen
+		repath = 0.5
+		return
 	# On the street, pursue the last confirmed position instead of strafing
 	# behind an obstruction until the target timer expires.
 	if not raid and not vis and clock - _last_vis > 0.8 and d > 3.0 and arch != "heavy":
@@ -834,7 +1051,7 @@ func _choose_goal() -> void:
 		cov_search_t = randf_range(1.5, 3.0)
 		var c = null
 		if raid:
-			c = _find_cover(post, tp, 5.5, 2.0, 18.0, 7.0)
+			c = _find_cover(global_position if clock < danger_until else post, tp, 5.5, 2.0, 18.0, 7.0)
 		else:
 			c = _find_cover(global_position, tp, 16.0, 7.0, 32.0, 16.0)
 		if c != null:
@@ -844,6 +1061,13 @@ func _choose_goal() -> void:
 		elif cov != null and (vis or clock - seen_t < 1.0):
 			return          # keep the current spot
 		_release_cover()
+	if clock < danger_until:
+		var safer := _angle_goal(tp, danger_pos)
+		if safer != Vector3.INF:
+			goal = safer
+			repath = 1.6
+			angle_until = clock + repath
+			return
 	if raid:
 		goal = post + Vector3(-to.z, 0, to.x).normalized() * strafe * randf_range(0.3, 0.8)
 		return
@@ -861,6 +1085,25 @@ func _combat_fire(dt: float, acc_scale := 1.0, blind := false) -> void:
 		return
 	if clock < next_burst or actor.reloading():
 		return
+	if clock < next_shot: return
+	# Eyes can see over a barrier while the muzzle is still behind it.
+	# Suppression can hit cover, but even blind fire should wait for friends.
+	if team == "enemy" and not is_dummy:
+		var aim: Vector3 = last_seen + Vector3.UP * 1.1 if blind else tgt.global_position + Vector3.UP * 1.25
+		var lane := PhysicsRayQueryParameters3D.create(gun.muzzle_pos(), aim,
+			2 if blind else 3, [get_rid(), tgt.get_rid()])
+		var blocker := get_world_3d().direct_space_state.intersect_ray(lane)
+		if blocker and (not blocker.collider is CharacterBody3D or blocker.collider.get("team") == team):
+			next_shot = clock + 0.15
+			if not blind and clock >= angle_until and clock >= blocked_until:
+				blocked_until = clock + 1.0
+				repath = minf(repath, 0.25)
+			return
+		if not blind: blocked_until = 0.0
+	if _commit_round(blind): _fire_at(tgt, acc_scale, blind)
+
+# Window bursts share the same ammo, burst limits and attack tokens.
+func _commit_round(blind: bool) -> bool:
 	if burst_left <= 0:
 		var b: Array = gun.d.npc_burst
 		burst_left = 1 if arch == "sniper" else randi_range(int(b[0]), int(b[1]))
@@ -868,9 +1111,7 @@ func _combat_fire(dt: float, acc_scale := 1.0, blind := false) -> void:
 			if not level.attack_ok(self, float(burst_left) * 60.0 / float(gun.d.npc_rpm) + 0.35):
 				burst_left = 0
 				next_burst = clock + randf_range(0.25, 0.5)
-				return
-	if clock < next_shot:
-		return
+				return false
 	next_shot = clock + 60.0 / float(gun.d.npc_rpm)
 	burst_left -= 1
 	if burst_left <= 0:
@@ -882,7 +1123,7 @@ func _combat_fire(dt: float, acc_scale := 1.0, blind := false) -> void:
 		next_burst = clock + float(gun.d.reload_empty)
 	if team in level.ai_shots: level.ai_shots[team] += 1
 	if blind: level.ai_shots.blind += 1
-	_fire_at(tgt, acc_scale, blind)
+	return true
 
 func _fire_at(tgt, acc_scale := 1.0, blind := false) -> void:
 	var mz: Vector3 = gun.muzzle_pos()
@@ -920,6 +1161,14 @@ func _fire_at(tgt, acc_scale := 1.0, blind := false) -> void:
 	if r:
 		end = r.position
 		hit = false
+	_shot_effects(mz, end, r)
+	if hit:
+		_round_hit(tgt, mz, tp)
+	elif tgt == level.player:
+		_whiz(mz, end)
+
+func _shot_effects(mz: Vector3, end: Vector3, r: Dictionary) -> void:
+	if r:
 		level.fx.puff(end, "spark", r.normal)
 		level.fx.hole(end, r.normal)
 		level.audio.impact(r, -9.0)
@@ -931,35 +1180,56 @@ func _fire_at(tgt, acc_scale := 1.0, blind := false) -> void:
 	level.audio.play3d(gun.d.sfx + ("_shot_far" if far else "_shot"), mz, -2.0 if not far else 0.0, 0.08)
 	if team == "enemy":
 		level.notify_shot(global_position, 30.0, self)
-	if hit:
-		if team in level.ai_shots: level.ai_shots[team + "_hit"] += 1
-		var dmg = float(gun.d.npc_dmg) * ((4.0 if _rm() else 1.9) if team == "squad" else 1.0)     # squad rounds are real man-stoppers vs the K&A (player-comparable ~13-22 per hit)
-		if tpl:
-			tgt.take_damage(dmg, mz)
-		else:
-			tgt.take_damage(dmg, (tp - mz).normalized(), false, self)
-			level.fx.puff(tp, "blood", -(tp - mz).normalized())
-	elif tgt == level.player:
-		# near miss: whiz past the player's head
-		var cp = level.cam.global_position if level.cam else tp
-		var seg = end - mz
-		var tt: float = clamp((cp - mz).dot(seg) / seg.length_squared(), 0.0, 1.0)
-		if (mz + seg * tt).distance_to(cp) < 3.0:
-			level.audio.play3d("whiz", mz + seg * tt, -4.0, 0.15)
+		if retake_wave > 0:
+			for mate in level.squad:
+				mate._duck_under_fire(mz, end)
+
+func _round_hit(tgt, mz: Vector3, tp: Vector3) -> void:
+	if team in level.ai_shots: level.ai_shots[team + "_hit"] += 1
+	var dmg = float(gun.d.npc_dmg) * ((4.0 if _rm() else 1.9) if team == "squad" else 1.0)
+	if tgt == level.player or "is_puppet" in tgt:
+		tgt.take_damage(dmg, mz)
+	else:
+		tgt.take_damage(dmg, (tp - mz).normalized(), false, self)
+		level.fx.puff(tp, "blood", -(tp - mz).normalized())
+
+func _whiz(mz: Vector3, end: Vector3) -> void:
+	if not level.cam or mz.is_equal_approx(end): return
+	var cp: Vector3 = level.cam.global_position
+	var near := Geometry3D.get_closest_point_to_segment(cp, mz, end)
+	if near.distance_to(cp) < 3.0: level.audio.play3d("whiz", near, -4.0, 0.15)
 
 # ------------------------------------------------------------------ squad
 var idle_face := 1e9
 var sq_idx := 0
 var _sq_hv_t := 0.0
+var duck_until := 0.0
+var squad_duck_ready := 0.0
+
+# Use the actual segment clipped to the first wall. A short recovery
+# interval lets squadmates return fire even against overlapping bursts.
+func _duck_under_fire(muzzle: Vector3, impact: Vector3) -> void:
+	if dead or clock < squad_duck_ready or muzzle.is_equal_approx(impact): return
+	var centre := chest()
+	var near := Geometry3D.get_closest_point_to_segment(centre, muzzle, impact)
+	if centre.distance_squared_to(near) > 0.85 * 0.85 or not _clear(near, centre): return
+	duck_until = clock + 1.4
+	squad_duck_ready = clock + 4.5
 
 func _squad(dt: float) -> Array:
+	if stun_t > 0.0 or clock < duck_until:
+		stun_t = maxf(0.0, stun_t - dt)
+		_target_visible_cached = false
+		actor.crouch_target = 1.0
+		think = 0.0
+		return [Vector3.ZERO, 0.0]
 	var pl = level.player
 	var wish = Vector3.ZERO
 	var spd = 4.6
 	var raid: bool = _rm()
 	if think <= 0.0:
 		think = 0.12 + randf() * 0.05
-		var t = _pick_target()
+		var t = null if raid and level.raid.weapons_hold() else _pick_target()
 		var vis_now: bool = t != null
 		if vis_now and not _target_visible_cached and clock - _last_vis > 1.0:
 			next_burst = max(next_burst, clock + react * randf_range(0.5, 0.9))
@@ -1020,6 +1290,8 @@ func _squad(dt: float) -> Array:
 	if d > (0.5 if raid else 1.2):
 		wish = _go(slot) if raid else to.normalized()
 		spd = clamp(d * (1.8 if raid else 1.6), 1.6 if raid else 2.0, 6.0 if raid else 6.4)
+		if raid and not fighting and d < 4.5 and level.in_raid_room(global_position):
+			spd = minf(spd, 2.65)
 	elif d <= 0.5 and fighting and _target_visible_cached:
 		pass
 	actor.crouch_target = 1.0 if (pl.crouched and d < 2.5) else 0.0

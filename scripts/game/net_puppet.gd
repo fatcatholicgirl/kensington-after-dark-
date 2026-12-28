@@ -20,6 +20,7 @@ var guns: Array = []
 var gi := 0
 var frags := FRAG.CAPACITY
 var frag_ready := 0.0
+var noise_t := 0.0
 var dead := false
 var crouched := false
 var in_cover := false
@@ -135,6 +136,10 @@ func _process(dt: float) -> void:
 	actor.crouch_target = B[9]
 	actor.raise_target = B[10]
 	actor.sprint_target = B[11]
+	noise_t -= dt
+	if level.net.is_host() and not dead and actor.sprint_target > 0.5 and noise_t <= 0.0:
+		level.notify_noise(global_position, 13.0 if level.in_raid_room(global_position) else 9.0, self)
+		noise_t = 0.4
 	actor.slide_target = B[12]
 	actor.aim_pitch = lerpf(A[13], B[13], u)
 	actor.blind = int(B[17])

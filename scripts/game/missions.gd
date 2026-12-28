@@ -175,8 +175,11 @@ static func _deco2(par: Node3D, ty: String, M: Dictionary, done: bool, rng: floa
 		# lit buzzer panel + ROOMS FOR RENT card over a boarded store window to the right
 		_box(par, Vector3(-0.85, 1.35, 0.06), Vector3(0.16, 0.3, 0.05), M.buzz, rng)
 		_quad(par, Vector3(0, 2.75, 0.07), Vector2(1.5, 0.56), M.rent, 0.0, 0.0, rng)
-		_box(par, Vector3(2.1, 1.45, 0.06), Vector3(2.0, 1.7, 0.06), M.ply, rng)
-		_quad(par, Vector3(2.1, 1.5, 0.1), Vector2(1.0, 1.0), M.xmark, 0.0, 0.0, rng)
+		var boards := Node3D.new()
+		boards.name = "ApartmentBoards"
+		par.add_child(boards)
+		_box(boards, Vector3(2.1, 1.45, 0.06), Vector3(2.0, 1.7, 0.06), M.ply, rng)
+		_quad(boards, Vector3(2.1, 1.5, 0.1), Vector2(1.0, 1.0), M.xmark, 0.0, 0.0, rng)
 	elif ty == "chop_shop":
 		# roll-up garage gate beside the office door, AUTO BODY sign + a warm strip light over the gate
 		_box(par, Vector3(2.75, 1.5, 0.06), Vector3(3.2, 3.0, 0.08), M.gate, rng)
@@ -376,13 +379,14 @@ func entry_prompt(id: String, what: String) -> void:
 	var ents := entries_of(id)
 	var esel := selected_entry(id)
 	var etxt := ("    [T] ENTRY: %s" % ENTRY_NAME[esel]) if ents.size() > 1 else ""
-	L.hud.prompt = "[G] BREACH + BANG    [F] KICK%s      %s" % [etxt, what]
+	var action := "[G] QUIET PEEK" if pl.crouched else "[G] CHARGE   [C] QUIET"
+	L.hud.prompt = "%s   [F] KICK%s      %s" % [action, etxt, what]
 	if L.net and L.net.coop_live(): L.hud.prompt = "[G] / [F] STACK UP WITH %s%s      %s" % [L.net.partner.to_upper(), etxt, what]
 	if L.main and not L.main.raid_busy and pl.input_enabled and pl.bot == null:
 		if Input.is_action_just_pressed("toggle_fight") and ents.size() > 1:
 			entry_sel[id] = ents[(ents.find(esel) + 1) % ents.size()]
 			L.hud.say("ENTRY: %s" % ENTRY_NAME[entry_sel[id]], 1.4)
-		elif Input.is_action_just_pressed("use"): L.main.enter_raid(id, "BREACH")
+		elif Input.is_action_just_pressed("use"): L.main.enter_raid(id, "QUIET" if pl.crouched else "BREACH")
 		elif Input.is_action_just_pressed("melee"): L.main.enter_raid(id, "KICK")
 
 ## HUD line when nothing else is close: the nearest mission within 60 m

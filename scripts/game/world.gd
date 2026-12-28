@@ -1819,10 +1819,35 @@ func _cut_box(sb: StaticBody3D, bx: Array, cleared_props: Array) -> bool:
 			sb.add_child(cs)
 	return true
 
+func open_raid_window(opening: Rect2) -> void:
+	if cut.is_empty(): return
+	cut["window"] = opening
+	_build_cut_facade()
+
+# Subtract the opening in each affected facade's original UV coordinates.
+# Keeping it in the cut also covers chunks streamed in during a retake.
+func _window_rects(rects: Array, local: Transform3D, window: Rect2) -> Array:
+	var a := local * Vector3(window.position.x, window.position.y, 0)
+	var b := local * Vector3(window.end.x, window.end.y, 0)
+	var out := []
+	for r in rects:
+		var l := maxf(r[0], a.x)
+		var h := minf(r[1], b.x)
+		var bottom := maxf(r[2], a.y)
+		var top := minf(r[3], b.y)
+		if l >= h or bottom >= top:
+			out.append(r)
+			continue
+		if r[0] < l: out.append([r[0], l, r[2], r[3]])
+		if r[1] > h: out.append([h, r[1], r[2], r[3]])
+		if r[2] < bottom: out.append([l, h, r[2], bottom])
+		if r[3] > top: out.append([l, h, top, r[3]])
+	return out
+
 ## rowhouse facade boxes (visual): the house the raid is in disappears, a neighbour that pokes into the footprint is
 ## trimmed to what is left beside / behind it (same variant, same facing)
 ## t152u: raid start must not change how the house looks from the street -> every rowhouse front the cut took out is drawn
-## again with the SAME facade shader + instance data (atlas cell, lit windows, tint), only the real doorway left open.
+## again with the same shader and instance data, leaving real openings clear.
 ## It sits >= 0.19 m out in the raid frame so the raid's own brick skin / boarded windows (z <= 0.17) stay hidden behind it.
 func _build_cut_facade() -> void:
 	if cut.is_empty(): return
@@ -1848,6 +1873,9 @@ func _build_cut_facade() -> void:
 			if hy0 > 0.001: rects.append([maxf(hx0, -0.5), minf(hx1, 0.5), 0.0, hy0])
 		else:
 			rects.append([-0.5, 0.5, 0.0, 1.0])
+		if cut.has("window"):
+			rects = _window_rects(rects, Ti * xf, cut.window)
+			if rects.is_empty(): continue
 		var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		for q in rects:
 			var vs := [Vector3(q[0], q[2], dz), Vector3(q[1], q[2], dz), Vector3(q[1], q[3], dz), Vector3(q[0], q[3], dz)]

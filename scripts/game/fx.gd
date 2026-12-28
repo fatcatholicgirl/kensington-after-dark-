@@ -131,6 +131,18 @@ func hole(p: Vector3, n: Vector3) -> void:
 func casing(p: Vector3, v: Vector3, big := false) -> void:
 	_debris(casing_mesh, p, v, 1.6 if big else 1.0, 0.0)
 
+func splinters(leaf: Transform3D, width: float) -> void:
+	var chip := BoxMesh.new()
+	chip.size = Vector3(0.065, 0.32, 0.03)
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = Color("9c6746")
+	chip.material = wood
+	for i in 12:
+		var point := leaf * Vector3(randf() * width, randf_range(0.15, 2.0), 0)
+		var v := leaf.basis * Vector3(randf_range(-1, 1), randf_range(1, 4), randf_range(-5, 5))
+		_debris(chip, point, v, randf_range(0.4, 1.1), 0.0)
+		if i % 3 == 0: puff(point, "dust", v.normalized())
+
 func drop(mesh_node: Node3D, xf: Transform3D, v: Vector3) -> void:
 	# drop a copy of a magazine / weapon part mesh
 	var mi = mesh_node as MeshInstance3D

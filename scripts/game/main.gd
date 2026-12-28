@@ -159,6 +159,7 @@ func _input_map() -> void:
 	var defs = {
 		"fwd": [KEY_W, JOY_AXIS_LEFT_Y, -1], "back": [KEY_S, JOY_AXIS_LEFT_Y, 1], "left": [KEY_A, JOY_AXIS_LEFT_X, -1], "right": [KEY_D, JOY_AXIS_LEFT_X, 1],
 		"frag": [KEY_H, JOY_BUTTON_DPAD_DOWN],
+		"lure": [KEY_B, JOY_BUTTON_BACK],
 		"fire": [MOUSE_BUTTON_LEFT, JOY_AXIS_TRIGGER_RIGHT, 1], "aim": [MOUSE_BUTTON_RIGHT, JOY_AXIS_TRIGGER_LEFT, 1],
 		"reload": [KEY_R, JOY_BUTTON_X], "jump": [KEY_SPACE, JOY_BUTTON_A], "crouch": [KEY_C, JOY_BUTTON_B], "sprint": [KEY_SHIFT, JOY_BUTTON_LEFT_STICK],
 		"cover": [KEY_Q, JOY_BUTTON_LEFT_SHOULDER], "shoulder": [KEY_E, JOY_BUTTON_RIGHT_STICK], "melee": [KEY_F, JOY_BUTTON_RIGHT_SHOULDER],
@@ -183,6 +184,9 @@ func _input_map() -> void:
 	var k2 = InputEventKey.new(); k2.physical_keycode = KEY_V; InputMap.action_add_event("melee", k2)
 	var k3 = InputEventKey.new(); k3.physical_keycode = KEY_CTRL; InputMap.action_add_event("crouch", k3)
 	var k4 = InputEventKey.new(); k4.physical_keycode = KEY_R; InputMap.action_add_event("restart", k4)
+	var toss := InputEventMouseButton.new()
+	toss.button_index = MOUSE_BUTTON_MIDDLE
+	InputMap.action_add_event("lure", toss)
 
 func _build() -> void:
 	if net: net.on_rebuild_begin()        # t98u: partner puppets / ghosts live in the level

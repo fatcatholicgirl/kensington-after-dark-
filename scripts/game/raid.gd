@@ -32,16 +32,24 @@ var secured := false
 var extracting := false       # still phase 2 so doors, traps and combat remain live on the way out
 var wave_index := 0
 var wave_timer := 0.0
+var countdown_shown := -1
 var prior_objective := ""
 const RETAKE = preload("res://scripts/game/retake.gd")
 const YARD_DEPTH := 2.4
 var retake = RETAKE.new()
+var firing_window = preload("res://scripts/game/raid_window.gd").new()
 const WAVE_COUNT := 3
 var counter_total := WAVE_COUNT * RETAKE.WAVE_SIZE
 var blocked_time := 0.0
 var roof_y := INF
 var roof_return := Vector3.INF
+const CHARGE_FUSE := 2.25
+const INTERIOR_PUSH := 1.1
 var breach_stage := 0
+var compromised := false
+var listen_t := 0.0
+var listening_at := ""
+var listen_hint := ""
 var breach_t := 0.0
 var slow_real := 0.0                   # remaining real seconds of slow motion
 var slow_scale := 1.0
@@ -335,6 +343,9 @@ func box(parent: Node3D, c: Vector3, s: Vector3, mat: Material, collide := true)
 func wx(par: Node3D, z: float, x0: float, x1: float, y0: float, y1: float, mat: Material, holes := [], th := 0.2, collide := true) -> void:
 	var x = x0
 	var hs: Array = holes.duplicate()
+	var pane = firing_window
+	if (z == 0.0 or is_equal_approx(z, 0.13)) and y0 <= pane.SILL and y1 >= pane.TOP and x0 <= pane.x - pane.HALF and x1 >= pane.x + pane.HALF:
+		hs.append([pane.x - pane.HALF, pane.x + pane.HALF, pane.TOP, pane.SILL])
 	hs.sort_custom(func(a, b): return a[0] < b[0])
 	for h in hs:
 		if h[0] > x + 0.001: box(par, Vector3((x + h[0]) * 0.5, (y0 + y1) * 0.5, z), Vector3(h[0] - x, y1 - y0, th), mat, collide)
@@ -415,9 +426,13 @@ func door(name: String, hinge: Vector3, base_ry: float, glb: String, room: Strin
 	var cs = CollisionShape3D.new(); var bs := BoxShape3D.new(); bs.size = Vector3(w - 0.02, 2.04, 0.07)
 	cs.shape = bs; cs.position = Vector3(w * 0.5, 1.025, 0); sb.add_child(cs)
 	sb.set_meta("surface", "wood")
+	sb.add_to_group(&"raid_door")
 	sb.add_to_group(&"cover_excluded")  # A swinging leaf is never a stable wall.
 	piv.add_child(sb)
 	var d = {"name": name, "piv": piv, "base": base_ry, "ang": 0.0, "target": 0.0, "speed": 2.4, "open": false, "room": room, "blown": false, "swing": swing, "w": w}
+	d.body = sb
+	d.ajar = false
+	d.destroyed = false
 	if start_open:
 		d.ang = float(swing) * deg_to_rad(98.0); d.target = d.ang; d.open = true
 		piv.rotation.y = base_ry + d.ang
@@ -479,8 +494,84 @@ func door_center(d: Dictionary) -> Vector3:
 func _dc(d: Dictionary) -> Vector3:
 	return (d.piv as Node3D).position + Basis(Vector3.UP, d.base) * Vector3(float(d.w) * 0.5, 0, 0)
 
+# Test the actual swinging leaf before resolving any kills. A blast cannot
+# unlock a new floor and break its gate in the same frame.
+func exposed_doors(at: Vector3) -> Array:
+	var result := []
+	var space = L.get_world_3d().direct_space_state
+	for d in doors:
+		if d.destroyed or d.get("locked", false): continue
+		var pivot: Node3D = d.piv
+		var local := pivot.to_local(at)
+		if local.y < -0.2 or local.y > 2.4: continue
+		var nearest := pivot.to_global(Vector3(clampf(local.x, 0.04, d.w - 0.04), clampf(local.y, 0.2, 1.95), 0))
+		if at.distance_squared_to(nearest) > 2.6 * 2.6: continue
+		var hit: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(at, nearest, 1))
+		if hit.is_empty() or hit.collider == d.body: result.append(d)
+	return result
+
+func blast_doors(exposed: Array) -> void:
+	if netc: return
+	for d in exposed:
+		if d.destroyed or d.get("locked", false): continue
+		if traps and traps.door_rigged(d.name): traps.blow_door(d.name)
+		open_door(d, _dc(d), 30.0)
+		_destroy_leaf(d)
+		if phase < 2 and d.name in ["front", edoor]:
+			breach_stage = 2
+			_enter("FRAG")
+
+func _destroy_leaf(d: Dictionary) -> void:
+	if d.destroyed: return
+	d.destroyed = true
+	d.blown = true
+	d.ajar = false
+	d.open = true
+	d.body.collision_layer = 0
+	d.piv.hide()
+	L.fx.splinters(d.piv.global_transform, d.w)
+
+func _peek_door(d: Dictionary) -> void:
+	if d.get("locked", false) or d.blown: return
+	d.ajar = true
+	d.open = false
+	d.target = d.swing * deg_to_rad(30.0)
+	d.speed = 0.74
+	L.audio.play3d("door_creak", door_center(d) + Vector3.UP, -17.0, 0.05)
+
+func weapons_hold() -> bool:
+	return not compromised and not extracting and phase < 3
+
+# A short, stationary listen gives one local clue, never a count or marker.
+func _listen(d, pl, dt: float) -> String:
+	if d == null or d.open or d.get("locked", false) or not pl.crouched or pl.velocity.length_squared() > 0.16:
+		listening_at = ""
+		return ""
+	if listening_at != d.name:
+		listening_at = d.name
+		listen_t = 0.65
+		listen_hint = "LISTENING"
+	listen_t -= dt
+	if listen_t <= 0.0:
+		listen_t = 0.65
+		listen_hint = "NO SOUND"
+		var center: Vector3 = door_center(d)
+		var normal: Vector3 = GD(Basis(Vector3.UP, d.base).z)
+		var side: float = normal.dot(pl.global_position - center)
+		var crew: Array = L.net.ghost_list() if netc else guards
+		for n in crew:
+			if n.dead or n.team != "enemy": continue
+			var offset: Vector3 = n.global_position - center
+			if absf(offset.y) > 1.3 or offset.length_squared() > 3.8 * 3.8 or normal.dot(offset) * side >= 0: continue
+			listen_hint = "MOVEMENT"
+			break
+	return "    /    " + listen_hint
+
 func open_door(d: Dictionary, from: Vector3, speed := 2.6) -> void:
 	if d.open or d.get("locked", false): return
+	d.erase("pushing")
+	d.used = true
+	d.ajar = false
 	var piv: Node3D = d.piv
 	var c = _dc(d)
 	# real doors swing one way only (into the room / out to the alley) so an opened door never blocks a hallway
@@ -494,10 +585,63 @@ func open_door(d: Dictionary, from: Vector3, speed := 2.6) -> void:
 func close_door(d: Dictionary) -> void:
 	if not d.open or d.blown: return
 	d.target = 0.0; d.speed = 2.6; d.open = false
+	d.erase("force_at")
 	L.audio.play3d("door_creak", G(_dc(d) + Vector3(0, 1, 0)), -10.0, 0.1)
+
+# A guard has to reach the door and stay on it through the warning.
+# Checking here also handles guards whose velocity drops to zero at the leaf.
+func _finish_push(d: Dictionary) -> void:
+	var guard = d.pushing
+	if not is_instance_valid(guard) or guard.dead or guard.stun_t > 0.0 or d.open or d.get("locked", false) or lp(guard).distance_squared_to(_dc(d)) > 1.4 * 1.4:
+		d.erase("pushing")
+		return
+	if entry_clock >= d.push_at:
+		open_door(d, lp(guard), 2.6)
+
+func _ai_door(n, d: Dictionary) -> void:
+	if d.open or d.get("manual", false) or d.get("locked", false): return
+	var outside: bool = d.name in ["front", rear_entry(), "back1", "fire"]
+	if extracting and outside: return  # handled by force_entry
+	if n.team == "squad":
+		# The player decides when to expose a new room. Squadmates can
+		# still follow through a door that closed behind the player.
+		if weapons_hold() or d.ajar or not d.get("used", false): return
+		if room_of(lp(n)) == room_of(lp(L.player)): return
+		open_door(d, lp(n), 2.6)
+		return
+	if n.team != "enemy" or n.stun_t > 0.0 or (inworld and not n.raid_npc): return
+	if d.ajar and n.state != n.S.COMBAT: return
+	if n.entry_goal == Vector3.INF and n.sweep_goal == Vector3.INF and n.state != n.S.COMBAT: return
+	if outside:
+		open_door(d, lp(n), 3.2)
+		return
+	if d.has("pushing"): return
+	var toward: Vector3 = door_center(d) - n.global_position
+	toward.y = 0.0
+	if toward.dot(n.velocity) <= 0.0: return
+	d.pushing = n
+	d.push_at = entry_clock + INTERIOR_PUSH
+	L.audio.play3d("door_creak", door_center(d) + Vector3.UP, -5.0)
+
+# Intact doors can buy defenders time. The next attacker at this door can
+# finish the push, but a door never flies open after the whole team falls.
+func force_entry(d: Dictionary, from: Vector3) -> bool:
+	if d.open: return true
+	if d.get("locked", false): return false
+	if not d.has("force_at") or entry_clock > d.force_at + 0.35:
+		d.force_at = entry_clock + 1.3
+		var route := "FRONT DOOR" if d.name == "front" else retake.warning(d.name)
+		L.audio.play3d("door_kick", door_center(d) + Vector3.UP, -7.0)
+		_say("FORCING THE " + route, 1.25)
+		return false
+	if entry_clock < d.force_at: return false
+	kick_door(d, from)
+	return d.open
 
 func kick_door(d: Dictionary, from: Vector3) -> void:
 	if d.get("locked", false): return
+	if breach_stage == 1 and d.name == edoor: return
+	L.stealth.alarm()
 	if coop and not netc and L.net: L.net.raid_fx("KICK", doors.find(d))
 	open_door(d, from, 16.0)
 	var c = _dc(d) + Vector3(0, 1.0, 0)
@@ -543,9 +687,11 @@ func fx_boom(di := -1) -> void:
 ## client -> host: pack / apply the shared raid state (5 Hz)
 func pack_state() -> Dictionary:
 	var ds := PackedByteArray()
-	for d in doors: ds.append((1 if d.open else 0) | (2 if d.blown else 0))
-	return {"job": job.snapshot() if job else [], "ph": phase, "bs": breach_stage, "sec": secured, "extract": extracting, "d": ds, "obj": L.hud.objective, "left": hostiles_left(),
-		"hvt": hvt != null and hvt.dead, "entry": entry, "tr": traps.mask() if traps else 0}
+	for d in doors:
+		ds.append(int(d.open) | (int(d.blown) << 1) | (int(d.ajar) << 2) | (int(d.destroyed) << 3) | (int(d.has("pushing")) << 4))
+	return {"job": job.snapshot() if job else [], "ph": phase, "bs": breach_stage, "loud": compromised, "sec": secured, "extract": extracting, "d": ds, "obj": L.hud.objective, "left": hostiles_left(),
+		"hvt": hvt != null and hvt.dead, "entry": entry, "tr": traps.mask() if traps else 0, "window": firing_window.opened,
+		"charge": breach_t if breach_stage == 1 else 0.0}
 
 var remote_left := -1
 func apply_state(st: Dictionary) -> void:
@@ -554,8 +700,11 @@ func apply_state(st: Dictionary) -> void:
 	phase = ph
 	if job: job.apply(st.get("job", []))
 	breach_stage = int(st.get("bs", breach_stage))
+	if breach_stage == 1: breach_t = float(st.get("charge", 0.0))
+	compromised = st.get("loud", false)
 	secured = bool(st.get("sec", secured))
 	extracting = bool(st.get("extract", false))
+	if st.get("window", false): firing_window.open(self)
 	entry = String(st.get("entry", entry))
 	remote_left = int(st.get("left", -1))
 	if traps: traps.apply_mask(int(st.get("tr", 0)))
@@ -563,6 +712,16 @@ func apply_state(st: Dictionary) -> void:
 	var ds: PackedByteArray = st.get("d", PackedByteArray())
 	for i in mini(ds.size(), doors.size()):
 		var d: Dictionary = doors[i]
+		var warning := bool(ds[i] & 16)
+		if warning and not d.get("heard_push", false):
+			L.audio.play3d("door_creak", door_center(d) + Vector3.UP, -5.0)
+		d.heard_push = warning
+		if ds[i] & 8:
+			_destroy_leaf(d)
+			continue
+		if ds[i] & 4:
+			if not d.ajar: _peek_door(d)
+			continue
 		var o: bool = ds[i] & 1 != 0
 		if ds[i] & 2 != 0: d.blown = true
 		if o and not d.open: open_door(d, _dc(d), 6.0 if d.blown else 3.2)
@@ -597,17 +756,17 @@ func try_kick(p: Vector3, fwd: Vector3) -> bool:
 	return true
 
 ## [G] use: breach the front door (charge + flashbang) / open-close a door / secure the stash
-func use(p: Vector3) -> void:
+func use(p: Vector3, peek := false) -> void:
 	if phase >= 3: return
 	if netc:
-		L.net.raid_input("USE", p, Vector3.ZERO)
+		L.net.raid_input("PEEK" if peek else "USE", p, Vector3.ZERO)
 		return
 	p = LP(p)
 	if traps and traps.use_at(p): return
 	if job and job.use(p): return
-	if not job and p.distance_to(stash_pos) < 2.0 and not secured and phase >= 2:
-		if mtype == "stash_apt" and _room_alive(LAY.stash_room) > 0:
-			_say("CLEAR THE ROOM FIRST - %d STILL IN THERE" % _room_alive(LAY.stash_room), 1.6)
+	if not job and p.distance_to(stash_pos) < 2.0 and room_of(p) == room_of(stash_pos) and not secured and phase >= 2:
+		if _room_alive(room_of(stash_pos)) > 0:
+			_say("CLEAR THE ROOM FIRST", 1.6)
 			return
 		secured = true
 		L.audio.play("ui", 0)
@@ -620,15 +779,26 @@ func use(p: Vector3) -> void:
 		return
 	var d = _nd(p, 1.7)
 	if d == null or d.get("locked", false): return
+	if breach_stage == 1 and d.name == edoor: return
 	if traps and not d.open and traps.door_rigged(d.name):
 		traps.blow_door(d.name); return
+	if d.ajar:
+		open_door(d, p, 1.65)
+		if phase < 2 and d.name == edoor: _enter("QUIET")
+		return
+	if peek and not d.open and not d.get("manual", false):
+		if phase < 2 and d.name == edoor: cfg.fired = true
+		_peek_door(d)
+		return
 	if d.name == edoor and not d.open and phase < 2 and breach_stage == 0:
 		breach_stage = 1; breach_t = 0.0
 		L.audio.play("mag_in", -2)
-		_say("CHARGE SET - BANG OUT", 1.0)
+		_say("CHARGE SET   /   STAND CLEAR", CHARGE_FUSE)
 		return
 	if d.open: close_door(d)
-	else: open_door(d, p)
+	else:
+		open_door(d, p)
+		L.notify_noise(door_center(d), 3.5)
 
 ## t109u: where the bang goes off / which way is "into the house" for the entry door
 func _edoor_frame() -> Array:
@@ -676,6 +846,7 @@ func _enter(how: String) -> void:
 	phase = 2
 	entry_clock = 0.0
 	entry = how
+	if how != "QUIET": L.stealth.alarm()
 	squad_wait = 0.9 if how != "" else 0.0
 	if mtype == "stash_apt":
 		flush_t = float(cfg.get("timer", 90.0))
@@ -695,7 +866,8 @@ func _enter(how: String) -> void:
 		L.hud.objective = "Clear the house. Find the stash (basement) + HVT (%s)." % {"bed2": "upstairs", "back": "back room"}.get(String(cfg.get("boss", "stash")), "basement")
 	if how == "BREACH" and mtype == "stash_apt": pass
 	elif how == "BREACH": _say("BREACH BREACH BREACH", 1.6)
-	elif how == "KICK": _say("GO GO GO", 1.4)
+	elif how == "KICK": _say("LOUD ENTRY   /   WATCH THE ANGLES", 1.4)
+	elif how == "QUIET" and weapons_hold(): _say("QUIET ENTRY   /   SQUAD HOLDING FIRE", 1.8)
 
 # ---------------------------------------------------------------- squad
 func squad_slot(n) -> Vector3:
@@ -739,7 +911,7 @@ func _squad_task(n) -> Dictionary:
 	if not LAY.is_empty():
 		srooms = (LAY.sectors.rooms as Array) + ["street"]
 		cpos = _v(LAY.sectors.choi); mpos = _v(LAY.sectors.miller)
-	if phase >= 2 and sp.y > -1.0 and sp.y < 1.5 and sp.z > -3.4 and entry_clock < 14.0 and room_of(sp) in srooms:
+	if phase >= 2 and not weapons_hold() and sp.y > -1.0 and sp.y < 1.5 and sp.z > -3.4 and entry_clock < 14.0 and room_of(sp) in srooms:
 		# sector hold: cover angles the player isn't looking down
 		if squad_wait > 0.0:
 			return {"pos": stack_pts[0 if choi else 1], "face": PI, "fixed": true}
@@ -866,6 +1038,7 @@ func build(lv) -> void:
 		var k := {"wp_green": 0, "wp_rose": 1, "wp_cream": 2}.get(String(cfg.get("wall", "wp_green")), 0)
 		M.wp_green = wp[k % 3]; M.wp_rose = wp[(k + 1) % 3]; M.wp_cream = wp[(k + 2) % 3]
 	if not inworld: _build_street()
+	firing_window.choose(self)
 	if LAY.is_empty():
 		_build_house()
 		if not inworld:
@@ -879,6 +1052,9 @@ func build(lv) -> void:
 		if mtype != "":       # t108u: match the outdoor mission marker
 			var dn := Node3D.new(); dn.name = "mis_deco"; exterior.add_child(dn); dn.position = Vector3(-1.6, 0, FACE_Z if inworld else 0.02)     # t160u: on the redrawn facade, like on the street
 			preload("res://scripts/game/missions.gd").build_door(dn, mtype, preload("res://scripts/game/missions.gd").make_mats(), false, 0.0, false)
+			if dn.has_node("ApartmentBoards") and firing_window.x < 2.0:
+				firing_window.boards.append(dn.get_node("ApartmentBoards"))
+	firing_window.install(self)
 	if inworld and ROOMS.has("yard"): _build_yard()
 	if tv_light: L.audio.television(tv_light)
 	_build_roof()
@@ -887,6 +1063,7 @@ func build(lv) -> void:
 		traps = preload("res://scripts/game/traps.gd").new()
 		traps.setup(self, cfg.get("traps", {}), String(cfg.get("id", "")))
 	_spawn()
+	if inworld and not netc and L.stealth.warned(door_center(door_by.front)): warn_entry()
 	if mtype == "players_club":
 		job = preload("res://scripts/game/players_club.gd").new()
 		job.setup(self)
@@ -932,7 +1109,7 @@ func build(lv) -> void:
 					L.squad[i].velocity = Vector3.ZERO
 					L.squad[i].reset_physics_interpolation()
 			phase = 1
-			L.hud.objective = "[G] breach charge + bang    [F] kick the door"
+			L.hud.objective = "Lookouts warned the house. Watch the entry." if compromised else "[G] breach charge + bang    [F] kick the door"
 			if coop: L.hud.objective = "Two-man stack. Either of you: [G] breach + bang   [F] kick"
 		elif cfg.get("world", false):
 			# entered from the open world: already stacked on the door, the breach the player chose goes off right away
@@ -1268,7 +1445,8 @@ func _build_house() -> void:
 	for w in [[1.0, 1.5], [2.6, 1.5], [-1.0, 4.5], [1.2, 4.5], [2.8, 4.5]]:
 		var a = L.place("indoor/in_window_boarded", Vector3(w[0], w[1], 0.165), 0, false)
 		a.get_parent().remove_child(a); exterior.add_child(a)
-	prop("front", "in_window_boarded", Vector3(1.0, 1.5, -0.11), 180, false)
+		if w[0] == firing_window.x and w[1] == 1.5: firing_window.boards.append(a)
+	firing_window.boards.append(prop("front", "in_window_boarded", Vector3(1.0, 1.5, -0.11), 180, false))
 	prop("front", "in_window_boarded", Vector3(2.6, 1.5, -0.11), 180, false)
 	prop("bed1", "in_window_boarded", Vector3(-1.0, 4.5, -0.11), 180, false)
 	# ---- outer side walls (party walls), full height, 3 floors
@@ -1644,6 +1822,14 @@ func cover_street_box(c: Vector3, s: Vector3) -> void:
 	_cov(c, s, s.y < 1.35)
 	cover_objs += 1
 
+func warn_entry() -> void:
+	# A street lookout knows the address, not which entrance will be used.
+	L.stealth.alarm()
+	for n in guards:
+		if not n.dead and n.arch != "dog" and n.state not in [n.S.COMBAT,n.S.ALERT]:
+			L.stealth.investigate(n, door_center(door_by.front), false)
+	squad_wait = 0.0
+
 func _spawn() -> void:
 	if inworld:
 		# the player + Choi / Miller are the ones already standing on the block; only the crew inside is new
@@ -1818,6 +2004,7 @@ func tick(dt: float) -> void:
 		Engine.time_scale = slow_scale if slow_real > 0.4 else lerpf(1.0, slow_scale, clamp(slow_real / 0.4, 0.0, 1.0))
 		if slow_real <= 0.0: Engine.time_scale = 1.0
 	_flash = max(0.0, _flash - real_dt * 0.9)
+	if extracting or retake.flash.left > 0 or retake.flash.disoriented > 0: retake.tick(self, dt)
 	L.hud.flash_a = _flash
 	if squad_wait > 0.0: squad_wait -= dt
 	if phase >= 2: entry_clock += dt
@@ -1847,22 +2034,22 @@ func tick(dt: float) -> void:
 		elif cfg.get("world", false): _world_tick(real_dt)
 		if cfg_left or L.finished: return
 	# breach charge fuse
-	if breach_stage == 1 and not netc:
+	if breach_stage == 1:
 		breach_t += dt
-		if breach_t > 1.0:
+		if breach_t >= CHARGE_FUSE and not netc:
 			breach_stage = 2
 			_breach_boom()
 	# doors swing
 	for d in doors:
+		if not netc and d.has("pushing"): _finish_push(d)
 		if d.ang != d.target:
 			d.ang = move_toward(d.ang, d.target, d.speed * dt)
 			(d.piv as Node3D).rotation.y = d.base + d.ang
-	# AI opens doors it walks into
-	for n in L.npcs:
-		if n.dead or n.velocity.length() < 0.4: continue
-		var d = _nd(lp(n), 1.05)
-		if d and not d.open and not d.get("manual", false):
-			open_door(d, lp(n), 3.2)
+	if not netc and phase == 2:
+		for n in L.npcs:
+			if n.dead or n.velocity.length_squared() < 0.16: continue
+			var d = _nd(lp(n), 1.05)
+			if d: _ai_door(n, d)
 	# phase logic
 	var pr = room_of(lp(pl))
 	if netc: pass       # co-op client: phase / objective come from the host (apply_state)
@@ -1904,27 +2091,35 @@ func tick(dt: float) -> void:
 	var roof_prompt := _roof_prompt(lp(pl))
 	var prompt := ""
 	var d2 = _nd(lp(pl), 1.6)
+	var clue := _listen(d2, pl, dt)
 	if _at_ladder(lp(pl)): prompt = "[G] CLIMB FIRE ESCAPE" if pr == "yard" else "[G] CLIMB DOWN"
 	elif roof_prompt != "": prompt = roof_prompt
 	elif job and not job.prompt(lp(pl)).is_empty(): prompt = job.prompt(lp(pl))
-	elif not job and phase >= 2 and phase < 3 and not secured and lp(pl).distance_to(stash_pos) < 2.0:
+	elif not job and phase >= 2 and phase < 3 and not secured and lp(pl).distance_to(stash_pos) < 2.0 and pr == room_of(stash_pos):
 		prompt = {"bodega": "[G] TAKE THE REGISTER CASH", "chop_shop": "[G] GRAB THE VIN BOOK", "stash_apt": "[G] BAG THE STASH"}.get(mtype, "[G] SECURE STASH")
+		if _room_alive(pr) > 0: prompt = "CLEAR THE ROOM FIRST"
 	elif traps and traps.prompt_at(lp(pl)) != "":
 		prompt = traps.prompt_at(lp(pl))
 	elif d2:
-		if d2.name == edoor and not d2.open and phase < 2 and breach_stage == 0:
+		if d2.name == edoor and breach_stage == 1:
+			prompt = "CHARGE SET   /   %.1f" % maxf(0, CHARGE_FUSE - breach_t)
+		elif d2.ajar:
+			prompt = "[G] EASE OPEN    [F] KICK" + clue
+		elif not d2.open and pl.crouched and not d2.get("locked", false) and not d2.get("manual", false):
+			prompt = "[G] PEEK    [F] KICK" + clue
+		elif d2.name == edoor and not d2.open and phase < 2 and breach_stage == 0:
 			prompt = "[G] BREACH + BANG    [F] KICK"
 		elif d2.get("locked", false):
 			prompt = "LOCKED   /   CLEAR THE FLOOR" if mtype == "players_club" else ""
 		elif not d2.open:
-			prompt = "[G] OPEN    [F] KICK"
+			prompt = "[G] OPEN    [F] KICK" + ("" if d2.get("manual", false) else "    [C] LISTEN")
 		elif not d2.blown:
 			prompt = "[G] CLOSE"
 	if not inworld or prompt != "" or room_of(lp(pl)) != "street" or lp(pl).length() < 6.0: L.hud.prompt = prompt
 	if Input.is_action_just_pressed("use") and pl.bot == null and not pl.dead:
 		if _at_ladder(lp(pl)): _use_ladder()
 		elif roof_prompt != "": _use_roof()
-		else: use(pl.global_position)
+		else: use(pl.global_position, pl.crouched)
 	# indoor blend: tighter camera, fog mostly off, warmer + lower ambient
 	var inside = pr not in OUTSIDE
 	L.indoor_k = move_toward(L.indoor_k, 1.0 if inside else 0.0, dt * 2.2)
@@ -2000,6 +2195,9 @@ func _visibility() -> void:
 	# street is visible from the yard rooms and through the front door / House B doorway
 	elif vis.has("hall") or vis.has("houseb") or vis.has("front"):
 		vis["street"] = true
+	if firing_window.opened:
+		if vis.has(firing_window.room): vis.street = true
+		if vis.has("street"): vis[firing_window.room] = true
 	if vis.has("yard") and ROOMS.has("fire_landing"): vis.fire_landing = true
 	if vis.has("fire_landing"): vis.yard = true
 	vis_rooms = vis
@@ -2091,24 +2289,39 @@ func _check_done() -> void:
 		return          # verification runs: every guard in the house has to go down
 	extracting = true
 	_leave_t = 0.0
-	wave_timer = 3.0
-	L.hud.objective = "Hold the house. [G] at the objective for roof access."
-	_say("COUNTERATTACK  /  WATCH THE ENTRANCES", 2.8)
+	wave_timer = RETAKE.PREP_SECONDS
+	_show_regroup()
+	_say("COUNTERATTACK  /  CLOSE DOORS TO SLOW THEM DOWN", 3.5)
+
+func _show_regroup() -> void:
+	if job and not job.can_leave(): return
+	var seconds := ceili(wave_timer)
+	if seconds < 1 or seconds == countdown_shown: return
+	if wave_index > 0:
+		if retake.next_slot != RETAKE.WAVE_SIZE: return
+		# The arrival time is uncertain while the last pair is still up.
+		if retake.reset_elapsed == 0.0 and retake.regroup_elapsed < RETAKE.REGROUP_MAX - RETAKE.RESET_SECONDS: return
+	countdown_shown = seconds
+	var next := 1 + floori(float(wave_index) / RETAKE.WAVE_SIZE)
+	L.hud.objective = "Regroup  •  Wave %d / %d in %ds  •  [G] roof at objective" % [next, WAVE_COUNT, seconds]
 
 func _counter_tick(dt: float) -> void:
 	if L.finished or failed: return
 	if job: job.hold(dt)
 	if wave_index < counter_total:
-		wave_timer -= dt
-		if wave_timer > 0.0: return
+		wave_timer = retake.countdown(wave_timer, dt)
+		if wave_timer > 0.0:
+			_show_regroup()
+			return
 		if retake.send(self):
 			blocked_time = 0.0
 			if wave_index % RETAKE.WAVE_SIZE == 0:
+				countdown_shown = -1
 				var wave := 1 + floori(float(wave_index) / RETAKE.WAVE_SIZE)
 				if not job or mtype != "defend" or job.remaining <= 0:
 					L.hud.objective = "Hold the house  •  Wave %d / %d  •  [G] roof at objective" % [wave, WAVE_COUNT]
 				var route: String = guards[-1].retake_entry
-				var alert: String = "" if route in [RETAKE.FRONT, RETAKE.SUPPORT] else "  /  " + retake.warning(route)
+				var alert: String = "" if route == RETAKE.FRONT else "  /  " + retake.warning(route)
 				_say("RETAKE  /  WAVE %d OF %d%s" % [wave, WAVE_COUNT, alert], 1.6)
 			wave_index += 1
 			wave_timer = retake.next_delay()
@@ -2398,6 +2611,9 @@ func _build_lay() -> void:
 	for wn in l.windows:
 		if inworld and (float(wn[0]) > xb or float(wn[0]) < xa): continue
 		var a3 = L.place("indoor/in_window_boarded", Vector3(float(wn[0]), float(wn[1]), float(wn[2])), float(wn[3]), false)
+		if wn[0] == firing_window.board_x and wn[1] == 1.5 and absf(wn[2]) < 0.2:
+			a3.position.x = firing_window.x
+			firing_window.boards.append(a3)
 		a3.get_parent().remove_child(a3)
 		(exterior if String(wn[4]) == "ext" or not rnodes.has(String(wn[4])) else rnodes[String(wn[4])]).add_child(a3)
 	for ep in l.eprops:
@@ -2811,9 +3027,16 @@ func _inworld_tick(real_dt: float) -> void:
 	if cfg_t > 0.15 and phase == 1 and breach_stage == 0 and not cfg.has("fired") and not coop:
 		cfg.fired = true
 		if String(cfg.get("how", "BREACH")) == "KICK": kick_door(door_by[edoor], L.player.global_position)
+		elif cfg.get("how") == "QUIET": use(door_center(door_by[edoor]), true)
 		elif edoor != "front": use(G(front_door_pos + Vector3.FORWARD * 0.65))
 		else: use(L.player.global_position)
-	if cfg_left or phase < 2: return
+	if cfg_left: return
+	if phase < 2:
+		# Backing away from an uncommitted front-door peek leaves the raid.
+		if edoor == "front" and door_by.front.ajar and not coop and lp(L.player).distance_to(front_door_pos) > 7.0 and _out(lp(L.player)):
+			cfg_left = true
+			L.main.exit_raid({"id": cfg.id, "cleared": false, "dead": dead_idx()})
+		return
 	var lpp := lp(L.player)
 	var far: bool = Vector2(lpp.x, lpp.z).length() > 45.0
 	if not _been_in and lpp.z < -0.4 and not _out(lpp): _been_in = true      # leaving only counts once you've actually gone in
@@ -2850,6 +3073,7 @@ func _beacon_tick() -> void:
 ## everything this house put into the open world goes again: rooms, crew, dogs, cover spots, its ammo crates
 func teardown() -> void:
 	Engine.time_scale = 1.0
+	L.stealth.leave_house()
 	for n in guards:
 		if is_instance_valid(n):
 			L.npcs.erase(n)

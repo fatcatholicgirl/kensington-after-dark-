@@ -3,85 +3,217 @@
 extends RefCounted
 
 const WAVE_SIZE := 4
+const PREP_SECONDS := 8.0
+const REGROUP_MIN := 8.0
+const REGROUP_MAX := 13.0
+const RESET_SECONDS := 3.5
+var regroup_elapsed := 0.0
+var reset_elapsed := 0.0
 const FRONT := "front"
 const REAR := "rear"
-const SUPPORT := "support"
+const FLASH = preload("res://scripts/game/retake_flash.gd")
+const STACK_TIMEOUT := 4.2
+var flash = FLASH.new()
+var next_flash := 0.0
+var flash_wave := -1
+var reported := Vector3.INF
+var report_until := 0.0
+var start_wave := 0.0
+var wave := 0
+var forming_until := 0.0
+var ready_front := false
+var ready_rear := false
+var cover_assigned := false
+var rear_lead := false
+var held := {}
+var scan_left := 0.0
 var orders: Array = []
-var last_wave: Array = []
+var attackers: Array = []
+var losses := {}
 var side := 1.0
 var next_slot := 0
 var next_flank := 0
 
-func _plan() -> void:
-	var front_losses := 0
-	for n in last_wave:
-		if is_instance_valid(n) and n.dead and n.retake_entry == FRONT:
-			front_losses += 1
-	# Send a second pair around the back if the street push was wiped.
-	if last_wave.is_empty():
-		side = 1.0 if randf() < 0.5 else -1.0
-		orders = [FRONT, REAR, SUPPORT, FRONT] if randf() < 0.5 else [FRONT, SUPPORT, REAR, FRONT]
+func _plan(now: float) -> void:
+	# Count casualties once, even when an earlier attacker outlives their wave.
+	losses.clear()
+	var rear_losses := 0
+	var guarded := 0
+	for i in range(attackers.size() - 1, -1, -1):
+		var n = attackers[i]
+		if is_instance_valid(n):
+			if not n.dead: continue
+			var route: String = n.retake_entry
+			losses[route] = losses.get(route, 0) + 1
+			if route != FRONT: rear_losses += 1
+			if n.killer_team == "player": guarded += 1 if route == FRONT else -1
+		attackers.remove_at(i)
+	var front_losses: int = losses.get(FRONT, 0)
+	# Send both approaches early. The second pair reinforces the lane
+	# where the previous attack survived instead of repeating a wipe.
+	if wave == 0: side = 1.0 if randf() < 0.5 else -1.0
+	else: side = -side
+	# If both lanes were wiped, break the tie by avoiding the player's
+	# stronger sector. Don't send the identical formation into a wipe.
+	if front_losses == rear_losses and front_losses >= 2 and guarded == 0:
+		guarded = 1 if randf() < 0.5 else -1
+	if front_losses > rear_losses or (front_losses == rear_losses and guarded > 0):
+		orders = [REAR, FRONT, REAR, REAR]
+	elif rear_losses > front_losses or (front_losses == rear_losses and guarded < 0):
+		orders = [FRONT, REAR, FRONT, FRONT]
 	else:
-		side = -side
-		if front_losses >= 2:
-			orders = [REAR, SUPPORT, FRONT, REAR]
-		elif randf() < 0.5:
-			orders = [SUPPORT, FRONT, FRONT, REAR]
-		else:
-			orders = [REAR, FRONT, SUPPORT, FRONT]
+		orders = [FRONT, REAR, REAR, FRONT] if randf() < 0.5 else [REAR, FRONT, FRONT, REAR]
 	next_slot = 0
-	last_wave.clear()
+	wave += 1
+	start_wave = now
+	forming_until = now + STACK_TIMEOUT
+	ready_front = false
+	ready_rear = false
+	cover_assigned = false
+	rear_lead = false
+
+func _rear_routes(raid) -> Array:
+	var routes := [raid.rear_entry()]
+	if raid.inworld and raid.ROOMS.has("fire_landing"): routes.append("fire")
+	if raid.door_by.has("back1"): routes.append("back1")
+	# Rotate equally safe doors. Keep the risky ones as fallbacks if the yard is blocked.
+	var safe := []
+	var exposed := []
+	for i in routes.size():
+		var route: String = routes[(next_flank + i) % routes.size()]
+		if losses.has(route): exposed.append(route)
+		else: safe.append(route)
+	return safe + exposed
 
 func next_delay() -> float:
-	if next_slot == WAVE_SIZE: return randf_range(2.7, 4.2)
-	# Two quick arrivals, then a beat before the second pair.
-	return randf_range(1.05, 1.85) if next_slot == 2 else randf_range(0.4, 0.8)
+	if next_slot == WAVE_SIZE:
+		regroup_elapsed = 0.0
+		reset_elapsed = 0.0
+		return REGROUP_MIN
+	# The second pair follows the first through the breach.
+	if next_slot == 2: return randf_range(1.5, 2.0)
+	return randf_range(0.4, 0.6)
+
+# Give the defenders time to move after breaking up a push. Don't let
+# a straggler or an inaccessible yard hold the next wave indefinitely.
+func countdown(timer: float, dt: float) -> float:
+	if next_slot != WAVE_SIZE: return maxf(timer - dt, 0.0)
+	regroup_elapsed += dt
+	reset_elapsed += dt
+	var alive := 0
+	for n in attackers:
+		if not is_instance_valid(n) or n.dead or n.retake_wave != wave: continue
+		alive += 1
+		if alive >= 2:
+			reset_elapsed = 0.0
+			break
+	var remaining := maxf(REGROUP_MIN - regroup_elapsed, RESET_SECONDS - reset_elapsed)
+	return maxf(0.0, minf(remaining, REGROUP_MAX - regroup_elapsed))
+
+# Share only a confirmed, stationary sighting. A flanker can throw at
+# that fixed point after contact is lost, even if the defender has left.
+func tick(raid, dt: float) -> void:
+	flash.tick(raid, dt)
+	if raid.netc or not raid.extracting: return
+	scan_left -= dt
+	if scan_left > 0: return
+	scan_left = 0.1
+	var now: float = raid.entry_clock
+	for pl in raid.L.players_list() + raid.L.squad_list():
+		if pl.dead or ("has_data" in pl and not pl.has_data): continue
+		if not held.has(pl) or pl.global_position.distance_squared_to(held[pl].at) > 1.65 * 1.65:
+			held[pl] = {"at":pl.global_position, "since":now}
+	var squad_mark := Vector3.INF
+	for n in attackers:
+		if n.dead or n.stun_t > 0 or not n._target_visible_cached: continue
+		var target = n.target
+		if not is_instance_valid(target) or target.dead or not held.has(target): continue
+		if now - held[target].since < 2.2 or not n._los(target): continue
+		if target in raid.L.squad:
+			squad_mark = target.global_position
+			continue
+		reported = target.global_position
+		report_until = now + 8.0
+		break
+	if wave == flash_wave or now < next_flash or flash.left > 0: return
+	var mark := reported if now < report_until else squad_mark
+	if not mark.is_finite() or (now >= report_until and now - start_wave < 4.4): return
+	for n in attackers:
+		if n.dead or n.stun_t > 0 or n.actor.reloading(): continue
+		if flash.try_throw(raid, n, mark):
+			flash_wave = wave
+			next_flash = now + 10.0
+			n.actor.throw_t = 0.2
+			n.next_shot = maxf(n.next_shot, n.clock + 0.6)
+			break
+
+# Stack on the assigned approach. A blocked yard or a dead partner can
+# delay a push, never permanently lock an attacker outside.
+func wait_at_door(raid, n, distance: float) -> bool:
+	var front: bool = n.retake_entry == FRONT
+	if n.retake_wave == wave and distance < (3.4 if front else 1.9):
+		if front: ready_front = true
+		else: ready_rear = true
+		if ready_front and ready_rear: forming_until = 0.0
+	if flash.left > 0 and n.global_position.distance_squared_to(flash.end) < 36.0: return true
+	if n.retake_wave != wave or raid.entry_clock >= forming_until: return false
+	if n._target_visible_cached and n.target and n.target.actor.reloading():
+		forming_until = 0.0
+		return false
+	return distance < (3.4 if front else 1.9) and not (ready_front and ready_rear)
 
 func send(raid) -> bool:
-	if orders.is_empty() or next_slot == WAVE_SIZE: _plan()
+	if orders.is_empty() or next_slot == WAVE_SIZE: _plan(raid.entry_clock)
 	var order: String = orders[next_slot]
 	var lane := side if next_slot < 2 else -side
 	var feet := Vector3.INF
 	var entry := FRONT
 	if order != REAR:
-		feet = _street_spawn(raid, -side if order == SUPPORT else lane)
+		# Approach from the window side to cover the entry team's crossing.
+		feet = _street_spawn(raid, 1.0 if not cover_assigned and raid.firing_window.panel else lane)
 	if feet == Vector3.INF:
 		# A blocked curb shouldn't cancel the whole wave. Alternate levels
 		# when a fire escape actually exists at this address.
-		var routes := [raid.rear_entry()]
-		if raid.inworld and raid.ROOMS.has("fire_landing"): routes.append("fire")
-		if raid.door_by.has("back1"): routes.append("back1")
-		for i in routes.size():
-			var candidate: String = routes[(next_flank + i) % routes.size()]
+		for candidate in _rear_routes(raid):
 			feet = _rear_spawn(raid, candidate, lane)
 			if feet != Vector3.INF:
 				entry = candidate
-				next_flank += i + 1
+				next_flank += 1
 				order = REAR
 				break
 	if feet == Vector3.INF and order == REAR:
 		order = FRONT
 		feet = _street_spawn(raid, lane)
 	if feet == Vector3.INF: return false
-	var arch := "rifleman" if order == SUPPORT else "rusher"
+	# A support guard is a mobile point man, not a separate spawn route.
+	var point := order == FRONT and not cover_assigned
+	if point: cover_assigned = true
+	var arch := "rifleman" if point else "rusher"
 	var kit: Array = raid._lay_kit(int(raid.cfg.get("tier", 3)), arch, raid.wave_index)
+	if point and raid.firing_window.panel and kit[1] == "glock17": kit[1] = "mp5"
 	var n = raid.L.spawn_npc(kit[0], kit[1], "enemy", arch, feet, raid.fyaw + (0.0 if order == REAR else PI))
 	n.raid_npc = true
-	n.post = feet
-	n.retake_entry = entry if order == REAR else order
-	# Rear rushers sweep toward the front room. Street rushers go for the
-	# objective. They can only fire on contact, never on a guessed position.
+	n.retake_entry = entry
+	n.retake_wave = wave
+	if point and raid.firing_window.panel: n.window_until = n.clock + 4.8
+	var door: Dictionary = raid.door_by[entry]
+	var inside := Vector3.BACK if order == REAR else Vector3.FORWARD
+	n.entry_goal = raid.G(raid._dc(door) + inside * 1.25)
+	n.post = n.entry_goal
 	var sweep: Vector3 = raid.stash_pos
 	if order == REAR:
-		var door = raid.door_by[entry]
-		n.entry_goal = raid.G(raid._dc(door) + Vector3.BACK * 1.25)
-		sweep = Vector3(-1.6, 0, -2.6)
+		sweep = raid._dc(raid.door_by.front) + Vector3.FORWARD * 2.6
 		if next_slot != 0: raid._say("RETAKE  /  " + warning(entry), 1.6)
-	elif order == FRONT:
-		n.entry_goal = raid.G(Vector3(-1.6, 0, -1.25))
+		# Lead goes through the back rooms, the next shooter engages the
+		# defenders there. The destination comes from the floor plan.
+		if not rear_lead: n.sweep_goal = raid.G(sweep)
+		rear_lead = true
+	elif not point:
+		n.sweep_goal = raid.G(sweep)
 	n.hear(raid.G(sweep), null)
+	n.goal = raid.G(sweep)
 	raid.guards.append(n)
-	last_wave.append(n)
+	attackers.append(n)
 	next_slot += 1
 	return true
 

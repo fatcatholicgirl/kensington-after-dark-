@@ -203,6 +203,7 @@ func check_house(id: String) -> void:
 		spins += 1
 	if (not live and not entered) or raid.guards.size() != before + raid.counter_total: failures.append("wave " + id)
 	if raid.wave_index: raid.guards[-1].take_damage(300.0, Vector3.FORWARD, false, player)
+	if live: check_window(raid, id)
 	if raid.dead_idx() != dead or not raid.extracting or provider.is_cleared(id): failures.append("persistence " + id)
 	player.global_position = raid.G(Vector3(-1.6, 0, 4))
 	player.dead = true
@@ -212,6 +213,27 @@ func check_house(id: String) -> void:
 	raid._counter_tick(0.8)
 	if level.raid or not provider.is_cleared(id) or level.npcs.size() != level.squad.size(): failures.append("exit " + id)
 	await physics_frame
+
+func check_window(raid, id: String) -> void:
+	var pane = raid.firing_window
+	if raid.mtype == "players_club":
+		if pane.panel: failures.append("unexpected club window")
+		return
+	if not pane.panel:
+		failures.append("missing window " + id)
+		return
+	var centre := Vector3(pane.x, 1.5, 0)
+	var out: Vector3 = raid.G(centre + Vector3.BACK * 0.45)
+	var inside: Vector3 = raid.G(centre + Vector3.FORWARD * 0.3)
+	if not player._ray(out, inside, 1): failures.append("missing boards " + id)
+	pane.open(raid)
+	if player._ray(out, inside, 1) or player._ray(inside, out, 1):
+		failures.append("blocked firing lane " + id)
+	for shift in [Vector3.DOWN * 0.43, Vector3.UP * 0.77, Vector3.LEFT * 0.56, Vector3.RIGHT * 0.56]:
+		var offset: Vector3 = raid.GD(shift)
+		if not player._ray(out + offset, inside + offset, 1): failures.append("gap by window " + id)
+	if not raid.pack_state().window or not world.cut.has("window"):
+		failures.append("missing window state " + id)
 
 func check_club(raid) -> void:
 	var job = raid.job

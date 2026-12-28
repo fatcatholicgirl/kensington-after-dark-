@@ -5,6 +5,30 @@ extends CharacterBody3D
 const CAPACITY := 5
 const FUSE := 1.9
 const RADIUS := 11.0
+const SELF_RADIUS := 5.5
+const BALL_RADIUS := 0.09
+
+# Sweep the actual grenade, including its width, before spending one.
+# Closed raid doors are intentional targets. A nearby wall or ledge is not.
+static func can_release(space: PhysicsDirectSpaceState3D, start: Vector3, motion: Vector3) -> bool:
+	var query := PhysicsShapeQueryParameters3D.new()
+	var ball := SphereShape3D.new()
+	ball.radius = BALL_RADIUS
+	query.shape = ball
+	query.collision_mask = 1
+	query.transform = Transform3D(Basis.IDENTITY, start)
+	if not space.intersect_shape(query, 1).is_empty(): return false
+	query.motion = motion.normalized() * 1.6
+	var sweep := space.cast_motion(query)
+	if sweep[0] >= 1.0: return true
+	query.transform.origin += query.motion * sweep[1]
+	query.motion = Vector3.ZERO
+	query.margin = 0.01
+	var hits := space.intersect_shape(query, 4)
+	for hit in hits:
+		if not hit.collider.is_in_group(&"raid_door"): return false
+	return not hits.is_empty()
+
 var L
 var source
 var serial: int
@@ -25,7 +49,7 @@ func launch(level, who, id: int, start: Vector3, motion: Vector3, remote: bool) 
 	velocity = motion
 	var shape := CollisionShape3D.new()
 	var ball := SphereShape3D.new()
-	ball.radius = 0.09
+	ball.radius = BALL_RADIUS
 	shape.shape = ball
 	add_child(shape)
 	marker = MeshInstance3D.new()
@@ -42,6 +66,7 @@ func launch(level, who, id: int, start: Vector3, motion: Vector3, remote: bool) 
 	marker.material_override = glow
 	marker.layers = 3
 	add_child(marker)
+	if who == level.player: add_to_group(&"own_frag")
 	reset_physics_interpolation()
 
 func _physics_process(dt: float) -> void:
@@ -64,7 +89,14 @@ func _physics_process(dt: float) -> void:
 		var normal := hit.get_normal()
 		var impact := maxf(0.0, -velocity.dot(normal))
 		time *= clampf(hit.get_remainder().length() / motion.length(), 0.0, 1.0)
-		velocity = velocity.slide(normal) * 0.78 + normal * impact * 0.46
+		# A wooden door absorbs the impact. In a room, lose speed on the
+		# first bounce instead of ricocheting all the way back to the thrower.
+		if hit.get_collider().is_in_group(&"raid_door"):
+			velocity = velocity.slide(normal) * 0.18
+		elif L.in_raid_room(global_position):
+			velocity = velocity.slide(normal) * 0.44 + normal * impact * 0.12
+		else:
+			velocity = velocity.slide(normal) * 0.78 + normal * impact * 0.46
 		if impact > 2.0: L.audio.play3d("frag_bounce", global_position, clampf(impact - 13.0, -11.0, -2.0))
 		if normal.y > 0.65 and velocity.length() < 1.5:
 			resting = true
@@ -78,7 +110,7 @@ func _damage(at: Vector3) -> float:
 	return 260.0 * (1.0 - smoothstep(4.0, RADIUS, d))
 
 func _self_damage(at: Vector3) -> float:
-	var harm := _damage(at)
+	var harm := 64.0 * (1.0 - smoothstep(1.0, SELF_RADIUS, global_position.distance_to(at)))
 	if harm <= 0.0: return 0.0
 	var ray := PhysicsRayQueryParameters3D.create(global_position, at, 1)
 	if not get_world_3d().direct_space_state.intersect_ray(ray).is_empty(): return 0.0
@@ -88,6 +120,7 @@ func detonate() -> void:
 	if replica or is_queued_for_deletion(): return
 	var hits := []
 	var thrower = source if is_instance_valid(source) else null
+	var exposed: Array = L.raid.exposed_doors(global_position) if L.raid else []
 	# Only enemies and the thrower are affected. Damage may trigger wave
 	# spawns, so iterate a snapshot and keep raid and stronghold callbacks.
 	for n in L.npcs.duplicate():
@@ -101,6 +134,9 @@ func detonate() -> void:
 		var harm := _self_damage(thrower.global_position + Vector3.UP)
 		if harm > 0.0: thrower.take_damage(harm, global_position)
 	if thrower == L.player: credit(L, hits)
+	# Resolve shielding before removing the door. A new room's guards must
+	# not take damage from the blast that first unlocked their encounter.
+	if L.raid: L.raid.blast_doors(exposed)
 	L.notify_shot(global_position, 38.0, thrower)
 	if L.net and L.net.is_host(): L.net.frag_burst(serial, global_position, hits if thrower and thrower != L.player else [])
 	effect(L, global_position)

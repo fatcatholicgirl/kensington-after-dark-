@@ -45,11 +45,64 @@ func run() -> void:
 	for id in ["K-071-B", "K-063"]:
 		await check_flank(id)
 	await check_club_walk()
-	print("Checked %d alternate entrances, two retakes and Players Club. Failures %s" % [count, failures])
+	await check_window_fire()
+	print("Checked %d alternate entrances, two retakes, Players Club and street fire. Failures %s" % [count, failures])
 	main.queue_free()
 	await process_frame
 	await process_frame
 	quit(0 if failures.is_empty() else 1)
+
+func check_window_fire() -> void:
+	var id := "K-004"
+	var provider = world.prov(id)
+	provider.park(id)
+	provider.state[id].dead = range(provider.crew_left(id))
+	world.missions.entry_sel[id] = "front"
+	main.enter_raid(id, "KICK")
+	var r = level.raid
+	r._enter("KICK")
+	r.secured = true
+	r._check_done()
+	var w = r.firing_window
+	var gunner
+	for i in 4:
+		r._counter_tick(3.0)
+		if r.guards.is_empty(): continue
+		var g = r.guards[-1]
+		g.set_physics_process(false)
+		if g.window_until > 0: gunner = g
+	if not gunner or not w.panel:
+		failures.append("no street gunner")
+	else:
+		var muzzle: Vector3 = r.G(Vector3(w.x, 1.4, 3.0))
+		var aim: Vector3 = r.G(Vector3(w.x, 1.4, 0))
+		player.global_position = r.G(Vector3(w.x, 0.01, -1.2))
+		gunner.global_position = muzzle - Vector3.UP * 1.4
+		level.tokens.clear()
+		await physics_frame
+		await physics_frame
+		var before: float = level.dmg_taken
+		if not w.fire(r, gunner, muzzle, aim) or not w.opened or level.dmg_taken != before:
+			failures.append("first round should only break boards")
+		gunner.clock += 1.0
+		w.fire(r, gunner, muzzle, aim)
+		if level.dmg_taken <= before: failures.append("exposed defender")
+		before = level.dmg_taken
+		gunner.clock += 1.0
+		w.fire(r, gunner, muzzle - Vector3.UP * 0.35, aim - Vector3.UP * 0.35)
+		if level.dmg_taken != before: failures.append("shot passed through sill")
+		var friend = r.guards[0] if r.guards[0] != gunner else r.guards[1]
+		friend.global_position = (muzzle + aim) * 0.5 - Vector3.UP * 1.4
+		await physics_frame
+		var ammo: int = gunner.gun.ammo
+		gunner.clock += 1.0
+		w.fire(r, gunner, muzzle, aim)
+		if gunner.gun.ammo != ammo or level.dmg_taken != before: failures.append("fired through teammate")
+		gunner.window_bursts = 2
+		gunner.burst_left = 0
+		if w.suppress(r, gunner): failures.append("gunner never leaves window")
+	main.exit_raid({"id":id, "cleared":false})
+	await physics_frame
 
 func check_entry(id: String, entry: String) -> void:
 	count += 1
@@ -72,7 +125,9 @@ func check_entry(id: String, entry: String) -> void:
 	raid._world_tick(0.2)
 	if how == "BREACH":
 		if raid.breach_stage != 1: failures.append(label + " charge")
-		raid.tick(1.1)
+		raid.tick(raid.CHARGE_FUSE - 0.1)
+		if raid.door_by[door].open: failures.append(label + " premature breach")
+		raid.tick(0.2)
 	else: raid.tick(.2)
 	# Advance beyond the slow-motion breach before timing the walk.
 	raid.tick(.65)
@@ -180,7 +235,11 @@ func _walk_to(raid, goal: Vector3) -> bool:
 	player.velocity = Vector3.ZERO
 	player.acc_s = Vector3.ZERO
 	Input.action_press("fwd")
-	for step in 300:
+	# Allow the full staircase at indoor walking speed, including the
+	# equipped weapon's movement penalty and acceleration from rest.
+	var speed: float = player.RAID_WALK * player.gun().d.move_mult
+	var distance: float = player.global_position.distance_to(raid.G(goal))
+	for step in ceili(60.0 * (distance / speed + 1.5)):
 		var heading: Vector3 = raid.G(goal) - player.global_position
 		if heading.length() < .2:
 			Input.action_release("fwd")
@@ -208,7 +267,10 @@ func check_flank(id: String) -> void:
 	raid._check_done()
 	var crossed := {}
 	var losses := 0
-	for i in 1200:
+	# Include the longer setup and the maximum regroup interval, then
+	# allow up to ten seconds for the second wave to breach the rear.
+	var budget := ceili((raid.RETAKE.PREP_SECONDS + 3.2 + raid.RETAKE.REGROUP_MAX + 10.0) * 60)
+	for i in budget:
 		await physics_frame
 		raid.tick(1.0 / 60.0)
 		for j in mini(raid.guards.size(), 8):

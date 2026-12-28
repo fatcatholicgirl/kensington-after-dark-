@@ -14,7 +14,7 @@ const CIV = preload("res://scripts/game/civ.gd")
 const DB = preload("res://scripts/game/weapons_db.gd")
 const RAID = preload("res://scripts/game/raid.gd")
 const PORT := 24565
-const VER := "kad-coop-14"     # Both peers need the Players Club layout and staged doors.
+const VER := "kad-coop-19"     # Shared breach timer and interior door warnings.
 const NAMES := ["Jawn Wick", "Youngbol", "Wooder Ice", "Hoagie Mike", "Jimmies Joe", "Kenzo Bol", "Frankford Fran",
 	"Septa Steve", "Wit' Whiz Wes", "Tastykake Tay", "Down the Shore Sal", "Broad St. Bully", "Gritty Gary", "Water Ice Wanda",
 	"Allegheny Al", "Somerset Sam", "Cheesesteak Chuck", "Fishtown Frankie"]
@@ -418,10 +418,12 @@ func _host_tick(dt: float, L) -> void:
 	if t_sync <= 0.0 and L.world:
 		t_sync = 1.0
 		_sync(pid, L)
-	if L.raid and RAID.cfg.get("coop", false):
-		t_rsync -= dt / maxf(Engine.time_scale, 0.05)
-		if t_rsync <= 0.0:
-			t_rsync = 0.2
+	t_rsync -= dt / maxf(Engine.time_scale, 0.05)
+	if t_rsync <= 0.0:
+		t_rsync = 0.2
+		var s = L.stealth
+		h_stealth.rpc_id(pid, s.active, s.status, s.progress, s.bearing, s.lure_left, s.warned(pp.global_position))
+		if L.raid and RAID.cfg.get("coop", false):
 			h_raidst.rpc_id(pid, L.raid.pack_state())
 
 func _nid(n) -> int:
@@ -456,6 +458,10 @@ func _snap(pid: int, pp, L) -> void:
 		if a.dead: flags |= 1
 		if n.dead: flags |= 32
 		if n.aware(): flags |= 2
+		if not civ:
+			if n.lookout: flags |= 64
+			if n.raid_npc: flags |= 128
+			if n.can_ambush(): flags |= 256
 		if a.frozen: flags |= 4
 		flags |= (int(a.blind) & 3) << 3
 		var extra: float = float(_pose_idx(a.civ_pose)) if civ else a.lean
@@ -563,16 +569,20 @@ func c_frag(direction: Vector3) -> void:
 	var sid := multiplayer.get_remote_sender_id()
 	var pp = puppets.get(sid)
 	if not is_instance_valid(pp): return
+	var blocked := false
 	if pp.has_data and not pp.dead and pp.frags > 0 and clock >= pp.frag_ready and direction.is_finite() and direction.is_normalized():
-		pp.frags -= 1
 		pp.frag_ready = clock + 0.5
-		pp.actor.throw_t = 0.24
-		main.level.throw_frag(pp, direction)
-	h_frag_stock.rpc_id(sid, pp.frags)
+		if main.level.throw_frag(pp, direction):
+			pp.frags -= 1
+			pp.actor.throw_t = 0.24
+		else: blocked = true
+	h_frag_stock.rpc_id(sid, pp.frags, blocked)
 
 @rpc("authority", "call_remote", "reliable", 0)
-func h_frag_stock(count: int) -> void:
-	if ready_c: main.level.player.frags = count
+func h_frag_stock(count: int, blocked := false) -> void:
+	if not ready_c: return
+	main.level.player.frags = count
+	if blocked: main.level.hud.say("THROW BLOCKED   /   FRAG KEPT", 1.1)
 
 func frag_thrown(id: int, start: Vector3, motion: Vector3, host_throw: bool) -> void:
 	if _has_link(): h_frag.rpc(id, start, motion, host_throw)
@@ -581,7 +591,7 @@ func frag_thrown(id: int, start: Vector3, motion: Vector3, host_throw: bool) -> 
 func h_frag(id: int, start: Vector3, motion: Vector3, host_throw: bool) -> void:
 	if not ready_c: return
 	if host_throw and puppets.has(1): puppets[1].actor.throw_t = 0.24
-	main.level.spawn_frag(null, id, start, motion, true)
+	main.level.spawn_frag(null if host_throw else main.level.player, id, start, motion, true)
 
 func frag_burst(id: int, pos: Vector3, hits: Array) -> void:
 	if _has_link(): h_frag_burst.rpc(id, pos, hits)
@@ -613,7 +623,7 @@ func x_shot(mz: Vector3, end: Vector3, sfx: String) -> void:
 	if sfx in DB.SUPPRESSED_SFX:
 		L.audio.play3d(sfx + "_quiet", mz, -10.0, 0.05)
 	else:
-		if role == "host" and is_instance_valid(pp): L.notify_shot(pp.global_position, 45.0, pp)    # guards hear the partner's gun, residents scatter
+		if role == "host" and is_instance_valid(pp): L.notify_shot(pp.global_position, 45.0, pp, mz, end)
 		L.fx.tracer(mz, end, 0.05)
 		L.audio.play3d(sfx + "_shot", mz, -1.0, 0.05)
 
@@ -662,6 +672,13 @@ func c_hit(id: int, dmg: float, dir: Vector3, head: bool, melee: bool, quiet: bo
 		var cap: float = 999.0 if (melee and d < 3.0) else (110.0 * 2.6)
 		if d > (3.0 if melee else 230.0): why = "range"
 		elif dmg > cap or dmg <= 0.0: why = "dmg"
+		elif melee and not n is CIV:
+			var delta: Vector3 = n.global_position - pp.global_position
+			var horizontal := Vector3(delta.x, 0, delta.z)
+			var ray := PhysicsRayQueryParameters3D.create(pp.global_position + Vector3.UP, n.chest(), 1)
+			if horizontal.length() > 2.2 or absf(delta.y) > 1.2: why = "range"
+			elif main.level.get_world_3d().direct_space_state.intersect_ray(ray): why = "los"
+			elif dmg > 55 and (not n.can_ambush() or n.facing().dot(horizontal.normalized()) <= 0.3): why = "ambush"
 		elif not melee:
 			var b: Vector3 = n.global_position + Vector3(0, 1.1, 0)
 			var chest: Vector3 = pp.global_position + Vector3(0, 1.4, 0)
@@ -945,20 +962,35 @@ func raid_input(kind: String, p: Vector3, fwd: Vector3) -> void:
 
 @rpc("any_peer", "call_remote", "reliable", 0)
 func c_raid_in(kind: String, p: Vector3, fwd: Vector3) -> void:
-	if role != "host" or main.level == null or main.level.raid == null: return
+	if role != "host" or main.level == null: return
 	var pp = puppets.get(multiplayer.get_remote_sender_id())
 	if pp == null or not is_instance_valid(pp) or pp.dead or not pp.has_data: return
+	if kind == "LURE":
+		var ok: bool = main.level.stealth.lure(pp, fwd)
+		if main.args.has("netlog"): print("NETLURE ",ok," ",pp.global_position," ",fwd," ",main.level.stealth.status)
+		return
+	if main.level.raid == null: return
 	if pp.global_position.distance_to(p) > 2.5: p = pp.global_position      # trust the host's view of the partner
 	st.raid_inputs += 1
 	print("NETRAID_INPUT %s at=(%.1f,%.1f,%.1f)" % [kind, p.x, p.y, p.z])
 	var R = main.level.raid
-	if kind == "USE": R.use(p)
+	if kind in ["USE", "PEEK"]: R.use(p, kind == "PEEK")
 	elif kind == "KICK":
 		var d = R.near_door(p, 1.9)
 		if d != null and not d.open: R.kick_door(d, p)
 
 func raid_fx(kind: String, i: int) -> void:
 	if role == "host" and _has_link(): h_raidfx.rpc_id(puppets.keys()[0], kind, i)
+
+func retake_fx(origin: Vector3, landing: Vector3, popped: bool) -> void:
+	if role == "host" and _has_link(): h_retake_fx.rpc_id(puppets.keys()[0], origin, landing, popped)
+
+@rpc("authority", "call_remote", "reliable", 0)
+func h_retake_fx(origin: Vector3, landing: Vector3, popped: bool) -> void:
+	if not ready_c or not main.level or not main.level.raid: return
+	var r = main.level.raid
+	if popped: r.retake.flash.pop(r, landing)
+	else: r.retake.flash.launch(r, origin, landing)
 
 @rpc("authority", "call_remote", "reliable", 0)
 func h_raidfx(kind: String, i: int) -> void:
@@ -979,6 +1011,17 @@ func h_sfx(n: String, p: Vector3, db: float) -> void:
 	main.level.audio.play3d(n, p, db, 0.08)
 	if main.args.has("netlog") and sfx_logged < 6:
 		sfx_logged += 1; print("NETSFX %s at=(%.1f,%.1f)" % [n, p.x, p.z])
+
+@rpc("authority", "call_remote", "unreliable_ordered", 1)
+func h_stealth(active: bool, status: String, progress: float, bearing: Vector3, cooldown: float, warned: bool) -> void:
+	if not ready_c or main.level == null: return
+	var s = main.level.stealth
+	s.remote_active = active
+	s.remote_warned = warned
+	s.status = status
+	s.progress = progress
+	s.bearing = bearing
+	s.lure_left = cooldown
 
 @rpc("authority", "call_remote", "unreliable_ordered", 1)
 func h_raidst(stt: Dictionary) -> void:

@@ -95,6 +95,7 @@ func label() -> String:
 func prompt(p: Vector3) -> String:
 	if raid.phase != 2 or raid.secured or p.distance_to(target()) >= 2.0: return ""
 	if raid.room_of(p) != raid.room_of(target()): return ""
+	if raid._room_alive(raid.room_of(p)) > 0: return "CLEAR THE ROOM FIRST"
 	match kind:
 		"intel": return "[G] BAG FILE  %d / 3" % (stage + 1)
 		"sabotage": return "[G] START BYPASS" if stage == 0 else "[G] DISABLE STASH"
@@ -109,6 +110,9 @@ func dropped(p: Vector3) -> void:
 
 func use(p: Vector3) -> bool:
 	if prompt(p) == "": return false
+	if raid._room_alive(raid.room_of(p)) > 0:
+		raid._say("CLEAR THE ROOM FIRST", 1.5)
+		return true
 	raid.L.audio.play("ui", 0)
 	stage += 1
 	_refresh_props()
